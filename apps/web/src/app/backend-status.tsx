@@ -17,4 +17,3 @@ export function BackendStatus() {
 
   return <ConnectedStatus />;
 }
-

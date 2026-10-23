@@ -7,4 +7,3 @@ export const status = query({
   returns: v.literal("ready"),
   handler: () => "ready" as const,
 });
-

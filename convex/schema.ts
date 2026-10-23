@@ -1,5 +1,332 @@
-import { defineSchema } from "convex/server";
+import { defineSchema, defineTable } from "convex/server";
+import { v } from "convex/values";
 
-// Add authenticated domain tables with the first complete customer-data slice.
-export default defineSchema({});
-
+export default defineSchema({
+  firms: defineTable({
+    name: v.string(),
+    ownerSubject: v.string(),
+    createdAt: v.number(),
+  }),
+  memberships: defineTable({
+    firmId: v.id("firms"),
+    subject: v.string(),
+    email: v.optional(v.string()),
+    role: v.union(
+      v.literal("owner"),
+      v.literal("admin"),
+      v.literal("engineer"),
+    ),
+    status: v.union(v.literal("active"), v.literal("inactive")),
+    createdAt: v.number(),
+  })
+    .index("by_firm_and_subject", ["firmId", "subject"])
+    .index("by_subject", ["subject"]),
+  invitations: defineTable({
+    firmId: v.id("firms"),
+    email: v.string(),
+    role: v.union(v.literal("admin"), v.literal("engineer")),
+    token: v.string(),
+    status: v.union(
+      v.literal("pending"),
+      v.literal("accepted"),
+      v.literal("cancelled"),
+    ),
+    createdBy: v.string(),
+    createdAt: v.number(),
+    expiresAt: v.number(),
+    acceptedSubject: v.optional(v.string()),
+    acceptedAt: v.optional(v.number()),
+    clerkInvitationId: v.optional(v.string()),
+  })
+    .index("by_firm", ["firmId"])
+    .index("by_firm_and_email", ["firmId", "email"])
+    .index("by_token", ["token"]),
+  projects: defineTable({
+    firmId: v.id("firms"),
+    name: v.string(),
+    siteName: v.string(),
+    createdBy: v.string(),
+    createdAt: v.number(),
+  }).index("by_firm", ["firmId"]),
+  siteVisits: defineTable({
+    firmId: v.id("firms"),
+    projectId: v.id("projects"),
+    title: v.string(),
+    leadSubject: v.string(),
+    equipmentListState: v.union(
+      v.literal("awaiting_import"),
+      v.literal("imported"),
+    ),
+    createdAt: v.number(),
+  })
+    .index("by_firm", ["firmId"])
+    .index("by_project", ["projectId"])
+    .index("by_project_and_lead", ["projectId", "leadSubject"]),
+  projectEquipment: defineTable({
+    firmId: v.id("firms"),
+    projectId: v.id("projects"),
+    equipmentTag: v.optional(v.string()),
+    discipline: v.optional(v.string()),
+    equipmentType: v.optional(v.string()),
+    description: v.optional(v.string()),
+    buildingArea: v.optional(v.string()),
+    room: v.optional(v.string()),
+    system: v.optional(v.string()),
+    location: v.optional(v.string()),
+    createdBy: v.string(),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+  })
+    .index("by_firm_and_project", ["firmId", "projectId"])
+    .index("by_project", ["projectId"]),
+  projectEquipmentEvents: defineTable({
+    firmId: v.id("firms"),
+    projectId: v.id("projects"),
+    equipmentId: v.id("projectEquipment"),
+    action: v.literal("created"),
+    actor: v.string(),
+    occurredAt: v.number(),
+  }).index("by_project_and_equipment", ["projectId", "equipmentId"]),
+  projectSources: defineTable({
+    firmId: v.id("firms"),
+    projectId: v.id("projects"),
+    title: v.string(),
+    revision: v.optional(v.string()),
+    sourceDate: v.optional(v.string()),
+    citation: v.optional(v.string()),
+    url: v.optional(v.string()),
+    createdBy: v.string(),
+    createdAt: v.number(),
+  }).index("by_project", ["projectId"]),
+  projectSourceChecks: defineTable({
+    firmId: v.id("firms"),
+    projectId: v.id("projects"),
+    sourceId: v.id("projectSources"),
+    status: v.union(
+      v.literal("available"),
+      v.literal("unverified"),
+      v.literal("missing"),
+      v.literal("inaccessible"),
+      v.literal("superseded"),
+    ),
+    reason: v.string(),
+    actor: v.string(),
+    actorLabel: v.optional(v.string()),
+    checkedAt: v.number(),
+  }).index("by_source", ["sourceId"]),
+  projectSpecRevisions: defineTable({
+    firmId: v.id("firms"),
+    projectId: v.id("projects"),
+    equipmentId: v.id("projectEquipment"),
+    field: v.string(),
+    value: v.union(v.string(), v.number(), v.boolean()),
+    valueType: v.union(
+      v.literal("text"),
+      v.literal("number"),
+      v.literal("boolean"),
+    ),
+    unit: v.optional(v.string()),
+    sourceId: v.optional(v.id("projectSources")),
+    reason: v.string(),
+    createdBy: v.string(),
+    createdByLabel: v.optional(v.string()),
+    createdAt: v.number(),
+  }).index("by_equipment", ["equipmentId"]),
+  projectSpecApprovals: defineTable({
+    firmId: v.id("firms"),
+    projectId: v.id("projects"),
+    equipmentId: v.id("projectEquipment"),
+    field: v.string(),
+    revisionId: v.id("projectSpecRevisions"),
+    previousApprovalId: v.optional(v.id("projectSpecApprovals")),
+    sourceCheckId: v.id("projectSourceChecks"),
+    reason: v.string(),
+    reviewedBy: v.string(),
+    reviewedByLabel: v.optional(v.string()),
+    reviewedAt: v.number(),
+  }).index("by_equipment", ["equipmentId"]),
+  equipment: defineTable({
+    firmId: v.id("firms"),
+    visitId: v.id("siteVisits"),
+    sourceRowNumber: v.number(),
+    sourceHeaders: v.array(v.string()),
+    sourceValues: v.array(v.string()),
+    equipmentTag: v.optional(v.string()),
+    description: v.optional(v.string()),
+    location: v.optional(v.string()),
+    createdAt: v.number(),
+  }).index("by_visit", ["visitId"]),
+  evidence: defineTable({
+    firmId: v.id("firms"),
+    visitId: v.id("siteVisits"),
+    clientUploadId: v.string(),
+    uploadedBy: v.string(),
+    sourceName: v.string(),
+    contentType: v.string(),
+    size: v.number(),
+    status: v.union(
+      v.literal("pending"),
+      v.literal("uploaded"),
+      v.literal("reviewed"),
+    ),
+    pendingStorageIds: v.optional(v.array(v.id("_storage"))),
+    storageId: v.optional(v.id("_storage")),
+    equipmentId: v.optional(v.id("equipment")),
+    locationLabel: v.optional(v.string()),
+    associationHistory: v.array(
+      v.object({
+        actor: v.string(),
+        changedAt: v.number(),
+        equipmentId: v.optional(v.id("equipment")),
+        locationLabel: v.optional(v.string()),
+      }),
+    ),
+    createdAt: v.number(),
+    uploadedAt: v.optional(v.number()),
+    reviewedAt: v.optional(v.number()),
+    reviewedBy: v.optional(v.string()),
+  })
+    .index("by_visit", ["visitId"])
+    .index("by_visit_and_client_upload", ["visitId", "clientUploadId"]),
+  suggestions: defineTable({
+    firmId: v.id("firms"),
+    visitId: v.id("siteVisits"),
+    equipmentId: v.id("equipment"),
+    field: v.union(
+      v.literal("equipmentTag"),
+      v.literal("description"),
+      v.literal("location"),
+    ),
+    previousValue: v.optional(v.string()),
+    proposedValue: v.string(),
+    sourceEvidenceIds: v.array(v.id("evidence")),
+    status: v.union(
+      v.literal("unconfirmed"),
+      v.literal("accepted"),
+      v.literal("changed"),
+      v.literal("rejected"),
+    ),
+    revision: v.number(),
+    idempotencyKey: v.string(),
+    createdAt: v.number(),
+  })
+    .index("by_visit", ["visitId"])
+    .index("by_visit_and_idempotency", ["visitId", "idempotencyKey"]),
+  engineerDecisions: defineTable({
+    firmId: v.id("firms"),
+    visitId: v.id("siteVisits"),
+    suggestionId: v.optional(v.id("suggestions")),
+    equipmentId: v.id("equipment"),
+    field: v.union(
+      v.literal("equipmentTag"),
+      v.literal("description"),
+      v.literal("location"),
+    ),
+    action: v.union(
+      v.literal("accept"),
+      v.literal("change"),
+      v.literal("reject"),
+      v.literal("not_observed"),
+      v.literal("confirm_missing"),
+    ),
+    resultingValue: v.optional(v.string()),
+    revision: v.number(),
+    fieldRevision: v.number(),
+    actor: v.string(),
+    decidedAt: v.number(),
+    sourceEvidenceIds: v.array(v.id("evidence")),
+    idempotencyKey: v.string(),
+  })
+    .index("by_suggestion", ["suggestionId"])
+    .index("by_visit", ["visitId"])
+    .index("by_firm_and_idempotency", ["firmId", "idempotencyKey"]),
+  equipmentFieldStates: defineTable({
+    firmId: v.id("firms"),
+    visitId: v.id("siteVisits"),
+    equipmentId: v.id("equipment"),
+    field: v.union(
+      v.literal("equipmentTag"),
+      v.literal("description"),
+      v.literal("location"),
+    ),
+    state: v.union(
+      v.literal("observed"),
+      v.literal("not_observed"),
+      v.literal("confirmed_missing"),
+    ),
+    value: v.optional(v.string()),
+    sourceEvidenceIds: v.array(v.id("evidence")),
+    actor: v.string(),
+    updatedAt: v.number(),
+    revision: v.number(),
+  })
+    .index("by_visit", ["visitId"])
+    .index("by_equipment_and_field", ["equipmentId", "field"]),
+  deliverablePackages: defineTable({
+    firmId: v.id("firms"),
+    visitId: v.id("siteVisits"),
+    revision: v.number(),
+    state: v.union(
+      v.literal("draft"),
+      v.literal("in_review"),
+      v.literal("approved"),
+      v.literal("published"),
+    ),
+    schedule: v.object({
+      rows: v.array(
+        v.object({
+          equipmentId: v.id("equipment"),
+          equipmentTag: v.optional(v.string()),
+          description: v.optional(v.string()),
+          location: v.optional(v.string()),
+          sourceRowNumber: v.number(),
+          sourceHeaders: v.array(v.string()),
+          sourceValues: v.array(v.string()),
+          sourceEvidenceIds: v.array(v.id("evidence")),
+        }),
+      ),
+    }),
+    report: v.object({
+      assets: v.array(
+        v.object({
+          equipmentId: v.id("equipment"),
+          equipmentTag: v.optional(v.string()),
+          description: v.optional(v.string()),
+          location: v.optional(v.string()),
+          reconciliationStatus: v.union(
+            v.literal("imported"),
+            v.literal("reviewed"),
+            v.literal("needs_review"),
+          ),
+          observations: v.array(
+            v.object({
+              field: v.union(
+                v.literal("equipmentTag"),
+                v.literal("description"),
+                v.literal("location"),
+              ),
+              state: v.union(
+                v.literal("observed"),
+                v.literal("not_observed"),
+                v.literal("confirmed_missing"),
+              ),
+              value: v.optional(v.string()),
+              sourceEvidenceIds: v.array(v.id("evidence")),
+            }),
+          ),
+          evidenceIds: v.array(v.id("evidence")),
+        }),
+      ),
+      generalSiteComments: v.array(v.string()),
+    }),
+    idempotencyKey: v.string(),
+    createdBy: v.string(),
+    createdAt: v.number(),
+    approvedBy: v.optional(v.string()),
+    approvedAt: v.optional(v.number()),
+    publishedAt: v.optional(v.number()),
+    publishIdempotencyKey: v.optional(v.string()),
+  })
+    .index("by_visit_and_revision", ["visitId", "revision"])
+    .index("by_visit_and_idempotency", ["visitId", "idempotencyKey"]),
+});

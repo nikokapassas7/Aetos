@@ -1,0 +1,87 @@
+# Change tracker — MEP project workspace implementation rebaseline
+
+| Field | Value |
+|---|---|
+| Artifact | Aetos MEP project workspace implementation package |
+| Feature identity | `site-visit-workflow` retained for continuity |
+| Version | 0.2.0-impl.1 |
+| Requirements | Requirements package 0.2.0, conditional GO |
+| Design | Design package 0.2.0, conditional GO |
+| Source baseline | Current repository inspected during this planning pass |
+| Status | INC-001 completed with owner sign-off; INC-002 implemented and verified in development, pending human gate |
+
+## Changes
+
+| Date | Change | Basis | Result |
+|---|---|---|---|
+| 2026-10-20 | Replaced visit-first roadmap with a project-owned MEP equipment/spec record, source-linked changes, room/system lookup, engineering-stage assignments, and supporting site reconciliation. | User direction; existing implementation inspection; requirements and design rebaseline. | Ten ordered increments and separate execution tracker created. |
+| 2026-10-20 | Kept issue-package/transmittal logging as the final increment. | User requested it as a future capability, outside the current core. | INC-010 covers approved package, recipient, issue date, revision, and receipt record; portal integrations remain excluded. |
+
+## Review conditions carried forward
+
+- Preserve source lineage, explicit freshness/superseded states, migration safety, and human acceptance.
+- Keep stages/templates configurable; do not imply one universal MEP design process.
+- Potentially affected deliverables require human disposition.
+- Synthetic data only until identity, recovery, authorization, and production operations receive their required review.
+
+## Change #3 — INC-001 implementation verification
+
+| Field | Value |
+|---|---|
+| Date | 2026-10-20 |
+| Change Type | Source Update |
+| Parts Affected | api, ui, auth, data, build, docs |
+| Section / File | INC-001; increment-status.md; verification-2026-10-20.md; convex/deliverables.ts; tests/e2e/project-register.spec.ts |
+| Source Version | 0.2.0-impl.1; existing dirty working tree on codex/inc-001-project-register; no commit created |
+| Verified | Automated repository checks passed; connected signed-in workflow and human review pending |
+
+**Description:** Verified the existing project-owned register implementation and preserved local work. Removed the untyped database override and callback in the legacy deliverable helper; explicitly selected schedule-row fields to remove an unused binding. This resolves all 61 lint errors without changing deliverable authorization or state transitions. Moved the existing register sign-in protection test into the exact file named by INC-001; it remains a signed-out smoke test, not connected creation coverage.
+
+**Before:** Tracker incorrectly said no rebaseline implementation had started and described a full lint blocker. The register browser test lived in preparation.spec.ts while the increment named a missing file.
+
+**After:** Tracker records passing full checks and the remaining signed-in and human gates. Fresh preview on port 3001 displays the development sign-in form; the original port-3000 process is preserved.
+
+**Verification:** Full `npm run check` passed: formatting, typecheck, lint, audit (zero vulnerabilities), 42 backend tests, production build, 9 Chromium tests. Focused register suite: 6 passed. See verification report for limits.
+
+**Cross-Impact:** Existing visit/deliverable regression suite passes. No new schema/functions were introduced in this pass, so no deployment/codegen was needed. INC-002 remains unstarted; KB closing handoff and PR packaging await increment closure. No customer evidence or production records used.
+
+## Change #4 — Connected development verification
+
+| Field | Value |
+|---|---|
+| Date | 2026-10-20 |
+| Change Type | Source Update |
+| Parts Affected | api, data, auth, docs |
+| Section / File | Convex development deployment and generated bindings; INC-001 verification/status |
+| Source Version | 0.2.0-impl.1; working tree on codex/inc-001-project-register |
+| Verified | Full repository check and connected owner create/reload workflow pass; human gate pending |
+
+**Description:** After the user signed in, identified missing deployed register functions and synced the existing code with `npx convex dev --once` to the configured development deployment. Created one synthetic project without visits and two synthetic equipment records, checked blank validation and incomplete indicators, and confirmed persistence after reload. Existing project/visit records were preserved.
+
+**Verification:** Fresh full repository check passed after sync (42 backend tests, 9 Chromium smoke tests, format/types/lint/audit/build). Live browser checked empty, error, loading, success, incomplete, and reload states. Engineer and cross-firm isolation remain backend-tested rather than verified with separate browser identities. Human review remains pending; no increment closure or KB handoff claimed.
+
+**Cross-Impact:** Development schema/functions and generated bindings now agree. No production deployment, evidence upload, role changes, or customer data used. INC-002 remains unstarted.
+
+## Change #5 — INC-001 closure and INC-002 start
+
+- Date: 2026-10-20. Source version: 0.2.0-impl.1; preserved dirty working tree on codex/inc-001-project-register.
+- User response “proceed.” confirms all three INC-001 human-gate items surfaced immediately before it. INC-001 completed following full check, signed-in workflow, and human review.
+- INC-002 started in dependency order. Role decision: active project engineers may propose; owners/admins review. Unknown permissions deny. Source revision metadata is immutable; availability checks and approvals are append-only. Concurrent approval requires the expected current approval ID; new proposals do not replace current. No automatic source freshness or URL retrieval.
+- Parts affected: api, auth, data, ui, docs.
+
+## Change #6 — INC-002 implementation and verification
+
+| Field | Value |
+|---|---|
+| Date | 2026-10-20 |
+| Change Type | Addition |
+| Parts Affected | api, ui, auth, data, docs |
+| Section / File | convex/schema.ts, convex/access.ts, convex/projectSpecifications.ts, generated bindings, equipment-specifications.tsx, project-register.tsx, project-specifications.test.ts, verification/status |
+| Source Version | 0.2.0-impl.1; working tree on codex/inc-001-project-register |
+| Verified | Full check: 47 backend tests, 9 browser smoke tests, format/types/lint/audit/build; signed-in synthetic source/revision/approval/reload workflow; human gate pending |
+
+**Description:** Added immutable source metadata, append-only availability checks, typed value revisions and explicit owner/admin approvals with expected-current conflict protection. UI separates current/proposed/unverified/superseded states and keeps inaccessible sources visibly flagged. No proposal automatically becomes current. Numeric units are required and recorded, not converted. New actor labels improve readable provenance; stable audit IDs remain available.
+
+**Cross-impact:** Existing visit/evidence/deliverable tests pass; no legacy rows or snapshots rewritten. Development backend synced and generated types refreshed. No production/customer evidence used. INC-003 and later increments remain in planned order. Updated build-guide current-status note and changelog. Five failing tests preceded implementation; focused and full suites now pass.
+
+INC-001 KB closure: updated configured sibling KB component catalog, project-register component, schema-context notes, graph and change tracker. Graph validation passed (5 components). Baseline commit stamps retained explicitly because source work is uncommitted. No hook declarations were found at closing boundaries.

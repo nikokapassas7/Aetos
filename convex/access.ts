@@ -1,0 +1,77 @@
+import type { Id } from "./_generated/dataModel.js";
+import type { QueryCtx } from "./_generated/server.js";
+
+type AccessContext = Pick<QueryCtx, "auth" | "db">;
+
+export async function requireIdentity(ctx: AccessContext) {
+  const identity = await ctx.auth.getUserIdentity();
+  if (!identity?.subject) {
+    throw new Error("UNAUTHENTICATED");
+  }
+
+  return identity;
+}
+
+export async function requireFirmMembership(
+  ctx: AccessContext,
+  firmId: Id<"firms">,
+) {
+  const identity = await requireIdentity(ctx);
+  const membership = await ctx.db
+    .query("memberships")
+    .withIndex("by_firm_and_subject", (query) =>
+      query.eq("firmId", firmId).eq("subject", identity.subject),
+    )
+    .unique();
+
+  if (!membership || membership.status !== "active") {
+    throw new Error("FORBIDDEN");
+  }
+
+  return { identity, membership };
+}
+
+export async function requireFirmRole(
+  ctx: AccessContext,
+  firmId: Id<"firms">,
+  roles: Array<"owner" | "admin" | "engineer">,
+) {
+  const access = await requireFirmMembership(ctx, firmId);
+  if (!roles.includes(access.membership.role)) {
+    throw new Error("FORBIDDEN");
+  }
+
+  return access;
+}
+
+export async function requireProjectAccess(
+  ctx: AccessContext,
+  firmId: Id<"firms">,
+  projectId: Id<"projects">,
+  permission: "view" | "edit" | "review",
+) {
+  const access = await requireFirmRole(ctx, firmId, [
+    "engineer",
+    "admin",
+    "owner",
+  ]);
+  const project = await ctx.db.get(projectId);
+  if (!project || project.firmId !== firmId) throw new Error("FORBIDDEN");
+  if (
+    access.membership.role === "engineer" &&
+    project.createdBy !== access.identity.subject
+  ) {
+    const ledVisit = await ctx.db
+      .query("siteVisits")
+      .withIndex("by_project_and_lead", (q) =>
+        q.eq("projectId", projectId).eq("leadSubject", access.identity.subject),
+      )
+      .first();
+    if (!ledVisit) throw new Error("FORBIDDEN");
+  }
+  if (permission === "review" && access.membership.role === "engineer")
+    throw new Error("FORBIDDEN");
+  if (permission !== "view" && permission !== "edit" && permission !== "review")
+    throw new Error("FORBIDDEN");
+  return { ...access, project };
+}

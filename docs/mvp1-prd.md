@@ -30,9 +30,9 @@ The first development scaffold is a TypeScript npm workspace containing `apps/we
 
 The web app uses Tailwind CSS and shadcn/ui components owned by `apps/web`. The foundation includes repeatable formatting, type checking, linting, production build, and browser smoke-test commands. These checks validate the scaffold; customer authentication, firm isolation, survey behavior, and deliverables each need focused behavioral tests when built.
 
-Convex provides the shared database, backend functions, and initial file-storage approach. Convex Auth is the planned customer sign-in approach, replacing the provisional Clerk choice. Customer authentication, firm membership, and production identity configuration are not implemented; auth dependencies, tables, and login UI will be added in the authentication milestone. Signing into the Convex developer CLI only connects a developer to backend deployments and does not enable customer sign-in.
+Convex provides the shared database and backend functions, with file storage still to be evaluated. Clerk is selected for development customer sign-in and is connected to the Convex development deployment. The product owner has created a development account and firm workspace; owner-managed invitations and member access are implemented in the development app. Production identity configuration and account recovery remain open. Signing into the Convex developer CLI only connects a developer to backend deployments and does not enable customer sign-in.
 
-Convex Auth is currently beta, and its Next.js server integration is experimental. The implementation must verify this integration before customer use. Before adding customer-data functions, the authentication milestone must define firm membership and ownership with stable user-ID references, using Convex Auth's `getAuthUserId` helper and auth tables. Backend functions must enforce firm and project access using those identities. The later mobile client will use the same identity and access rules.
+The development implementation stores the authenticated provider subject on each Convex membership and checks firm membership and roles inside backend functions. Development currently supports firm-scoped projects, visits, and validated equipment-list imports. Firm owners and administrators can use engineering workflow features across their firm; engineers can access only visits they lead. Evidence capture and storage are not yet enabled. Before external customer use, configure and review production identity, account recovery, and firm access. The later mobile client will use the same identity and access rules.
 
 AI processing and export generation run on the backend when those features are implemented. Local capture persistence and upload recovery require separate mobile implementation and the acceptance criteria in Section 10.
 
@@ -416,14 +416,18 @@ The engineer leaves the workflow with two equally important outputs: an updated 
 - MVP 1 will avoid firm-specific branding and rigid formatting because no representative source report is currently available.
 - Final editable file format remains an open decision.
 
-### FR-10 — Firm workspace and shared access
+### FR-10 — Firm workspace, project team, and shared access
 
-- Projects, equipment records, and evidence belong to a firm workspace.
-- Each engineer has an individual account that works across the web and React Native applications.
-- Basic firm administration and membership management take place in the web application; detailed permission rules remain an open decision.
-- The backend enforces firm and project access consistently for both clients, including access to photographs and recordings.
-- One engineer owns each visit in MVP 1; simultaneous editing and multi-stage approval routing are not required.
+- Projects, visits, equipment records, and evidence belong to a firm workspace.
+- Each person has an individual account shared by the web and React Native applications.
+- An Admin creates a project and assigns one Lead Engineer and zero or more Contributors. The project team collaborates on preliminary information before the site visit.
+- Assigned Contributors and the Lead Engineer can add field evidence and notes. Contributors can organize evidence by visit-scoped room/group and optionally associate it to equipment.
+- The Lead Engineer is accountable for review and publication. Admin authority alone does not grant technical approval.
+- The backend enforces firm membership, project assignment, role, and action permissions for both clients, including photographs, recordings, and exports. Client-supplied role and firm identifiers are not trusted.
+- Multi-stage configurable approval routing and simultaneous offline editing are not required for the baseline. A published visit is versioned and immutable; later corrections create a new revision.
 - Subscription administration belongs in the web application. Whether initial subscriptions are managed manually or through self-service billing remains an open decision.
+
+See [the baseline workflow](baseline-site-visit-workflow.md) for roles, states, capture, AI review, Excel exchange, and the published audit snapshot.
 
 ### FR-11 — Before-leaving coverage check
 
@@ -519,8 +523,11 @@ Targets will be set after baseline interviews or pilot visits. MVP 1 should meas
 8. Will the first React Native release support iOS, Android, or both, and which OS versions and devices will be tested?
 9. What offline capture and synchronization guarantees from Section 10 are required for MVP 1, including local storage limits, interrupted uploads, and foreground versus background behavior?
 10. Which capture checklist items and photo types are required for each initial equipment category?
-11. What basic firm membership, project access, and administration permissions are required at launch?
-12. Will the first commercial release use manually managed subscriptions or self-service web billing, and what pricing unit will be tested?
+11. Which users may start, end, or reopen field capture, and what happens when a lead is unavailable?
+12. How should off-platform Excel edits be brought back into the working record, and how should conflicts be resolved?
+13. Which room/group setup is most useful in the field, and can it be hierarchical?
+14. What published-record retention and superseding policy should apply?
+15. Will the first commercial release use manually managed subscriptions or self-service web billing, and what pricing unit will be tested?
 
 ### Open implementation decisions
 
@@ -534,6 +541,8 @@ Targets will be set after baseline interviews or pilot visits. MVP 1 should meas
 
 | Version | Date | Summary |
 |---|---|---|
+| 1.0 | October 18, 2026 | Recorded Clerk development sign-in, the first owner-created firm workspace, and owner-managed team invitations/access. Production identity and recovery remain open; survey data is still not enabled. |
+| 0.9 | October 5, 2026 | Recorded founder-confirmed admin-created project teams, lead and contributor assignments, shared draft preparation, room/group field capture, live evidence upload, AI-assisted consolidation and confidence, on-platform register review with Excel exchange, and lead-approved immutable published versions. |
 | 0.8 | October 3, 2026 | Removed unused placeholder domain tables from the code scaffold; authentication and firm ownership will be defined together in the first customer-data slice. Clarified where deferred ideas and current risks are tracked. |
 | 0.7 | September 27, 2026 | Recorded the web UI foundation (TypeScript, Tailwind CSS, shadcn/ui) and repeatable browser/CI checks. Clarified that feature-specific behavior and security tests accompany later implementation slices. |
 | 0.6 | September 27, 2026 | Selected Convex Auth as the planned customer sign-in approach, with its beta and Next.js integration tradeoff explicit. Deferred auth implementation to its own milestone, distinguished developer CLI login from customer authentication, and required stable user-ID ownership before customer-data functions. |
@@ -542,4 +551,3 @@ Targets will be set after baseline interviews or pilot visits. MVP 1 should meas
 | 0.3 | September 22, 2026 | Defined the commercial product as a web application plus a React Native field app using a shared backend; updated the field journey, platform responsibilities, firm access, coverage checks, and non-goals. Replaced the mobile-web connectivity assumption with explicit requirements and a proposed local-capture scope awaiting confirmation. |
 | 0.2 | September 22, 2026 | Defined the MVP 1 report as an editable table with one row per surveyed asset; deferred complete client-ready report generation to post-MVP. |
 | 0.1 | September 22, 2026 | Initial formal MVP 1 PRD incorporating agreed problem, persona, scope, capture paths, CSV workflow, AI review rules, connectivity decision, and end-to-end journey. |
-

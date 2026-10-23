@@ -1,8 +1,19 @@
 # Build guide: from scaffold to a paid Site Visit pilot
 
-This is an implementation sequence, not a statement that the product is finished. The repository starts with a **web-only** Next.js app and a Convex backend foundation. The Expo/React Native field app is part of the full product but has not been scaffolded yet. Convex Auth is the planned customer sign-in approach; authentication and firm authorization are not implemented. Its dependencies, auth tables, and login UI belong to the authentication milestone below. Survey capture, durable offline storage, AI processing, reconciliation, deliverables, billing, and production readiness must each be implemented and verified.
+This is an implementation sequence, not a statement that the product is finished. The repository currently has a **web-only** Next.js app and a Convex backend. The Expo/React Native field app is part of the full product but has not been scaffolded yet. Clerk development sign-in is connected to Convex, and the product owner has created a development account and firm workspace. Firm owners and administrators can manage team access and use the engineering preparation workflow across their firm; engineers can create projects and visits and access only their own visits. A hands-on owner workflow review with a representative CSV remains. Survey capture, durable offline storage, AI processing, reconciliation, deliverables, billing, and production readiness must each be implemented and verified.
 
 Use the [PRD](mvp1-prd.md) for product requirements and the [overview](product-overview.md) for the product explanation. The initial mobile platforms, exact offline guarantees, permissions, report format, and billing approach remain decisions to resolve. Record decisions in the PRD when agreed; do not quietly convert recommendations into commitments.
+
+The baseline founder-confirmed project-to-publication flow is documented in [baseline-site-visit-workflow.md](baseline-site-visit-workflow.md). Keep visit lifecycle, upload status, AI processing, review state, and publication version as distinct concepts.
+
+## Current MEP workspace execution status — 2026-10-20
+
+The active product direction is a project-owned equipment/specification record, with source-linked history and room/system context. The ordered build plan is the [MEP rebaseline](../.framework-output/implementation/site-visit-workflow/rebaseline/implementation-package.md); the historical survey-pilot guidance below remains supporting context.
+
+- INC-001: completed and owner-reviewed. Projects and equipment exist without a visit, with firm/project checks and creation audit events.
+- INC-002: implemented in development; automated and signed-in synthetic workflows pass; owner human review pending. Open an equipment record’s specifications for typed values, source revision/date/citation, manual source checks, current approved values and immutable history. Owners/admins approve; project engineers propose. Source availability is manually checked, not monitored; external source systems retain their own file access controls. No file ingestion or unit conversion is included here.
+- Import/legacy bridge and room/system lookup follow next. Assignments, readiness, site reconciliation and package/transmittal logging retain their later order. The project workflow is not a Kanban board.
+- `npm run check` currently includes Convex tests as well as format, types, lint, production audit, build and browser smoke tests. Signed-in data workflows additionally require real-browser verification. No production/customer-data readiness is claimed.
 
 ## 1. Validate the job and choose a small pilot
 
@@ -22,11 +33,11 @@ Choose one initial mobile platform, two or three common equipment categories, on
 
 The intended responsibilities are:
 
-| Location | Responsibility |
-| --- | --- |
-| `apps/web` | Firm administration, projects, CSV import, review, and exports |
-| `apps/mobile` (later milestone) | Visit preparation download, equipment selection, photos and notes, coverage, and upload state |
-| `convex` | Shared data, authorization, storage access, processing jobs, accepted changes, and export data |
+| Location                        | Responsibility                                                                                 |
+| ------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `apps/web`                      | Firm administration, projects, CSV import, review, and exports                                 |
+| `apps/mobile` (later milestone) | Visit preparation download, equipment selection, photos and notes, coverage, and upload state  |
+| `convex`                        | Shared data, authorization, storage access, processing jobs, accepted changes, and export data |
 
 Follow the root [local setup instructions](../README.md#local-setup) for Node.js, Convex configuration, development commands, and checks. Keep development and production accounts and data separate. When the mobile app is added, confirm that its configured development backend is reachable from a physical phone; the phone's `localhost` refers to the phone.
 
@@ -40,12 +51,12 @@ Keep implementations understandable: focused components, plain TypeScript domain
 
 ## 3. Establish identity and firm isolation
 
-Convex Auth keeps authentication in the Convex backend and avoids a separate identity service. The current [official documentation](https://docs.convex.dev/auth/convex-auth) labels the library beta and its Next.js server integration experimental. This is an accepted direction for the small foundation, not a claim of production readiness; verify the integration against the installed Next.js version before customer use.
+Clerk is selected for development identity because it supports the current Next.js app and planned Convex integration. This is not a claim of production readiness. Development sign-in and firm membership boundaries are implemented and verified with synthetic tests. Project, visit, and equipment-list records are enabled only in the connected development environment and are protected by server-side firm and lead-engineer checks. Account recovery, production identity settings, and the planned field-client path must be evaluated before external customer use.
 
-- Follow the [Convex Auth setup](https://labs.convex.dev/auth/setup) and [Next.js integration](https://labs.convex.dev/auth/authz/nextjs) when this milestone begins. Add the supported dependencies, auth tables, backend auth configuration and HTTP routes, client/server providers, and deployment signing keys as one coherent slice. Choose one initial sign-in method and add only the UI needed to verify it.
-- Define firm membership and ownership with stable `Id<"users">` references obtained through [`getAuthUserId(ctx)`](https://labs.convex.dev/auth/api_reference/server#getauthuserid), including firm creator and visit owner references. Add these with the auth tables; do not treat a session identifier or email address as durable user identity.
+- Clerk is connected for development. Keep credentials in ignored local settings; never commit or paste secret keys. Before enabling customer records, configure the production issuer and verify sign-in, sign-out, account recovery, and firm boundaries with synthetic data.
+- Define firm membership and ownership using the verified provider subject resolved from Convex auth, including firm creator and visit-owner references. Keep membership and role checks in Convex; do not trust a client-supplied user, firm, or role value.
 - Implement sign-in, sign-out, session restoration, and clear authentication failures. Use the supported secure token cache on mobile.
-- Establish firm creation, individual membership, owner/member capabilities, and visit ownership in Convex. When the mobile client is built, extend the same user identity and membership rules to it.
+- Establish firm creation, individual membership, owner/member capabilities, and visit ownership in Convex. The development app supports workspace setup, team invitations, role changes, and member deactivation. Verify invitation acceptance and extend the same identity/membership rules when the mobile client is built.
 - Enforce authorization inside every relevant backend entry point. A client-supplied firm ID or a hidden button does not establish permission.
 - Apply the same authorization to evidence upload, media retrieval, processing requests, and exports. Derive access through the associated firm/project rather than trusting an arbitrary storage ID.
 
@@ -129,14 +140,14 @@ Run at least two real visits per pilot firm, including a repeat use after initia
 
 Suggested pilot scorecard:
 
-| Measure | Proposed decision criterion |
-| --- | --- |
-| Evidence reliability | No lost saved evidence in agreed interruption tests or pilot visits; any loss pauses rollout for investigation |
-| End-to-end labor | At least 30% lower median labor through the two usable deliverables across the pilot sample; treat a small sample as preliminary |
-| Trust and output | The firm's reviewer accepts the checked record and draft table; unresolved evidence stays visible |
-| Adoption | Engineers complete a second visit with substantially less hands-on support |
-| Willingness to pay | At least two firms agree to a paid continuation at a stated price and scope |
-| Economics | The price covers measured AI, storage, hosting, payment costs, and a realistic support allowance |
+| Measure              | Proposed decision criterion                                                                                                      |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| Evidence reliability | No lost saved evidence in agreed interruption tests or pilot visits; any loss pauses rollout for investigation                   |
+| End-to-end labor     | At least 30% lower median labor through the two usable deliverables across the pilot sample; treat a small sample as preliminary |
+| Trust and output     | The firm's reviewer accepts the checked record and draft table; unresolved evidence stays visible                                |
+| Adoption             | Engineers complete a second visit with substantially less hands-on support                                                       |
+| Willingness to pay   | At least two firms agree to a paid continuation at a stated price and scope                                                      |
+| Economics            | The price covers measured AI, storage, hosting, payment costs, and a realistic support allowance                                 |
 
 These thresholds are starting hypotheses. Set them with pilot partners before evaluating the results. Record failures and firm-to-firm differences instead of averaging away a poor fit.
 
@@ -146,7 +157,7 @@ Test a firm subscription with an included survey allowance or a per-project opti
 
 ## 10. Prepare a limited production release
 
-- Configure a separate production Convex deployment and its Convex Auth signing keys and sign-in-provider settings using the [production guide](https://labs.convex.dev/auth/production). Configure web/mobile release builds and verify redirects, device deep links, environment values, and account recovery.
+- Configure a separate production Convex deployment and its Clerk issuer settings using the [Convex Clerk guide](https://docs.convex.dev/auth/clerk). Configure web/mobile release builds and verify redirects, device deep links, environment values, and account recovery.
 - Add error reporting, processing/queue visibility, backup and restore procedures, retention/deletion behavior, and a support contact. Exercise recovery with representative data.
 - Document what happens when a subscription ends, a member leaves, an upload remains pending, or a processing provider fails. Ensure customers can obtain their usable records and evidence.
 - Publish clear product limits, pricing, data handling, and service terms appropriate to the launch. Complete the selected mobile distribution process before promising access.
@@ -157,4 +168,3 @@ Use [convex-test](https://docs.convex.dev/testing/convex-test) for backend behav
 **Release acceptance:** someone outside the development team can sign in, prepare a visit, complete field capture under the stated connectivity conditions, review findings, and export both deliverables. Support can diagnose failures without editing customer records by hand. A tested rollback/recovery path exists.
 
 Defer BIM/CMMS integrations, digital twins, other disciplines, concurrent offline editing, autonomous conclusions, and elaborate report customization until paying customers demonstrate the need. Ship the complete narrow survey workflow first.
-

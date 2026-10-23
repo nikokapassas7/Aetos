@@ -8,7 +8,17 @@
  * @module
  */
 
+import type * as access from "../access.js";
+import type * as crons from "../crons.js";
+import type * as deliverables from "../deliverables.js";
+import type * as evidence from "../evidence.js";
+import type * as firms from "../firms.js";
 import type * as health from "../health.js";
+import type * as http from "../http.js";
+import type * as preparation from "../preparation.js";
+import type * as projectRegister from "../projectRegister.js";
+import type * as projectSpecifications from "../projectSpecifications.js";
+import type * as suggestions from "../suggestions.js";
 
 import type {
   ApiFromModules,
@@ -17,7 +27,17 @@ import type {
 } from "convex/server";
 
 declare const fullApi: ApiFromModules<{
+  access: typeof access;
+  crons: typeof crons;
+  deliverables: typeof deliverables;
+  evidence: typeof evidence;
+  firms: typeof firms;
   health: typeof health;
+  http: typeof http;
+  preparation: typeof preparation;
+  projectRegister: typeof projectRegister;
+  projectSpecifications: typeof projectSpecifications;
+  suggestions: typeof suggestions;
 }>;
 
 /**
@@ -47,4 +67,3 @@ export declare const internal: FilterApi<
 >;
 
 export declare const components: {};
-

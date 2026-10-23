@@ -1,0 +1,40 @@
+# Changelog
+
+All notable changes to Aetos Flow are recorded here.
+
+This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
+and [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+### Added
+
+- Added source-linked typed equipment specifications, immutable revisions and source checks, owner/admin approvals, current/superseded history, review conflict protection, and visible inaccessible-source warnings. Synthetic signed-in workflow verified; INC-002 human review remains pending.
+
+- Added a project-owned draft equipment register with room/system context, firm/project authorization, and creation audit events, independent of site visits. Signed-in owner creation and persistence are verified in development; product-owner human review remains pending.
+
+- Added Clerk sign-in and Convex token-provider scaffolding, including a protected-route proxy when a Clerk development instance is configured.
+- Added a plain-language sign-in setup screen and documented the required local and Convex issuer settings without storing secret values.
+- Added reachable Clerk sign-up, protected route redirects, and first-owner firm workspace setup backed by Convex.
+- Added firm membership and server-side identity, membership, and role guards with synthetic authorization tests.
+- Added synthetic Convex tests for workspace creation and browser checks for the protected home, sign-in, and sign-up routes.
+- Added firm team administration: owner invitations, role assignment, member deactivation, and server-side membership management checks.
+- Added pending invitation acceptance through Clerk and a protected Team Access screen for owners and administrators.
+- Added Convex tests for invitation lifecycle, team permissions, role changes, last-owner protection, and deactivated membership; added a signed-out team-page browser check.
+- Added engineer-owned project and visit preparation with a validated, mapped CSV equipment import that preserves original columns and rejects invalid lists without replacing saved equipment.
+- Added project and visit preparation screens, firm/lead access checks, 21 synthetic backend checks, and browser checks for sign-in protection.
+- Allowed firm owners and administrators to perform engineering workflow actions across their firm; engineers remain limited to visits they lead.
+- Added evidence upload and review with authenticated private previews, source association history, and scheduled cleanup for old unregistered uploads that uniquely match abandoned upload intents.
+- Added source-linked unconfirmed equipment suggestions, append-only lead-engineer decisions, revision and retry protection, and explicit Not Observed versus Confirmed Missing states. Suggestion creation remains internal-only; no AI processor is connected.
+
+### Changed
+
+- Restored full lint checks by typing the existing deliverable helper and selecting schedule fields explicitly; retained visit publication validation and regression coverage.
+
+- Updated the architecture and build guidance to record Clerk as the selected identity provider.
+
+### Security
+
+- Kept project, visit, and equipment data behind active firm membership and lead-engineer checks; evidence files and production customer-data access remain disabled.
+- Kept membership and role checks in Convex. Development is connected; production identity and customer-data use remain gated.
+- Restricted suggestion decisions and observation-state changes to the assigned lead engineer; firm administrators can inspect but cannot record engineering conclusions.

@@ -1,0 +1,275 @@
+import { v } from "convex/values";
+import { mutation, query } from "./_generated/server";
+import { requireFirmRole, requireIdentity } from "./access";
+
+export const getMyWorkspace = query({
+  args: {},
+  handler: async (ctx) => {
+    const identity = await requireIdentity(ctx);
+    const memberships = await ctx.db
+      .query("memberships")
+      .withIndex("by_subject", (index) => index.eq("subject", identity.subject))
+      .filter((query) => query.eq(query.field("status"), "active"))
+      .take(2);
+
+    const membership = memberships[0];
+    if (!membership) return null;
+
+    const firm = await ctx.db.get(membership.firmId);
+    if (!firm) return null;
+
+    return {
+      firmId: firm._id,
+      name: firm.name,
+      role: membership.role,
+    };
+  },
+});
+
+export const createWorkspace = mutation({
+  args: { name: v.string() },
+  handler: async (ctx, args) => {
+    const identity = await requireIdentity(ctx);
+    const name = args.name.trim();
+    if (name.length < 2 || name.length > 100) {
+      throw new Error("INVALID_FIRM_NAME");
+    }
+
+    const existingMembership = await ctx.db
+      .query("memberships")
+      .withIndex("by_subject", (index) => index.eq("subject", identity.subject))
+      .first();
+    if (existingMembership) {
+      throw new Error("WORKSPACE_ALREADY_EXISTS");
+    }
+
+    const createdAt = Date.now();
+    const firmId = await ctx.db.insert("firms", {
+      name,
+      ownerSubject: identity.subject,
+      createdAt,
+    });
+    await ctx.db.insert("memberships", {
+      firmId,
+      subject: identity.subject,
+      role: "owner",
+      status: "active",
+      createdAt,
+    });
+
+    return { firmId };
+  },
+});
+
+export const listMembers = query({
+  args: { firmId: v.id("firms") },
+  handler: async (ctx, { firmId }) => {
+    await requireFirmRole(ctx, firmId, ["owner", "admin"]);
+    const [members, invitations] = await Promise.all([
+      ctx.db
+        .query("memberships")
+        .withIndex("by_firm_and_subject", (index) => index.eq("firmId", firmId))
+        .collect(),
+      ctx.db
+        .query("invitations")
+        .withIndex("by_firm", (index) => index.eq("firmId", firmId))
+        .collect(),
+    ]);
+    return {
+      members: members.map(
+        ({ _id, subject, email, role, status, createdAt }) => ({
+          _id,
+          subject,
+          email,
+          role,
+          status,
+          createdAt,
+        }),
+      ),
+      invitations: invitations
+        .filter((invitation) => invitation.status === "pending")
+        .map(({ _id, email, role, status, createdAt, expiresAt }) => ({
+          _id,
+          email,
+          role,
+          status,
+          createdAt,
+          expiresAt,
+        })),
+    };
+  },
+});
+
+export const createInvitation = mutation({
+  args: {
+    firmId: v.id("firms"),
+    email: v.string(),
+    role: v.union(v.literal("admin"), v.literal("engineer")),
+    token: v.string(),
+  },
+  handler: async (ctx, { firmId, email, role, token }) => {
+    const { identity, membership } = await requireFirmRole(ctx, firmId, [
+      "owner",
+      "admin",
+    ]);
+    const normalizedEmail = email.trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+      throw new Error("INVALID_EMAIL");
+    }
+    if (token.length < 32 || token.length > 128) {
+      throw new Error("INVALID_INVITATION_TOKEN");
+    }
+    if (role === "admin" && membership.role !== "owner") {
+      throw new Error("FORBIDDEN");
+    }
+    const duplicate = await ctx.db
+      .query("invitations")
+      .withIndex("by_firm_and_email", (index) =>
+        index.eq("firmId", firmId).eq("email", normalizedEmail),
+      )
+      .filter((filter) => filter.eq(filter.field("status"), "pending"))
+      .first();
+    if (duplicate) throw new Error("INVITATION_ALREADY_PENDING");
+
+    const createdAt = Date.now();
+    return await ctx.db.insert("invitations", {
+      firmId,
+      email: normalizedEmail,
+      role,
+      token,
+      status: "pending",
+      createdBy: identity.subject,
+      createdAt,
+      expiresAt: createdAt + 30 * 24 * 60 * 60 * 1000,
+    });
+  },
+});
+
+export const cancelInvitation = mutation({
+  args: { firmId: v.id("firms"), invitationId: v.id("invitations") },
+  handler: async (ctx, { firmId, invitationId }) => {
+    const { membership } = await requireFirmRole(ctx, firmId, [
+      "owner",
+      "admin",
+    ]);
+    const invitation = await ctx.db.get(invitationId);
+    if (!invitation || invitation.firmId !== firmId) {
+      throw new Error("INVITATION_NOT_FOUND");
+    }
+    if (invitation.role === "admin" && membership.role !== "owner") {
+      throw new Error("FORBIDDEN");
+    }
+    if (invitation.status !== "pending")
+      throw new Error("INVITATION_NOT_PENDING");
+    await ctx.db.patch(invitationId, { status: "cancelled" });
+    return { clerkInvitationId: invitation.clerkInvitationId };
+  },
+});
+
+export const recordInvitationSent = mutation({
+  args: {
+    firmId: v.id("firms"),
+    invitationId: v.id("invitations"),
+    clerkInvitationId: v.string(),
+  },
+  handler: async (ctx, { firmId, invitationId, clerkInvitationId }) => {
+    await requireFirmRole(ctx, firmId, ["owner", "admin"]);
+    const invitation = await ctx.db.get(invitationId);
+    if (
+      !invitation ||
+      invitation.firmId !== firmId ||
+      invitation.status !== "pending"
+    ) {
+      throw new Error("INVITATION_NOT_PENDING");
+    }
+    await ctx.db.patch(invitationId, { clerkInvitationId });
+  },
+});
+
+export const acceptInvitation = mutation({
+  args: { token: v.string() },
+  handler: async (ctx, { token }) => {
+    const identity = await requireIdentity(ctx);
+    const invitation = await ctx.db
+      .query("invitations")
+      .withIndex("by_token", (index) => index.eq("token", token))
+      .unique();
+    if (!invitation || invitation.status !== "pending") {
+      throw new Error("INVITATION_NOT_PENDING");
+    }
+    if (invitation.expiresAt <= Date.now())
+      throw new Error("INVITATION_EXPIRED");
+
+    const existingMembership = await ctx.db
+      .query("memberships")
+      .withIndex("by_subject", (index) => index.eq("subject", identity.subject))
+      .first();
+    if (existingMembership) throw new Error("USER_ALREADY_HAS_WORKSPACE");
+
+    const acceptedAt = Date.now();
+    await ctx.db.insert("memberships", {
+      firmId: invitation.firmId,
+      subject: identity.subject,
+      email: invitation.email,
+      role: invitation.role,
+      status: "active",
+      createdAt: acceptedAt,
+    });
+    await ctx.db.patch(invitation._id, {
+      status: "accepted",
+      acceptedSubject: identity.subject,
+      acceptedAt,
+    });
+    return { firmId: invitation.firmId };
+  },
+});
+
+export const updateMember = mutation({
+  args: {
+    firmId: v.id("firms"),
+    membershipId: v.id("memberships"),
+    role: v.optional(
+      v.union(v.literal("owner"), v.literal("admin"), v.literal("engineer")),
+    ),
+    status: v.optional(v.union(v.literal("active"), v.literal("inactive"))),
+  },
+  handler: async (ctx, { firmId, membershipId, role, status }) => {
+    const { identity, membership: actor } = await requireFirmRole(ctx, firmId, [
+      "owner",
+      "admin",
+    ]);
+    if (role === undefined && status === undefined)
+      throw new Error("NO_MEMBER_CHANGES");
+    const target = await ctx.db.get(membershipId);
+    if (!target || target.firmId !== firmId)
+      throw new Error("MEMBER_NOT_FOUND");
+    const firm = await ctx.db.get(firmId);
+    if (!firm) throw new Error("FIRM_NOT_FOUND");
+    if (
+      actor.role !== "owner" &&
+      (target.role !== "engineer" || role === "owner" || role === "admin")
+    ) {
+      throw new Error("FORBIDDEN");
+    }
+    if (
+      target.role === "owner" &&
+      ((role !== undefined && role !== "owner") || status === "inactive")
+    ) {
+      const owners = await ctx.db
+        .query("memberships")
+        .withIndex("by_firm_and_subject", (index) => index.eq("firmId", firmId))
+        .filter((filter) => filter.eq(filter.field("role"), "owner"))
+        .filter((filter) => filter.eq(filter.field("status"), "active"))
+        .collect();
+      if (owners.length <= 1) throw new Error("LAST_OWNER_REQUIRED");
+      if (actor.role !== "owner") throw new Error("FORBIDDEN");
+    }
+    if (target.subject === identity.subject && status === "inactive") {
+      throw new Error("CANNOT_DEACTIVATE_SELF");
+    }
+    await ctx.db.patch(membershipId, {
+      ...(role === undefined ? {} : { role }),
+      ...(status === undefined ? {} : { status }),
+    });
+  },
+});

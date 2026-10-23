@@ -1,0 +1,32 @@
+# Managed by skills/meta/start-project. Edit manually or via skills/meta/customize-framework.
+
+[project]
+name = "Aetos Flow"
+code = "aetos-flow"
+domain = "Commercial mechanical site survey preparation, evidence review, reporting, and firm administration"
+description = """
+Aetos Flow helps mechanical engineering firms prepare equipment surveys, capture and review evidence, reconcile records, and produce updated equipment schedules and site-visit reports. The current scaffold is web-only; a mobile field app is a later milestone.
+"""
+default_flow = "brownfield"
+
+[project.paths]
+requirements_package = "{project-root}/.framework-output/requirements"
+design_package = "{project-root}/.framework-output/design"
+implementation_package = "{project-root}/.framework-output/implementation"
+quality_package = "{project-root}/.framework-output/quality"
+knowledge_base_path = "{project-root}/../aetos-flow-knowledge-base"
+
+[project.change_log]
+enabled = true
+path = "{project-root}/CHANGELOG.md"
+versioning_strategy = "semver"
+format = "keep-a-changelog"
+parts_affected_vocabulary = ["api", "ui", "auth", "data", "config", "build", "infra", "docs"]
+
+[[project.repos]]
+code = "aetos-flow"
+name = "Aetos Flow"
+path = "."
+role = "ui"
+type = "nextjs-convex"
+primary = true

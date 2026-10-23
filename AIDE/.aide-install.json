@@ -1,0 +1,20 @@
+{
+  "source_url": "file:///Users/niko/Downloads/AIDE",
+  "ref": "local-directory",
+  "commit_sha": null,
+  "installed_at": "2026-10-09T00:46:19Z",
+  "target_dir": "./AIDE",
+  "version": "2.6.0",
+  "mandatory_paths": ["AGENTS.md", ".agents/", "config/", "templates/", "references/"],
+  "optional_paths": ["README.md"],
+  "workspace_root_files": {
+    "skill_shims_dir": "./.agents/skills",
+    "skill_shims_swept": 0,
+    "skill_shims_generated": 52,
+    "skill_shim_marker": "<!-- aide:generated-shim -->",
+    "agents_md": "./AGENTS.md",
+    "agents_md_block_begin": "<!-- aide:managed:begin",
+    "agents_md_block_end": "<!-- aide:managed:end -->",
+    "agents_md_write_mode": "prepend"
+  }
+}

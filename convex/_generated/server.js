@@ -99,4 +99,3 @@ export const httpAction = httpActionGeneric;
  * `convex.config.ts`.
  */
 export const env = process.env;
-

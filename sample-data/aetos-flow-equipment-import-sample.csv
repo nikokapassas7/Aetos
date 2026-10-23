@@ -1,0 +1,9 @@
+Equipment Tag,Equipment Description,Location,Manufacturer,Model,Serial Number,Notes
+AHU-01,Air handling unit,Level 1 - Mechanical Room,Trane,TCD180,TR-842901,Serves north office wing
+EF-02,Exhaust fan,Level 1 - Roof,Greenheck,GB-220,GH-119584,Kitchen exhaust
+FCU-1-03, fan coil unit,Level 1 - Room 103,Carrier,42C,CA-330172,Above ceiling near corridor
+P-CHW-01,Chilled water pump,Level B1 - Pump Room,Armstrong,4380,AR-704521,Lead pump
+P-CHW-02,Chilled water pump,Level B1 - Pump Room,Armstrong,4380,AR-704522,Standby pump
+VAV-2-14,Variable air volume box,Level 2 - East Corridor,Titus,DESV,TI-220914,Serves rooms 214 to 218
+CU-ROOF-01,Condensing unit,Level 3 - Roof,Daikin,RZQ,DK-581304,Paired with AHU-01
+WH-01,Domestic hot water heater,Level B1 - Utility Room,Rheem,HE119,RH-991053,Gas-fired unit

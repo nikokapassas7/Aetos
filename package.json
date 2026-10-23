@@ -12,26 +12,29 @@
     "build:web": "npm run build --workspace @site-visit/web",
     "lint": "npm run lint --workspace @site-visit/web && eslint --config eslint.backend.config.mjs convex",
     "typecheck": "npm run typecheck --workspace @site-visit/web && tsc --project convex/tsconfig.json --noEmit && tsc --project tsconfig.tests.json",
-    "format": "prettier --write apps/web/src apps/web/components.json 'convex/*.{ts,tsx}' eslint.backend.config.mjs playwright.config.ts tsconfig.tests.json tests",
-    "format:check": "prettier --check apps/web/src apps/web/components.json 'convex/*.{ts,tsx}' eslint.backend.config.mjs playwright.config.ts tsconfig.tests.json tests",
+    "test:convex": "vitest run --config vitest.config.mts",
+    "format": "prettier --write apps/web/src apps/web/components.json 'convex/*.{ts,tsx}' eslint.backend.config.mjs playwright.config.ts vitest.config.mts tsconfig.tests.json tests",
+    "format:check": "prettier --check apps/web/src apps/web/components.json 'convex/*.{ts,tsx}' eslint.backend.config.mjs playwright.config.ts vitest.config.mts tsconfig.tests.json tests",
     "audit:prod": "npm audit --omit=dev --audit-level=high",
     "test:e2e": "npm run build:web && playwright test",
-    "check": "npm run format:check && npm run typecheck && npm run lint && npm run audit:prod && npm run test:e2e"
+    "check": "npm run format:check && npm run typecheck && npm run lint && npm run audit:prod && npm run test:convex && npm run test:e2e"
   },
   "dependencies": {
     "convex": "^1.46.0"
   },
   "devDependencies": {
+    "@edge-runtime/vm": "^5.0.0",
     "@playwright/test": "^1.63.0",
     "@types/node": "^24.19.1",
+    "convex-test": "^0.0.62",
     "eslint": "^9.39.5",
     "prettier": "^3.9.9",
     "typescript": "^5.9.3",
-    "typescript-eslint": "^8.70.1"
+    "typescript-eslint": "^8.70.1",
+    "vitest": "^5.0.5"
   },
   "overrides": {
     "react": "19.3.0",
     "react-dom": "19.3.0"
   }
 }
-
