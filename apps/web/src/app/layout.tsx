@@ -19,7 +19,11 @@ export default function RootLayout({
     // class on <html> may differ from the server's default.
     <html className="light" lang="en" suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+        {/* Browser extensions sometimes rewrite the first <head> script. */}
+        <script
+          dangerouslySetInnerHTML={{ __html: themeScript }}
+          suppressHydrationWarning
+        />
       </head>
       <body>
         <Providers>{children}</Providers>

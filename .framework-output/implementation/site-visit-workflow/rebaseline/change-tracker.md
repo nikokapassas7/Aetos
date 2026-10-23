@@ -85,3 +85,18 @@
 **Cross-impact:** Existing visit/evidence/deliverable tests pass; no legacy rows or snapshots rewritten. Development backend synced and generated types refreshed. No production/customer evidence used. INC-003 and later increments remain in planned order. Updated build-guide current-status note and changelog. Five failing tests preceded implementation; focused and full suites now pass.
 
 INC-001 KB closure: updated configured sibling KB component catalog, project-register component, schema-context notes, graph and change tracker. Graph validation passed (5 components). Baseline commit stamps retained explicitly because source work is uncommitted. No hook declarations were found at closing boundaries.
+
+## Change — Signed-in workspace shell (UI integration, no new increment)
+
+| Field | Value |
+|---|---|
+| Date | 2026-10-23 |
+| Change Type | Modification |
+| Parts Affected | ui, build |
+| Section / File | components/workspace-shell.tsx, components/theme-script.ts, theme-toggle.tsx, app/layout.tsx, workspace-home.tsx, workspace-gate.tsx, projects/*, firm/members/*, visits/*; package.json (next 16.4.3) |
+| Source Version | 0.2.0-impl.1; commits cc4b0ec (checkpoint), f8ef699 and follow-up on codex/inc-001-project-register |
+| Verified | `npm run check` passes (format, types, lint, prod audit 0 vulnerabilities, 47 Convex tests, build, 9 browser smoke tests). Signed-in development session (owner): Home metrics from listProjects, Projects, equipment register, specifications/history, Team access, visit preparation in light and dark; theme persists across navigation/reload; synthetic SYN-AHU-UI-01 record saved and persisted after reload; validation error, unknown project (not-found) and malformed visit id (error boundary) states shown. |
+
+**Description:** Refined dashboard sidebar/header extracted into a shared signed-in shell used by every authenticated screen. Signed-in Home replaces sample metrics with counts derived from `preparation.listProjects` (projects, visits, equipment lists needed/added). Preview role selector and sample data remain only in the Clerk-less preview. Unbuilt features (room/system lookup, reports) shown as Planned. Theme applied by a pre-paint inline script; no hydration mismatch. Next.js upgraded 16.3.8 → 16.4.3 for GHSA-2464-fhr4-w9xw, GHSA-p3m5-59mp-jv5r, GHSA-673q-mjm6-r5xr.
+
+**Cross-impact:** No Convex functions, schema or permissions changed; access checks remain server-side. INC-002 human gate still pending; no increment status changed. Engineer and administrator roles were not exercised in the browser (only an owner session was available).
