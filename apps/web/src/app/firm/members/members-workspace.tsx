@@ -1,57 +1,33 @@
 "use client";
 
 import Link from "next/link";
-import {
-  Authenticated,
-  AuthLoading,
-  Unauthenticated,
-  useMutation,
-  useQuery,
-} from "convex/react";
+import { useMutation, useQuery } from "convex/react";
 import { ArrowLeft, LoaderCircle, UserPlus, X } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { api } from "../../../../../../convex/_generated/api";
 import type { Id } from "../../../../../../convex/_generated/dataModel";
 import { Button } from "@/components/ui/button";
+import {
+  NoWorkspace,
+  SignedInOnly,
+  WorkspaceShell,
+} from "@/components/workspace-shell";
 
 export function MembersWorkspace() {
   return (
-    <>
-      <AuthLoading>
-        <PageShell>
-          <p className="text-sm text-muted-foreground">
-            Connecting your account…
-          </p>
-        </PageShell>
-      </AuthLoading>
-      <Authenticated>
-        <MembersContent />
-      </Authenticated>
-      <Unauthenticated>
-        <PageShell>
-          <h1 className="text-2xl font-semibold">
-            Sign in to manage your team
-          </h1>
-        </PageShell>
-      </Unauthenticated>
-    </>
+    <SignedInOnly>
+      <MembersContent />
+    </SignedInOnly>
   );
 }
 
 function PageShell({ children }: { children: React.ReactNode }) {
   return (
-    <main className="min-h-screen bg-background px-5 py-8 text-foreground sm:px-8 sm:py-12">
-      <div className="mx-auto w-full max-w-4xl">
-        <header className="border-b border-border pb-5">
-          <Link className="text-sm font-semibold text-primary" href="/">
-            Aetos Flow
-          </Link>
-        </header>
-        <section className="mt-8 rounded-2xl border border-border bg-card p-6 sm:p-9">
-          {children}
-        </section>
-      </div>
-    </main>
+    <WorkspaceShell active="team" crumbs={[{ label: "Team access" }]}>
+      <section className="max-w-4xl rounded-2xl border border-border bg-card p-6 shadow-[var(--shadow-1)] sm:p-9">
+        {children}
+      </section>
+    </WorkspaceShell>
   );
 }
 
@@ -109,18 +85,7 @@ function MembersContent() {
       </PageShell>
     );
   }
-  if (!workspace)
-    return (
-      <PageShell>
-        <h1 className="text-2xl font-semibold">No firm workspace found</h1>
-        <Link
-          className="mt-4 inline-block text-sm text-primary underline"
-          href="/"
-        >
-          Return to workspace
-        </Link>
-      </PageShell>
-    );
+  if (!workspace) return <NoWorkspace />;
   if (!canManage || !data)
     return (
       <PageShell>
@@ -193,7 +158,10 @@ function MembersContent() {
           {busy ? "Sending…" : "Send invite"}
         </Button>
         {message ? (
-          <p className="text-sm text-emerald-700 sm:col-span-3" role="status">
+          <p
+            className="text-sm text-emerald-700 sm:col-span-3 dark:text-emerald-300"
+            role="status"
+          >
             {message}
           </p>
         ) : null}

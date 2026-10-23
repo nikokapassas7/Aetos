@@ -1,42 +1,24 @@
 "use client";
 
-import {
-  Authenticated,
-  AuthLoading,
-  Unauthenticated,
-  useMutation,
-  useQuery,
-} from "convex/react";
+import { useMutation, useQuery } from "convex/react";
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { api } from "../../../../../convex/_generated/api";
 import type { Id } from "../../../../../convex/_generated/dataModel";
-import { UserButton } from "@clerk/nextjs";
+import { ArrowRight, FolderKanban, MapPin } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import {
+  NoWorkspace,
+  PageHeading,
+  SignedInOnly,
+  WorkspaceShell,
+} from "@/components/workspace-shell";
 
 export function ProjectsWorkspace() {
   return (
-    <>
-      <AuthLoading>
-        <main className="min-h-screen px-5 py-10">
-          <p role="status">Connecting your account…</p>
-        </main>
-      </AuthLoading>
-      <Unauthenticated>
-        <main className="min-h-screen px-5 py-10">
-          <h1 className="text-2xl font-semibold">Sign in to continue</h1>
-          <Link
-            className="mt-4 inline-block text-primary underline"
-            href="/sign-in"
-          >
-            Sign in
-          </Link>
-        </main>
-      </Unauthenticated>
-      <Authenticated>
-        <ProjectsContent />
-      </Authenticated>
-    </>
+    <SignedInOnly>
+      <ProjectsContent />
+    </SignedInOnly>
   );
 }
 
@@ -97,50 +79,24 @@ function ProjectsContent() {
     }
   }
 
+  if (workspace === null) return <NoWorkspace />;
+
   return (
-    <main className="min-h-screen bg-background px-5 py-8 text-foreground sm:px-8">
-      <div className="mx-auto max-w-4xl">
-        <header className="flex items-center justify-between border-b border-border pb-5">
-          <div>
-            <Link className="text-sm font-semibold text-primary" href="/">
-              Aetos Flow
-            </Link>
-            <p className="mt-1 text-xs text-muted-foreground">
-              Site visit preparation
-            </p>
-          </div>
-          <div className="flex items-center gap-4">
-            {workspace?.role === "owner" || workspace?.role === "admin" ? (
-              <Link
-                className="text-sm text-primary underline"
-                href="/firm/members"
-              >
-                Team access
-              </Link>
-            ) : null}
-            <UserButton />
-          </div>
-        </header>
-        <section className="mt-10">
-          <p className="text-sm font-medium text-muted-foreground">
-            {workspace?.name ?? "Your firm"}
-          </p>
-          <h1 className="mt-1 text-3xl font-semibold tracking-tight">
-            Projects and visits
-          </h1>
-          <p className="mt-3 max-w-2xl text-sm leading-6 text-muted-foreground">
-            Keep project equipment and design information in one place. Site
-            visits remain available as a supporting workflow.
-          </p>
-        </section>
+    <WorkspaceShell active="projects" crumbs={[{ label: "Projects" }]}>
+      <div className="max-w-5xl">
+        <PageHeading
+          description="Keep project equipment and design information in one place. Site visits remain available as a supporting workflow."
+          eyebrow={workspace?.name ?? "Your firm"}
+          title="Projects"
+        />
         {!workspace ? (
-          <p className="mt-8" role="status">
+          <p className="mt-8 text-sm text-muted-foreground" role="status">
             Loading your firm workspace…
           </p>
         ) : (
           <>
             <form
-              className="mt-8 grid gap-4 rounded-xl border border-border bg-card p-5 sm:grid-cols-2"
+              className="mt-8 grid gap-4 rounded-2xl border border-border bg-card p-5 shadow-[var(--shadow-1)] sm:grid-cols-2 sm:p-6"
               onSubmit={handleProject}
             >
               <div className="sm:col-span-2">
@@ -187,7 +143,9 @@ function ProjectsContent() {
               </div>
             </form>
             <section className="mt-10">
-              <h2 className="text-xl font-semibold">Your projects</h2>
+              <h2 className="text-[15px] font-semibold tracking-[-0.025em]">
+                Your projects
+              </h2>
               {projects === undefined ? (
                 <p className="mt-4 text-sm text-muted-foreground" role="status">
                   Loading projects…
@@ -200,19 +158,45 @@ function ProjectsContent() {
                 <div className="mt-4 space-y-4">
                   {projects.map((project) => (
                     <article
-                      className="rounded-xl border border-border bg-card p-5"
+                      className="rounded-2xl border border-border bg-card p-5 shadow-[var(--shadow-1)] sm:p-6"
                       key={project._id}
                     >
-                      <Link
-                        className="text-sm font-semibold text-primary underline"
-                        href={`/projects/${project._id}`}
-                      >
-                        {project.name} · Open equipment register
-                      </Link>
-                      <p className="mt-1 text-sm text-muted-foreground">
-                        {project.siteName}
-                      </p>
-                      <ul className="mt-4 space-y-2">
+                      <div className="flex flex-wrap items-start justify-between gap-4">
+                        <div className="flex min-w-0 items-center gap-3">
+                          <span className="grid size-9 shrink-0 place-items-center rounded-lg border border-border/80 bg-background text-primary">
+                            <FolderKanban
+                              aria-hidden="true"
+                              className="size-4"
+                              strokeWidth={1.7}
+                            />
+                          </span>
+                          <span className="min-w-0">
+                            <h3 className="truncate text-sm font-semibold">
+                              {project.name}
+                            </h3>
+                            <p className="mt-0.5 flex items-center gap-1 text-xs text-muted-foreground">
+                              <MapPin aria-hidden="true" className="size-3" />
+                              {project.siteName}
+                            </p>
+                          </span>
+                        </div>
+                        <Link
+                          className="inline-flex items-center gap-1 rounded-lg bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground transition hover:brightness-110"
+                          href={`/projects/${project._id}`}
+                        >
+                          Open equipment register
+                          <ArrowRight aria-hidden="true" className="size-3.5" />
+                        </Link>
+                      </div>
+                      <h4 className="mt-5 text-[10px] font-semibold tracking-[0.12em] text-muted-foreground uppercase">
+                        Site visits
+                      </h4>
+                      {project.visits.length === 0 ? (
+                        <p className="mt-2 text-xs text-muted-foreground">
+                          No site visits yet.
+                        </p>
+                      ) : null}
+                      <ul className="mt-2 space-y-2">
                         {project.visits.map((visit) => (
                           <li key={visit._id}>
                             <Link
@@ -259,6 +243,6 @@ function ProjectsContent() {
           </>
         )}
       </div>
-    </main>
+    </WorkspaceShell>
   );
 }

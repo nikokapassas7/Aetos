@@ -1,5 +1,7 @@
 # Increment status — Site visit workflow
 
+> **Superseded 2026-10-23.** This visit-first plan was replaced by the 2026-10-20 rebaseline. The current tracker is [`rebaseline/increment-status.md`](rebaseline/increment-status.md). Kept for history only.
+
 **Package:** 0.1.0-impl.1  
 **Updated:** 2026-10-18
 

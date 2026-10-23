@@ -133,7 +133,8 @@ const statusStyles: Record<VisitStatus, string> = {
   "In Progress": "bg-accent text-accent-foreground ring-primary/20",
   Processing: "bg-secondary text-secondary-foreground ring-border",
   "Ready for Review": "bg-secondary text-secondary-foreground ring-border",
-  Complete: "bg-emerald-50 text-emerald-800 ring-emerald-200",
+  Complete:
+    "bg-emerald-50 text-emerald-800 ring-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-300 dark:ring-emerald-500/30",
 };
 
 const statusIndicatorStyles: Record<VisitStatus, string> = {
@@ -170,7 +171,7 @@ function StatusPill({ status }: { status: VisitStatus }) {
   );
 }
 
-function MetricCard({
+export function MetricCard({
   label,
   value,
   note,
@@ -187,7 +188,7 @@ function MetricCard({
     tone === "amber"
       ? "bg-secondary text-secondary-foreground"
       : tone === "green"
-        ? "bg-emerald-50 text-emerald-700"
+        ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300"
         : "bg-secondary text-foreground";
 
   return (

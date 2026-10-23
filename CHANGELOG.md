@@ -9,6 +9,8 @@ and [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- Brought the refined Aetos dashboard to signed-in users: a shared workspace shell (sidebar, header, account controls, theme toggle) now frames Home, Projects, equipment registers and specifications, Team access, and site-visit screens. Home shows real project and visit counts from Convex; sample metrics and preview role controls are no longer shown to signed-in users, and unbuilt features are labelled Planned.
+
 - Added source-linked typed equipment specifications, immutable revisions and source checks, owner/admin approvals, current/superseded history, review conflict protection, and visible inaccessible-source warnings. Synthetic signed-in workflow verified; INC-002 human review remains pending.
 
 - Added a project-owned draft equipment register with room/system context, firm/project authorization, and creation audit events, independent of site visits. Signed-in owner creation and persistence are verified in development; product-owner human review remains pending.
@@ -28,6 +30,8 @@ and [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Added source-linked unconfirmed equipment suggestions, append-only lead-engineer decisions, revision and retry protection, and explicit Not Observed versus Confirmed Missing states. Suggestion creation remains internal-only; no AI processor is connected.
 
 ### Changed
+
+- Light/dark preference now applies before first paint on every screen and persists across reloads and tabs, without hydration errors.
 
 - Restored full lint checks by typing the existing deliverable helper and selecting schedule fields explicitly; retained visit publication validation and regression coverage.
 

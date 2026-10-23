@@ -1,45 +1,26 @@
 "use client";
 
-import {
-  Authenticated,
-  AuthLoading,
-  Unauthenticated,
-  useMutation,
-  useQuery,
-} from "convex/react";
+import { useMutation, useQuery } from "convex/react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
-import { UserButton } from "@clerk/nextjs";
 import { api } from "../../../../../../convex/_generated/api";
 import type { Id } from "../../../../../../convex/_generated/dataModel";
 import { Button } from "@/components/ui/button";
+import {
+  NoWorkspace,
+  PageHeading,
+  SignedInOnly,
+  WorkspaceShell,
+} from "@/components/workspace-shell";
 
 import { EquipmentSpecifications } from "./equipment-specifications";
 
 export function ProjectRegister() {
   return (
-    <>
-      <AuthLoading>
-        <main className="min-h-screen px-5 py-10">
-          <p role="status">Connecting your account…</p>
-        </main>
-      </AuthLoading>
-      <Unauthenticated>
-        <main className="min-h-screen px-5 py-10">
-          <h1 className="text-2xl font-semibold">Sign in to continue</h1>
-          <Link
-            className="mt-4 inline-block text-primary underline"
-            href="/sign-in"
-          >
-            Sign in
-          </Link>
-        </main>
-      </Unauthenticated>
-      <Authenticated>
-        <RegisterContent />
-      </Authenticated>
-    </>
+    <SignedInOnly>
+      <RegisterContent />
+    </SignedInOnly>
   );
 }
 
@@ -99,30 +80,23 @@ function RegisterContent() {
     }
   }
 
-  return (
-    <main className="min-h-screen bg-background px-5 py-8 text-foreground sm:px-8">
-      <div className="mx-auto max-w-5xl">
-        <header className="flex items-center justify-between border-b border-border pb-5">
-          <div>
-            <Link
-              className="text-sm font-semibold text-primary"
-              href="/projects"
-            >
-              Aetos Flow · Projects
-            </Link>
-            <p className="mt-1 text-xs text-muted-foreground">
-              Project equipment register
-            </p>
-          </div>
-          <UserButton />
-        </header>
+  if (workspace === null) return <NoWorkspace />;
 
+  return (
+    <WorkspaceShell
+      active="projects"
+      crumbs={[
+        { label: "Projects", href: "/projects" },
+        { label: project?.name ?? "Equipment register" },
+      ]}
+    >
+      <div className="max-w-5xl">
         {!workspace || projects === undefined ? (
-          <p className="mt-8 text-sm text-muted-foreground" role="status">
+          <p className="text-sm text-muted-foreground" role="status">
             Loading your project…
           </p>
         ) : !project ? (
-          <section className="mt-10 rounded-xl border border-border bg-card p-6">
+          <section className="rounded-2xl border border-border bg-card p-6 shadow-[var(--shadow-1)]">
             <h1 className="text-2xl font-semibold">Project not found</h1>
             <p className="mt-2 text-sm text-muted-foreground">
               This project may have been removed or you may not have access.
@@ -136,22 +110,14 @@ function RegisterContent() {
           </section>
         ) : (
           <>
-            <section className="mt-10">
-              <p className="text-sm font-medium text-muted-foreground">
-                {project.siteName}
-              </p>
-              <h1 className="mt-1 text-3xl font-semibold tracking-tight">
-                {project.name}
-              </h1>
-              <p className="mt-3 max-w-3xl text-sm leading-6 text-muted-foreground">
-                A project-owned working list of equipment by room and system.
-                Records can start incomplete; missing information stays visible
-                until someone fills it in.
-              </p>
-            </section>
+            <PageHeading
+              description="A project-owned working list of equipment by room and system. Records can start incomplete; missing information stays visible until someone fills it in."
+              eyebrow={project.siteName}
+              title={project.name}
+            />
 
             <form
-              className="mt-8 grid gap-4 rounded-xl border border-border bg-card p-5 sm:grid-cols-2"
+              className="mt-8 grid gap-4 rounded-2xl border border-border bg-card p-5 shadow-[var(--shadow-1)] sm:grid-cols-2 sm:p-6"
               onSubmit={handleSubmit}
             >
               <div className="sm:col-span-2">
@@ -214,7 +180,9 @@ function RegisterContent() {
 
             <section className="mt-10">
               <div className="flex items-baseline justify-between gap-4">
-                <h2 className="text-xl font-semibold">Equipment</h2>
+                <h2 className="text-[15px] font-semibold tracking-[-0.025em]">
+                  Equipment
+                </h2>
                 {equipment ? (
                   <p className="text-sm text-muted-foreground">
                     {equipment.length}{" "}
@@ -235,7 +203,7 @@ function RegisterContent() {
                 <div className="mt-4 grid gap-3">
                   {equipment.map((item) => (
                     <article
-                      className="rounded-xl border border-border bg-card p-5"
+                      className="rounded-2xl border border-border bg-card p-5 shadow-[var(--shadow-1)]"
                       key={item._id}
                     >
                       <div className="flex items-start justify-between gap-4">
@@ -307,7 +275,7 @@ function RegisterContent() {
           </>
         )}
       </div>
-    </main>
+    </WorkspaceShell>
   );
 }
 

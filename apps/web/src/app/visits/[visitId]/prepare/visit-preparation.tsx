@@ -1,42 +1,19 @@
 "use client";
 
-import {
-  Authenticated,
-  AuthLoading,
-  Unauthenticated,
-  useMutation,
-  useQuery,
-} from "convex/react";
+import { useMutation, useQuery } from "convex/react";
 import { useState, type ChangeEvent } from "react";
 import Link from "next/link";
-import { useUser, UserButton } from "@clerk/nextjs";
+import { useUser } from "@clerk/nextjs";
 import { api } from "../../../../../../../convex/_generated/api";
 import type { Id } from "../../../../../../../convex/_generated/dataModel";
 import { Button } from "@/components/ui/button";
+import { SignedInOnly, WorkspaceShell } from "@/components/workspace-shell";
 
 export function VisitPreparation({ visitId }: { visitId: string }) {
   return (
-    <>
-      <AuthLoading>
-        <main className="min-h-screen px-5 py-10">
-          <p role="status">Connecting your account…</p>
-        </main>
-      </AuthLoading>
-      <Unauthenticated>
-        <main className="min-h-screen px-5 py-10">
-          <h1 className="text-2xl font-semibold">Sign in to continue</h1>
-          <Link
-            className="mt-4 inline-block text-primary underline"
-            href="/sign-in"
-          >
-            Sign in
-          </Link>
-        </main>
-      </Unauthenticated>
-      <Authenticated>
-        <PreparationContent visitId={visitId as Id<"siteVisits">} />
-      </Authenticated>
-    </>
+    <SignedInOnly>
+      <PreparationContent visitId={visitId as Id<"siteVisits">} />
+    </SignedInOnly>
   );
 }
 
@@ -129,19 +106,14 @@ function PreparationContent({ visitId }: { visitId: Id<"siteVisits"> }) {
   }
 
   return (
-    <main className="min-h-screen bg-background px-5 py-8 text-foreground sm:px-8">
-      <div className="mx-auto max-w-4xl">
-        <header className="flex items-center justify-between border-b border-border pb-5">
-          <div>
-            <Link className="text-sm font-semibold text-primary" href="/">
-              Aetos Flow
-            </Link>
-            <p className="mt-1 text-xs text-muted-foreground">
-              Visit preparation
-            </p>
-          </div>
-          <UserButton />
-        </header>
+    <WorkspaceShell
+      active="projects"
+      crumbs={[
+        { label: "Projects", href: "/projects" },
+        { label: "Visit preparation" },
+      ]}
+    >
+      <div className="max-w-4xl">
         <p className="mt-8">
           <Link className="text-sm text-primary underline" href="/projects">
             ← Projects and visits
@@ -312,7 +284,7 @@ function PreparationContent({ visitId }: { visitId: Id<"siteVisits"> }) {
                       ))}
                     </ul>
                   ) : (
-                    <p className="mt-2 text-sm text-green-700">
+                    <p className="mt-2 text-sm text-green-700 dark:text-green-300">
                       The list is ready to import.
                     </p>
                   )}
@@ -373,6 +345,6 @@ function PreparationContent({ visitId }: { visitId: Id<"siteVisits"> }) {
           </>
         )}
       </div>
-    </main>
+    </WorkspaceShell>
   );
 }

@@ -1,66 +1,19 @@
 "use client";
 
-import { useUser, UserButton } from "@clerk/nextjs";
-import {
-  Authenticated,
-  AuthLoading,
-  Unauthenticated,
-  useMutation,
-  useQuery,
-} from "convex/react";
+import { useUser } from "@clerk/nextjs";
+import { useMutation, useQuery } from "convex/react";
 import { Building2, LoaderCircle } from "lucide-react";
-import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
 import { api } from "../../../../convex/_generated/api";
-import { BrandLockup } from "@/components/brand-mark";
 import { Button } from "@/components/ui/button";
+import { SignedInOnly, StatusScreen } from "@/components/workspace-shell";
+import { WorkspaceHome } from "./workspace-home";
 
 export function WorkspaceGate() {
   return (
-    <>
-      <AuthLoading>
-        <WorkspaceShell>
-          <p className="text-sm text-muted-foreground" role="status">
-            Connecting your account…
-          </p>
-        </WorkspaceShell>
-      </AuthLoading>
-      <Authenticated>
-        <WorkspaceContent />
-      </Authenticated>
-      <Unauthenticated>
-        <WorkspaceShell>
-          <h1 className="text-2xl font-semibold tracking-tight">
-            Your account isn’t connected yet
-          </h1>
-          <p className="mt-3 text-sm leading-6 text-muted-foreground">
-            Sign out, then sign in again. Your firm information stays protected
-            until the connection is verified.
-          </p>
-        </WorkspaceShell>
-      </Unauthenticated>
-    </>
-  );
-}
-
-function WorkspaceShell({ children }: { children: React.ReactNode }) {
-  return (
-    <main className="min-h-screen bg-background px-5 py-8 text-foreground sm:px-8 sm:py-12">
-      <div className="mx-auto w-full max-w-3xl">
-        <header className="flex items-center justify-between border-b border-border pb-5">
-          <div>
-            <BrandLockup />
-            <p className="mt-1 text-xs text-muted-foreground">
-              Mechanical site survey workspace
-            </p>
-          </div>
-          <UserButton />
-        </header>
-        <section className="mt-12 rounded-2xl border border-border bg-card p-7 sm:p-10">
-          {children}
-        </section>
-      </div>
-    </main>
+    <SignedInOnly>
+      <WorkspaceContent />
+    </SignedInOnly>
   );
 }
 
@@ -118,8 +71,14 @@ function WorkspaceContent() {
     }
   }
 
+  if (workspace) {
+    return (
+      <WorkspaceHome firmId={workspace.firmId} firmName={workspace.name} />
+    );
+  }
+
   return (
-    <WorkspaceShell>
+    <StatusScreen account>
       {workspace === undefined ? (
         <div aria-live="polite">
           <p className="flex items-center gap-2 text-sm text-muted-foreground">
@@ -127,52 +86,6 @@ function WorkspaceContent() {
             Loading your workspace…
           </p>
         </div>
-      ) : workspace ? (
-        <>
-          <div className="flex size-12 items-center justify-center rounded-xl bg-primary/10 text-primary">
-            <Building2 aria-hidden="true" className="size-6" />
-          </div>
-          <p className="mt-6 text-sm font-medium text-muted-foreground">
-            Your firm workspace
-          </p>
-          <h1 className="mt-2 text-3xl font-semibold tracking-tight">
-            {workspace.name}
-          </h1>
-          <p className="mt-4 max-w-xl text-sm leading-6 text-muted-foreground">
-            {workspace.role === "owner"
-              ? "Your account is set up as the firm owner. You can prepare and review site visits, manage team access, and test the full workflow."
-              : `Your account has ${workspace.role} access. Prepare projects and equipment surveys in Aetos Flow.`}
-          </p>
-          <p className="mt-6 inline-flex rounded-full bg-secondary px-3 py-1.5 text-xs font-medium text-secondary-foreground">
-            {workspace.role === "owner"
-              ? "Owner"
-              : workspace.role === "admin"
-                ? "Administrator"
-                : "Engineer"}
-          </p>
-          {workspace.role === "owner" || workspace.role === "admin" ? (
-            <p className="mt-6">
-              <Link
-                className="text-sm font-medium text-primary underline underline-offset-4"
-                href="/firm/members"
-              >
-                Manage team access
-              </Link>
-            </p>
-          ) : null}
-          {workspace.role === "engineer" ||
-          workspace.role === "admin" ||
-          workspace.role === "owner" ? (
-            <p className="mt-6">
-              <Link
-                className="text-sm font-medium text-primary underline underline-offset-4"
-                href="/projects"
-              >
-                Open projects and visits
-              </Link>
-            </p>
-          ) : null}
-        </>
       ) : (
         <>
           <div className="flex size-12 items-center justify-center rounded-xl bg-primary/10 text-primary">
@@ -228,6 +141,6 @@ function WorkspaceContent() {
           ) : null}
         </>
       )}
-    </WorkspaceShell>
+    </StatusScreen>
   );
 }

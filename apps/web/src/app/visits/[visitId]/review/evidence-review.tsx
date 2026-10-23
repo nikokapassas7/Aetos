@@ -1,19 +1,14 @@
 "use client";
 
-import {
-  Authenticated,
-  AuthLoading,
-  Unauthenticated,
-  useMutation,
-  useQuery,
-} from "convex/react";
-import { useAuth, UserButton } from "@clerk/nextjs";
+import { useMutation, useQuery } from "convex/react";
+import { useAuth } from "@clerk/nextjs";
 import Image from "next/image";
 import { useEffect, useState, type ChangeEvent } from "react";
 import Link from "next/link";
 import { api } from "../../../../../../../convex/_generated/api";
 import type { Id } from "../../../../../../../convex/_generated/dataModel";
 import { Button } from "@/components/ui/button";
+import { SignedInOnly, WorkspaceShell } from "@/components/workspace-shell";
 
 const MAX_FILE_BYTES = 20 * 1024 * 1024;
 const ALLOWED_TYPES = [
@@ -25,27 +20,9 @@ const ALLOWED_TYPES = [
 
 export function EvidenceReview({ visitId }: { visitId: string }) {
   return (
-    <>
-      <AuthLoading>
-        <main className="min-h-screen p-8">
-          <p role="status">Connecting your account…</p>
-        </main>
-      </AuthLoading>
-      <Unauthenticated>
-        <main className="min-h-screen p-8">
-          <h1 className="text-2xl font-semibold">Sign in to review evidence</h1>
-          <Link
-            className="mt-4 inline-block text-primary underline"
-            href="/sign-in"
-          >
-            Sign in
-          </Link>
-        </main>
-      </Unauthenticated>
-      <Authenticated>
-        <EvidenceContent visitId={visitId as Id<"siteVisits">} />
-      </Authenticated>
-    </>
+    <SignedInOnly>
+      <EvidenceContent visitId={visitId as Id<"siteVisits">} />
+    </SignedInOnly>
   );
 }
 
@@ -228,19 +205,14 @@ function EvidenceContent({ visitId }: { visitId: Id<"siteVisits"> }) {
   }
 
   return (
-    <main className="min-h-screen bg-background px-5 py-8 text-foreground sm:px-8">
-      <div className="mx-auto max-w-5xl">
-        <header className="flex items-center justify-between border-b border-border pb-5">
-          <div>
-            <Link className="text-sm font-semibold text-primary" href="/">
-              Aetos Flow
-            </Link>
-            <p className="mt-1 text-xs text-muted-foreground">
-              Evidence review · Web upload
-            </p>
-          </div>
-          <UserButton />
-        </header>
+    <WorkspaceShell
+      active="projects"
+      crumbs={[
+        { label: "Projects", href: "/projects" },
+        { label: "Evidence review" },
+      ]}
+    >
+      <div className="max-w-5xl">
         <p className="mt-8">
           <Link
             className="text-sm text-primary underline"
@@ -437,7 +409,7 @@ function EvidenceContent({ visitId }: { visitId: Id<"siteVisits"> }) {
                           </Button>
                         </div>
                       ) : (
-                        <div className="mt-3 flex flex-wrap items-center gap-3 text-sm text-amber-700">
+                        <div className="mt-3 flex flex-wrap items-center gap-3 text-sm text-amber-700 dark:text-amber-300">
                           <span>
                             Transfer incomplete. This file is not confirmed as
                             stored.
@@ -538,6 +510,6 @@ function EvidenceContent({ visitId }: { visitId: Id<"siteVisits"> }) {
           </>
         )}
       </div>
-    </main>
+    </WorkspaceShell>
   );
 }

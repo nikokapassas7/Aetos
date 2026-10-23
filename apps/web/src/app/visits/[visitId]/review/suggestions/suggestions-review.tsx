@@ -1,44 +1,18 @@
 "use client";
 
-import {
-  Authenticated,
-  AuthLoading,
-  Unauthenticated,
-  useMutation,
-  useQuery,
-} from "convex/react";
-import { UserButton } from "@clerk/nextjs";
+import { useMutation, useQuery } from "convex/react";
 import Link from "next/link";
 import { useState } from "react";
 import { api } from "../../../../../../../../convex/_generated/api";
 import type { Id } from "../../../../../../../../convex/_generated/dataModel";
 import { Button } from "@/components/ui/button";
+import { SignedInOnly, WorkspaceShell } from "@/components/workspace-shell";
 
 export function SuggestionReview({ visitId }: { visitId: string }) {
   return (
-    <>
-      <AuthLoading>
-        <main className="min-h-screen p-8">
-          <p role="status">Connecting your account…</p>
-        </main>
-      </AuthLoading>
-      <Unauthenticated>
-        <main className="min-h-screen p-8">
-          <h1 className="text-2xl font-semibold">
-            Sign in to review suggestions
-          </h1>
-          <Link
-            className="mt-4 inline-block text-primary underline"
-            href="/sign-in"
-          >
-            Sign in
-          </Link>
-        </main>
-      </Unauthenticated>
-      <Authenticated>
-        <SuggestionContent visitId={visitId as Id<"siteVisits">} />
-      </Authenticated>
-    </>
+    <SignedInOnly>
+      <SuggestionContent visitId={visitId as Id<"siteVisits">} />
+    </SignedInOnly>
   );
 }
 
@@ -144,19 +118,14 @@ function SuggestionContent({ visitId }: { visitId: Id<"siteVisits"> }) {
   }
 
   return (
-    <main className="min-h-screen bg-background px-5 py-8 text-foreground sm:px-8">
-      <div className="mx-auto max-w-5xl">
-        <header className="flex items-center justify-between border-b border-border pb-5">
-          <div>
-            <Link className="text-sm font-semibold text-primary" href="/">
-              Aetos Flow
-            </Link>
-            <p className="mt-1 text-xs text-muted-foreground">
-              Engineer review · Suggestions
-            </p>
-          </div>
-          <UserButton />
-        </header>
+    <WorkspaceShell
+      active="projects"
+      crumbs={[
+        { label: "Projects", href: "/projects" },
+        { label: "Suggestions" },
+      ]}
+    >
+      <div className="max-w-5xl">
         <p className="mt-8">
           <Link
             className="text-sm text-primary underline"
@@ -522,6 +491,6 @@ function SuggestionContent({ visitId }: { visitId: Id<"siteVisits"> }) {
           </>
         )}
       </div>
-    </main>
+    </WorkspaceShell>
   );
 }

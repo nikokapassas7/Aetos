@@ -1,24 +1,42 @@
 "use client";
 
-import { useEffect, useSyncExternalStore } from "react";
+import { useSyncExternalStore } from "react";
 import { Moon, Sun } from "lucide-react";
+import { themeStorageKey as storageKey } from "./theme-script";
 
 type Theme = "light" | "dark";
-const storageKey = "aetos-theme";
 const themeEvent = "aetos-theme-change";
 
+function applyTheme(theme: Theme) {
+  document.documentElement.classList.remove("light", "dark");
+  document.documentElement.classList.add(theme);
+}
+
 function subscribeTheme(onChange: () => void) {
-  window.addEventListener("storage", onChange);
+  // Another tab changed the preference: apply it here too.
+  function handleStorage(event: StorageEvent) {
+    if (event.key !== storageKey) return;
+    applyTheme(getTheme());
+    onChange();
+  }
+  window.addEventListener("storage", handleStorage);
   window.addEventListener(themeEvent, onChange);
   return () => {
-    window.removeEventListener("storage", onChange);
+    window.removeEventListener("storage", handleStorage);
     window.removeEventListener(themeEvent, onChange);
   };
 }
 
 function getTheme(): Theme {
-  const savedTheme = window.localStorage.getItem(storageKey);
-  return savedTheme === "light" || savedTheme === "dark" ? savedTheme : "light";
+  try {
+    return window.localStorage.getItem(storageKey) === "dark"
+      ? "dark"
+      : "light";
+  } catch {
+    return document.documentElement.classList.contains("dark")
+      ? "dark"
+      : "light";
+  }
 }
 
 function getServerTheme(): Theme {
@@ -28,14 +46,14 @@ function getServerTheme(): Theme {
 export function ThemeToggle() {
   const theme = useSyncExternalStore(subscribeTheme, getTheme, getServerTheme);
 
-  useEffect(() => {
-    document.documentElement.classList.remove("light", "dark");
-    document.documentElement.classList.add(theme);
-  }, [theme]);
-
   function toggleTheme() {
     const nextTheme = theme === "light" ? "dark" : "light";
-    window.localStorage.setItem(storageKey, nextTheme);
+    applyTheme(nextTheme);
+    try {
+      window.localStorage.setItem(storageKey, nextTheme);
+    } catch {
+      // The preference can't be saved (private mode); it still applies now.
+    }
     window.dispatchEvent(new Event(themeEvent));
   }
 

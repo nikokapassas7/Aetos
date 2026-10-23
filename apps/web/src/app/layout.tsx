@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { themeScript } from "@/components/theme-script";
 import { Providers } from "./providers";
 import "./globals.css";
 
@@ -14,7 +15,12 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html className="light" lang="en">
+    // The inline script applies the saved theme before first paint, so the
+    // class on <html> may differ from the server's default.
+    <html className="light" lang="en" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+      </head>
       <body>
         <Providers>{children}</Providers>
       </body>
