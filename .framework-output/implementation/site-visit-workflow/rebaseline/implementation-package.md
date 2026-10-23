@@ -13,8 +13,7 @@ Build a project workspace for MEP design teams that keeps the current, approved 
 
 ## Package contents
 
-- [Codebase analysis](plan/codebase-analysis.md) — current implementation seams and reuse.
-- [Test plan](plan/test-plan.md) — unit, authorization, migration, browser, and human workflow checks.
+- Codebase analysis and test planning live in each increment's Plan and verification sections; the visit-first `plan/` files were archived.
 - [INC-001–INC-010](.) — ordered increments; each uses the canonical eight-section shape.
 - [Increment status](increment-status.md) — execution state for this rebaseline.
 - [Issues log](bugs-and-issues-log.md) — issues discovered during implementation.
@@ -53,4 +52,4 @@ The source-linked live record and workflow are hypotheses grounded in the user's
 
 ## Revision
 
-This rebaseline supersedes the older visit-first implementation sequence as the current plan. Historical execution records remain in the original package files; the rebaseline status tracker is separate to avoid rewriting that history.
+This rebaseline supersedes the older visit-first implementation sequence as the current plan. Visit-first execution records (old INC-001…INC-007) were moved to `archive/visit-first/` on 2026-10-23 and remain in git history.

@@ -3,9 +3,9 @@
 [project]
 name = "Aetos Flow"
 code = "aetos-flow"
-domain = "Commercial mechanical site survey preparation, evidence review, reporting, and firm administration"
+domain = "MEP project workspace: live source-linked equipment and specification records by room/system, change review, and site-visit evidence intake"
 description = """
-Aetos Flow helps mechanical engineering firms prepare equipment surveys, capture and review evidence, reconcile records, and produce updated equipment schedules and site-visit reports. The current scaffold is web-only; a mobile field app is a later milestone.
+Aetos Flow gives MEP design teams a live, source-linked equipment and specification record per project, organised by room and system, with reviewed changes linked to affected deliverables. Site visits feed observed conditions and evidence into that record. The current scaffold is web-only; a mobile field app is a later milestone.
 """
 default_flow = "brownfield"
 

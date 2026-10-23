@@ -1,8 +1,8 @@
-# Site Visit Software
+# Aetos Flow
 
-A small starting repository for a subscription product for mechanical engineering firms. The current scaffold is a **web-only Next.js app with a Convex backend**. The full product described in the PRD also includes a React Native field app later. Current code is a foundation, not a working survey product: it contains a minimal schema, a public health query, and one web starter screen. Sign-in, firm access, capture, AI, exports, and billing are future milestones.
+A web-only Next.js and Convex foundation for Aetos Flow: a project workspace for MEP design teams built around a live, source-linked equipment and specification record organised by room and system. Site visits feed evidence into that record. Signed-in firm workspaces, team access, project equipment registers, source-linked specification values, visit preparation, evidence upload and suggestion review exist in development. Room/system lookup, import into the project record, change review, exports, AI extraction, the mobile field app and billing are not built yet.
 
-Read the [PRD](docs/mvp1-prd.md) for product scope, the [app overview](docs/product-overview.md) for the pitch, and the [build guide](docs/build-guide.md) for the implementation sequence and acceptance criteria.
+Start with [product direction](docs/product-direction.md). Earlier visit-first documents are in `archive/visit-first/` for history only.
 
 ## Collaborate on GitHub
 
@@ -11,7 +11,7 @@ A hosted website is not required for another developer to build the product. The
 1. The owner invites the collaborator to the **private GitHub repository** with write access. Keep `.env.local` files and deployment keys out of Git; the example environment file documents the public URL the web app needs.
 2. The shared Convex project is [Site Visit](https://dashboard.convex.dev/t/site-visit/site-visit) in its own `site-visit` team. Invite the collaborator as a **Developer** from the [team Members page](https://dashboard.convex.dev/t/site-visit/settings/members). Each developer should use their own cloud development deployment in this project; do not share deployment credentials or use production. An anonymous local deployment can still run the scaffold, but its data is confined to that computer.
 3. Protect `main` with pull requests, the passing GitHub **Checks** workflow, and an owner review where the GitHub plan supports those rules. If private-repository protection is unavailable, enforce the same process manually until it can be enabled. The committed workflow runs `npm run check` on pushes and pull requests. Treat review and browser verification as part of the merge decision, since the current smoke test only proves the scaffold renders.
-4. Have the collaborator follow [Local setup](#local-setup), then build one complete feature per branch and pull request. The [agent guidance](AGENTS.md) and repository skills define code placement, access rules, and verification. The [build guide](docs/build-guide.md) defines the sequence.
+4. Have the collaborator follow [Local setup](#local-setup), then build one complete feature per branch and pull request. The [agent guidance](AGENTS.md) and repository skills define code placement, access rules, and verification. The [product direction](docs/product-direction.md) and rebaseline increment plan define the sequence.
 
 If a URL for stakeholders is needed later, use a separate hosted preview and development data. This scaffold does not yet have customer sign-in or firm authorization, so do not treat a hosted preview as a customer-ready release.
 

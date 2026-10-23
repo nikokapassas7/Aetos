@@ -35,5 +35,5 @@
 - Requirements are drafted and internally reviewed; readiness is conditional GO to design.
 - The project-centered solution design and its review are complete.
 - The ten-increment implementation plan and its readiness review are complete.
-- Code execution against the rebaseline has not started. The first planned increment is project-owned equipment and access, using synthetic data.
+- Code execution has started: INC-001 (project-owned equipment and access) is complete and INC-002 (source-linked specifications) is built and awaiting human review, both on synthetic data.
 - Customer workflow validation, market demand, and willingness to maintain a companion record remain open validation items; the package does not claim customer approval.

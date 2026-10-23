@@ -6,4 +6,4 @@ Start with the [requirements index](requirements/00-index.md). It links the prod
 
 Supporting A.I.D.E. discovery and analysis artifacts are under [`discovery/`](discovery/) and [`analysis/`](analysis/). Existing visit-first requirement files are historical and superseded for the active product direction; they have not been deleted.
 
-**Status:** Rebaseline drafted and internally reviewed. The solution design and ten-increment implementation package have been refreshed and reviewed for this product scope. No customer workflow interview has occurred, so market demand and firm-specific workflow fit remain unvalidated. Code execution against this rebaseline has not started.
+**Status:** Rebaseline drafted and internally reviewed. The solution design and ten-increment implementation package have been refreshed and reviewed for this product scope. No customer workflow interview has occurred, so market demand and firm-specific workflow fit remain unvalidated. Code execution has started: INC-001 is complete (2026-10-20) and INC-002 is built and awaiting human review. See the rebaseline increment status.

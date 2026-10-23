@@ -152,14 +152,14 @@ The single exception: if the user explicitly says they're working on A.I.D.E. it
 
 <!-- aide:managed:end -->
 
-# Site Visit repository guidance
+# Aetos Flow repository guidance
 
-This repository is a small, web-only foundation for a commercial mechanical site-survey product. The [PRD](docs/mvp1-prd.md) describes the intended full product, including a later field app; the [build guide](docs/build-guide.md) describes the implementation sequence. Neither document means a feature is already built. Check the code before making claims about working behavior.
+This repository is a web-only foundation for Aetos Flow, a project workspace for MEP design teams built around a live, source-linked equipment and specification record organised by room and system. Site visits are a supporting evidence-intake capability. Start with [product direction](docs/product-direction.md), which links the current requirements and the rebaseline implementation package. Earlier visit-first documents are in `archive/visit-first/` for history only; do not plan or build from them. No document means a feature is already built. Check the code before making claims about working behavior.
 
 ## Architecture
 
 - `apps/web`: Next.js App Router for firm setup, visit preparation, review, reporting, and billing administration.
-- The Expo / React Native field app described in the PRD is a later milestone. There is no mobile app in the current scaffold.
+- The Expo / React Native field app is a later milestone. There is no mobile app in the current scaffold.
 - `convex`: shared data model and server-side business rules for both clients.
 - Use the generated, typed Convex API for application data. Add a Next.js route only when an external callback or platform integration actually needs one.
 - Keep clients thin. Do not duplicate access rules or reconciliation logic in web and mobile.
@@ -171,7 +171,10 @@ This repository is a small, web-only foundation for a commercial mechanical site
 - Keep raw evidence and source attribution for extracted fields and accepted changes.
 - Distinguish device-saved, queued, server-uploaded, processed, and reviewed states. Never equate a local save with a successful upload.
 - `Not Observed` does not mean missing. Only a human can confirm missing equipment.
-- MVP scope is mechanical equipment surveys with one engineer owning a visit. Prefer a simple, reviewable workflow over speculative platform features.
+- Every current engineering value cites a source and revision, and changes only through an explicit human approval. Superseded values stay in history; nothing is silently overwritten.
+- The project record is the product centre. Site-visit observations reconcile into it as reviewable proposals, never direct edits.
+- Coordination is organised by design stage, deliverable, room/system and equipment. Do not make a Kanban board the primary navigation.
+- Within site visits, one lead engineer owns a visit. Prefer a simple, reviewable workflow over speculative platform features.
 
 ## Development workflow
 
@@ -183,5 +186,5 @@ Keep code in the narrowest place that owns it. Put routes and route-specific UI 
 - Build the smallest complete slice. For data-backed features, connect the real UI to Convex, authentication, and server-side permissions, with loading, error, empty, and success states. A disconnected screen or mock dataset is a prototype, not a completed feature.
 - Add focused tests for meaningful behavior and regressions. For code changes, run `npm run check` (format, types, lint, production dependency audit, build, and browser smoke test) plus any feature-specific tests. Do not add tests that merely repeat implementation.
 - Exercise changed UI in a browser against the implemented workflow, including the relevant failure states. If required configuration or access prevents verification, state what remains unverified rather than claiming completion.
-- Finish with a plain-English explanation of what works, how to try it, the checks performed, and any remaining limitations. Update the PRD or build guide when a product decision changes.
+- Finish with a plain-English explanation of what works, how to try it, the checks performed, and any remaining limitations. Record product decisions in `docs/product-direction.md` and the rebaseline requirements or implementation package.
 - After the initial repository is published, keep each change reviewable on a feature branch and pull request. Do not claim a slice is ready to merge until the relevant checks and real workflow have been verified; describe any blocked verification in the pull request.
