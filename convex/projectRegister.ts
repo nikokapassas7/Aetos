@@ -41,7 +41,7 @@ function normalizeEquipmentFields(
   return result;
 }
 
-function getMissingFields(record: {
+export function getMissingFields(record: {
   equipmentType?: string;
   description?: string;
   discipline?: string;

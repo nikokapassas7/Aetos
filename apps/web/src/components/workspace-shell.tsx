@@ -13,7 +13,6 @@ import {
   FolderKanban,
   LayoutDashboard,
   LoaderCircle,
-  MapPinned,
   UsersRound,
 } from "lucide-react";
 import Link from "next/link";
@@ -207,7 +206,6 @@ export function WorkspaceShell({
             Planned
           </p>
           <ul className="space-y-1 px-1 py-1 text-[12px] leading-5">
-            <PlannedItem icon={MapPinned} label="Room & system lookup" />
             <PlannedItem icon={FileText} label="Reports & exports" />
           </ul>
         </div>

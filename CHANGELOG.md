@@ -9,6 +9,8 @@ and [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- Added the room/system equipment lookup: search by tag, type, model, room, system or value; filter by discipline, area, room, system and status; group by room or system with unassigned records shown; up to four key values per equipment type with Current, Needs source check, Proposed, No value and No match kept distinct; duplicate-tag and gap indicators; a compact second-monitor view; and an internal synthetic demo seed. INC-004 human review remains pending.
+
 - Brought the refined Aetos dashboard to signed-in users: a shared workspace shell (sidebar, header, account controls, theme toggle) now frames Home, Projects, equipment registers and specifications, Team access, and site-visit screens. Home shows real project and visit counts from Convex; sample metrics and preview role controls are no longer shown to signed-in users, and unbuilt features are labelled Planned.
 
 - Added source-linked typed equipment specifications, immutable revisions and source checks, owner/admin approvals, current/superseded history, review conflict protection, and visible inaccessible-source warnings. Synthetic signed-in workflow verified; INC-002 human review remains pending.

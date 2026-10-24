@@ -111,24 +111,24 @@
         {
           "id": "B1",
           "name": "Browse equipment grouped by room and system with gap indicators",
-          "status": "planned",
-          "evidence": "INC-004 not started; refinement drafted in <code>rebaseline/INC-004-refinement.md</code>. Today’s list is flat, ungrouped, capped at 500.",
+          "status": "review",
+          "evidence": "INC-004 built 24 Oct, human gate pending. <code>projectLookup.search</code> groups by Building/area › Room or System, unassigned groups last, with needs-attention counts, duplicate-tag and missing-field flags. Screen <code>/projects/[id]/equipment</code>.",
           "traces": "FR-P0-005",
           "inc": "INC-004"
         },
         {
           "id": "B2",
           "name": "Search and filter by tag, type, model, room, system, discipline",
-          "status": "planned",
-          "evidence": "INC-004. No search arguments on <code>projectRegister.list</code>.",
+          "status": "review",
+          "evidence": "INC-004 built 24 Oct, human gate pending. One search box over tag, type, model, room, system and approved value text; filters for discipline, area, room, system and status. Bounded (500 records, 200 rows per page). 9 tests in <code>project-lookup.test.ts</code>.",
           "traces": "FR-P0-004",
           "inc": "INC-004"
         },
         {
           "id": "B3",
           "name": "Compact second-monitor lookup view while designing",
-          "status": "planned",
-          "evidence": "INC-004; sidebar shows “Room & system lookup” as Planned.",
+          "status": "review",
+          "evidence": "INC-004 built 24 Oct, human gate pending. <code>?view=compact</code> narrow window with project and room/system context pinned; opened from “Open compact view”.",
           "traces": "FR-P0-004",
           "inc": "INC-004"
         },
@@ -546,6 +546,10 @@
   "history": [
     {
       "date": "2026-10-24",
+      "text": "INC-004 room/system lookup built on synthetic seed data, ahead of INC-003 import; awaiting human review."
+    },
+    {
+      "date": "2026-10-24",
       "text": "Capability map turned into a Kanban board driven from this file."
     },
     {
@@ -557,5 +561,5 @@
       "text": "INC-001 signed off; INC-002 built and awaiting human review."
     }
   ],
-  "nextHtml": "<h2>Refine the room/system lookup next, and pull it ahead of import</h2><p>The record behind the lookup now exists: project equipment with room/system (INC-001) and source-linked, approved spec values with history (INC-002). Nothing yet lets anyone look the answer up, so the core hypothesis is still untestable.</p><ol><li><b>Close INC-002.</b> Do the human review and decide who may approve a technical value (named project reviewer recommended).</li><li><b>Answer the INC-004 questions</b> in <code>.framework-output/implementation/site-visit-workflow/rebaseline/INC-004-refinement.md</code>, ideally from one redacted real schedule.</li><li><b>Build INC-004 on seeded data</b>, then INC-003 import, then INC-005 change review.</li></ol><p>Done already: visit-first docs archived, product-direction.md created, AGENTS.md / README / project.toml updated.</p>"
+  "nextHtml": "<h2>Review the room/system lookup, then build import</h2><p>The lookup (INC-004) now answers “which unit, which value, per which document and revision” for a room or system, on a synthetic demo project.</p><ol><li><b>Try the lookup</b> on the demo project and time question 1 or 2 against your usual file search. Confirm or edit the key values per equipment type and the room-first grouping.</li><li><b>Close INC-002 and INC-004 human gates</b>, and decide who may approve a technical value (named project reviewer recommended).</li><li><b>Build INC-003 import</b>, shaped by what the lookup needs, then INC-005 change review.</li></ol>"
 }

@@ -111,6 +111,14 @@ function RegisterContent() {
         ) : (
           <>
             <PageHeading
+              actions={
+                <Link
+                  className="inline-flex h-9 items-center rounded-lg bg-primary px-3 text-sm font-medium text-primary-foreground hover:bg-primary/80"
+                  href={`/projects/${projectId}/equipment`}
+                >
+                  Find equipment by room or system
+                </Link>
+              }
               description="A project-owned working list of equipment by room and system. Records can start incomplete; missing information stays visible until someone fills it in."
               eyebrow={project.siteName}
               title={project.name}

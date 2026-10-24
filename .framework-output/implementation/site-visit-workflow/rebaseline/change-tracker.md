@@ -8,7 +8,7 @@
 | Requirements | Requirements package 0.2.0, conditional GO |
 | Design | Design package 0.2.0, conditional GO |
 | Source baseline | Current repository inspected during this planning pass |
-| Status | INC-001 completed with owner sign-off; INC-002 implemented and verified in development, pending human gate |
+| Status | INC-001 completed with owner sign-off; INC-002 and INC-004 implemented, pending human gates |
 
 ## Changes
 
@@ -100,3 +100,18 @@ INC-001 KB closure: updated configured sibling KB component catalog, project-reg
 **Description:** Refined dashboard sidebar/header extracted into a shared signed-in shell used by every authenticated screen. Signed-in Home replaces sample metrics with counts derived from `preparation.listProjects` (projects, visits, equipment lists needed/added). Preview role selector and sample data remain only in the Clerk-less preview. Unbuilt features (room/system lookup, reports) shown as Planned. Theme applied by a pre-paint inline script; no hydration mismatch. Next.js upgraded 16.3.8 → 16.4.3 for GHSA-2464-fhr4-w9xw, GHSA-p3m5-59mp-jv5r, GHSA-673q-mjm6-r5xr.
 
 **Cross-impact:** No Convex functions, schema or permissions changed; access checks remain server-side. INC-002 human gate still pending; no increment status changed. Engineer and administrator roles were not exercised in the browser (only an owner session was available).
+
+## Change #7 — INC-004 room/system lookup (before INC-003)
+
+| Field | Value |
+|---|---|
+| Date | 2026-10-24 |
+| Change Type | Source Update |
+| Parts Affected | api, ui, data, docs |
+| Section / File | convex/projectLookup.ts, convex/lookupKeyValues.ts, convex/lookupSeed.ts, convex/schema.ts (by_project indexes), convex/projectRegister.ts (export getMissingFields), generated api bindings, projects/[projectId]/equipment/*, project-register.tsx, workspace-shell.tsx, globals.css (warning token), tests/convex/project-lookup.test.ts, tests/e2e/project-register.spec.ts; INC-004, refinement, status, verification-inc004-2026-10-24.md |
+| Source Version | 0.2.0-impl.1; local checkpoint commit on codex/inc-001-project-register |
+| Verified | 56 backend tests (9 new), format, types, lint, prod audit pass in a clean working copy. Mac-side build, smoke suite and development sync recorded in the verification file. Signed-in browser walkthrough and human gate pending. |
+
+**Description:** Bounded, permission-scoped lookup over the project record: one search box (tag, type, model, room, system, approved value text), discipline/area/room/system/status filters, Room or System grouping with unassigned groups shown last, up to four configured key values per equipment type, five distinct value states, duplicate-tag and missing-field indicators, pagination, compact second-monitor view, and inline INC-002 detail. Internal synthetic seed for tests and the human gate. Dependency on INC-003 removed per the refinement.
+
+**Cross-impact:** Additive indexes only; no rows rewritten. Existing tests pass. No real data. Key-value table, room-first grouping and the 30-second target are provisional product assumptions awaiting the product owner.

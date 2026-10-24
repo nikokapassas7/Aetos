@@ -1,6 +1,6 @@
 # INC-004 refinement — room/system lookup (draft for product-owner review)
 
-**Status:** Draft, 2026-10-23. Refines [INC-004](INC-004.md); nothing here is built. Items marked **Assumption** need product-owner confirmation, ideally against one redacted schedule from the data-centre evaluation.
+**Status:** Implemented 2026-10-24 on these provisional assumptions (see [verification](verification-inc004-2026-10-24.md)). The questions at the end are still open for the product owner and can change the key-value table or default grouping without rework. Items marked **Assumption** need product-owner confirmation, ideally against one redacted schedule from the data-centre evaluation.
 
 ## Why this increment goes next
 

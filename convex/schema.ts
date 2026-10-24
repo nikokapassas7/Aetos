@@ -113,7 +113,9 @@ export default defineSchema({
     actor: v.string(),
     actorLabel: v.optional(v.string()),
     checkedAt: v.number(),
-  }).index("by_source", ["sourceId"]),
+  })
+    .index("by_source", ["sourceId"])
+    .index("by_project", ["projectId"]),
   projectSpecRevisions: defineTable({
     firmId: v.id("firms"),
     projectId: v.id("projects"),
@@ -131,7 +133,9 @@ export default defineSchema({
     createdBy: v.string(),
     createdByLabel: v.optional(v.string()),
     createdAt: v.number(),
-  }).index("by_equipment", ["equipmentId"]),
+  })
+    .index("by_equipment", ["equipmentId"])
+    .index("by_project", ["projectId"]),
   projectSpecApprovals: defineTable({
     firmId: v.id("firms"),
     projectId: v.id("projects"),
@@ -144,7 +148,9 @@ export default defineSchema({
     reviewedBy: v.string(),
     reviewedByLabel: v.optional(v.string()),
     reviewedAt: v.number(),
-  }).index("by_equipment", ["equipmentId"]),
+  })
+    .index("by_equipment", ["equipmentId"])
+    .index("by_project", ["projectId"]),
   equipment: defineTable({
     firmId: v.id("firms"),
     visitId: v.id("siteVisits"),

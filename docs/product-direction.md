@@ -37,6 +37,10 @@ The earlier visit-first product ("Site Visit Software") documents were moved to 
 
 Three requirement ID schemes exist. Use the rebaseline IDs (`FR-P0-001` style) for new work. `FR-1`…`FR-11` belong to the MVP PRD and `FR1.1.1` style IDs to the old visit-first package. Increment IDs INC-001…INC-010 mean the rebaseline increments; the old INC-001…INC-007 are historical.
 
+## Decisions made
+
+1. **Lookup before import (2026-10-24).** INC-004 room/system lookup was built before INC-003 import, on seeded synthetic data, so the core hypothesis can be tested first. Its key values per equipment type, room-first grouping and 30-second target are provisional until the product owner confirms them (see the INC-004 refinement).
+
 ## Open decisions
 
 1. **Technical approval authority.** Who may approve an engineering value: owners/admins (current spec-value code), the lead engineer only (current visit-suggestion code), or a named project reviewer. Pending product-owner decision.
