@@ -1,0 +1,561 @@
+{
+  "updated": "2026-10-24",
+  "source": "Edit this file when work lands; see README.md in this folder.",
+  "statuses": {
+    "planned": "Planned",
+    "progress": "In progress",
+    "review": "In review",
+    "built": "Built",
+    "unclear": "Needs decision"
+  },
+  "areas": [
+    {
+      "id": "A",
+      "title": "Live equipment & spec record",
+      "note": "Product centre. Project-owned, independent of visits.",
+      "features": [
+        {
+          "id": "A1",
+          "name": "Project-owned equipment register with discipline, building/area, room, system",
+          "status": "built",
+          "evidence": "INC-001 signed off 20 Oct. <code>projectEquipment</code> table, <code>projectRegister.create/list</code>, /projects/[id] screen.",
+          "traces": "FR-P0-001",
+          "inc": "INC-001"
+        },
+        {
+          "id": "A2",
+          "name": "Incomplete-record indicators (missing discipline, room/location, system)",
+          "status": "built",
+          "evidence": "<code>getMissingFields</code> in <code>convex/projectRegister.ts</code>.",
+          "traces": "FR-P0-005",
+          "inc": "INC-001"
+        },
+        {
+          "id": "A3",
+          "name": "Source register: title, revision, date, citation, link",
+          "status": "review",
+          "evidence": "<code>projectSources</code> + <code>addSource</code>. INC-002 human gate pending.",
+          "traces": "FR-P0-003",
+          "inc": "INC-002"
+        },
+        {
+          "id": "A4",
+          "name": "Source checks: available, unverified, missing, inaccessible, superseded, with inaccessible-source warning",
+          "status": "review",
+          "evidence": "<code>projectSourceChecks</code> + <code>checkSource</code>.",
+          "traces": "FR-P0-003",
+          "inc": "INC-002"
+        },
+        {
+          "id": "A5",
+          "name": "Typed spec values with units, each citing a source",
+          "status": "review",
+          "evidence": "<code>projectSpecRevisions</code>. Supports text, number, boolean only; the requirements also ask for date and selection/reference.",
+          "traces": "FR-P0-003",
+          "inc": "INC-002"
+        },
+        {
+          "id": "A6",
+          "name": "Explicit approval, current vs superseded history, uncited values rejected",
+          "status": "review",
+          "evidence": "<code>projectSpecApprovals</code> chain via <code>previousApprovalId</code>; verified live 20 Oct.",
+          "traces": "FR-P0-006",
+          "inc": "INC-002"
+        },
+        {
+          "id": "A7",
+          "name": "Review conflict protection on concurrent approvals",
+          "status": "review",
+          "evidence": "Listed in CHANGELOG and INC-002 verification.",
+          "traces": "FR-P0-006",
+          "inc": "INC-002"
+        },
+        {
+          "id": "A8",
+          "name": "Edit, retire or merge an equipment record with audit trail",
+          "status": "unclear",
+          "evidence": "Only a <code>created</code> event exists. No requirement says how a record is renamed, moved to another room, or retired.",
+          "traces": "none"
+        },
+        {
+          "id": "A9",
+          "name": "Attach the actual source file (spec sheet, submittal) to a source",
+          "status": "planned",
+          "evidence": "INC-002 notes say no file ingestion yet.",
+          "traces": "FR-P0-003",
+          "inc": "INC-002"
+        },
+        {
+          "id": "A10",
+          "name": "Flag newer sources and stale values without silent replacement",
+          "status": "planned",
+          "evidence": "Scheduled in INC-005; INC-002 has manual checks only.",
+          "traces": "FR-P1-005",
+          "inc": "INC-005"
+        },
+        {
+          "id": "A11",
+          "name": "Firm/project authorization and audit on every record and file",
+          "status": "progress",
+          "evidence": "Firm/project guards built in <code>convex/access.ts</code>; audit covers creation and approvals, not every operation.",
+          "traces": "FR-P0-007",
+          "inc": "INC-001"
+        }
+      ]
+    },
+    {
+      "id": "B",
+      "title": "Find and use the record",
+      "note": "The design-side lookup that tests the core hypothesis.",
+      "features": [
+        {
+          "id": "B1",
+          "name": "Browse equipment grouped by room and system with gap indicators",
+          "status": "planned",
+          "evidence": "INC-004 not started; refinement drafted in <code>rebaseline/INC-004-refinement.md</code>. Today’s list is flat, ungrouped, capped at 500.",
+          "traces": "FR-P0-005",
+          "inc": "INC-004"
+        },
+        {
+          "id": "B2",
+          "name": "Search and filter by tag, type, model, room, system, discipline",
+          "status": "planned",
+          "evidence": "INC-004. No search arguments on <code>projectRegister.list</code>.",
+          "traces": "FR-P0-004",
+          "inc": "INC-004"
+        },
+        {
+          "id": "B3",
+          "name": "Compact second-monitor lookup view while designing",
+          "status": "planned",
+          "evidence": "INC-004; sidebar shows “Room & system lookup” as Planned.",
+          "traces": "FR-P0-004",
+          "inc": "INC-004"
+        },
+        {
+          "id": "B4",
+          "name": "Ask a question and get the current answer with a source link",
+          "status": "unclear",
+          "evidence": "In the MEP concept doc only. Not in requirements or any increment.",
+          "traces": "none"
+        },
+        {
+          "id": "B5",
+          "name": "Equipment pins on floor plans or drawing sheets",
+          "status": "planned",
+          "evidence": "Concept doc “later extensions”. No FR.",
+          "traces": "none"
+        }
+      ]
+    },
+    {
+      "id": "C",
+      "title": "Bring data in",
+      "note": "Seed the record from existing schedules.",
+      "features": [
+        {
+          "id": "C1",
+          "name": "Project-level schedule import: preview, map columns, keep raw rows, flag duplicates",
+          "status": "planned",
+          "evidence": "INC-003 not started. Supported formats (CSV, XLSX) still to confirm.",
+          "traces": "FR-P0-002",
+          "inc": "INC-003"
+        },
+        {
+          "id": "C2",
+          "name": "Bridge visit-owned equipment into the project record without tag-only dedupe",
+          "status": "planned",
+          "evidence": "INC-003. Two tables today: <code>equipment</code> (visit) and <code>projectEquipment</code>.",
+          "traces": "FR-P3-003",
+          "inc": "INC-003"
+        },
+        {
+          "id": "C3",
+          "name": "Downloadable recommended import template",
+          "status": "unclear",
+          "evidence": "In MVP PRD FR-2; dropped from the rebaseline.",
+          "traces": "PRD FR-2"
+        }
+      ]
+    },
+    {
+      "id": "D",
+      "title": "Changes and impact",
+      "note": "Make selection changes traceable.",
+      "features": [
+        {
+          "id": "D1",
+          "name": "Propose a source-backed change without replacing the current value",
+          "status": "planned",
+          "evidence": "INC-005. Spec drafts exist (<code>createDraft</code>) but no proposal workflow.",
+          "traces": "FR-P1-001",
+          "inc": "INC-005"
+        },
+        {
+          "id": "D2",
+          "name": "Reviewer approve, edit, reject, or return for clarification",
+          "status": "planned",
+          "evidence": "INC-005. Approve exists for spec drafts; reject/return do not.",
+          "traces": "FR-P1-002",
+          "inc": "INC-005"
+        },
+        {
+          "id": "D3",
+          "name": "Link a change to potentially affected deliverables, with human disposition",
+          "status": "planned",
+          "evidence": "INC-006. No deliverable register exists at project level yet.",
+          "traces": "FR-P1-003",
+          "inc": "INC-006"
+        },
+        {
+          "id": "D4",
+          "name": "Project change timeline filtered by room, system, discipline, date",
+          "status": "planned",
+          "evidence": "INC-006.",
+          "traces": "FR-P1-004",
+          "inc": "INC-006"
+        },
+        {
+          "id": "D5",
+          "name": "Assign the follow-up from a change to an owner with a due date",
+          "status": "unclear",
+          "evidence": "Concept doc promises it; FR-P1-003 only records a disposition.",
+          "traces": "none"
+        }
+      ]
+    },
+    {
+      "id": "E",
+      "title": "Site visits (supporting)",
+      "note": "Evidence intake. Built first under the old visit-first plan.",
+      "features": [
+        {
+          "id": "E1",
+          "name": "Project and visit preparation, lead engineer ownership",
+          "status": "built",
+          "evidence": "Old INC-003. <code>preparation.ts</code>, /visits/[id]/prepare. Human gate (real CSV) still open.",
+          "traces": "PRD FR-1"
+        },
+        {
+          "id": "E2",
+          "name": "Visit-level CSV equipment import with mapping and validation",
+          "status": "built",
+          "evidence": "<code>previewEquipmentCsv</code>, <code>importEquipmentCsv</code>; keeps original columns.",
+          "traces": "PRD FR-2"
+        },
+        {
+          "id": "E3",
+          "name": "Web evidence upload, private preview, association history, orphan cleanup",
+          "status": "built",
+          "evidence": "Old INC-004. <code>evidence.ts</code>, daily cron. Human review open.",
+          "traces": "PRD FR-5"
+        },
+        {
+          "id": "E4",
+          "name": "Unconfirmed suggestions, engineer decisions, Not Observed vs Confirmed Missing",
+          "status": "built",
+          "evidence": "Old INC-005. <code>suggestions.ts</code>, review/suggestions screen. Only an internal function can create suggestions.",
+          "traces": "PRD FR-7"
+        },
+        {
+          "id": "E5",
+          "name": "AI nameplate extraction and matching",
+          "status": "planned",
+          "evidence": "No processor connected.",
+          "traces": "PRD FR-6"
+        },
+        {
+          "id": "E6",
+          "name": "Schedule and report package: draft, review, approve, publish",
+          "status": "progress",
+          "evidence": "Backend only (<code>deliverables.ts</code>); no screen calls it.",
+          "traces": "PRD FR-8/9"
+        },
+        {
+          "id": "E7",
+          "name": "Export schedule CSV and editable DOCX report",
+          "status": "planned",
+          "evidence": "No export code found. Sidebar lists “Reports & exports” as Planned.",
+          "traces": "PRD FR-8/9"
+        },
+        {
+          "id": "E8",
+          "name": "Visit prepared against project equipment; reconcile findings into the record",
+          "status": "planned",
+          "evidence": "INC-009.",
+          "traces": "FR-P3-001..003",
+          "inc": "INC-009"
+        },
+        {
+          "id": "E9",
+          "name": "Mobile field app with offline-safe capture",
+          "status": "planned",
+          "evidence": "Expo direction chosen; no mobile workspace. Offline scope undecided.",
+          "traces": "PRD FR-3"
+        },
+        {
+          "id": "E10",
+          "name": "Before-leaving coverage check",
+          "status": "planned",
+          "evidence": "PRD FR-11. Not carried into the rebaseline.",
+          "traces": "PRD FR-11"
+        },
+        {
+          "id": "E11",
+          "name": "Voice notes and transcription",
+          "status": "planned",
+          "evidence": "PRD FR-4. Not carried into the rebaseline.",
+          "traces": "PRD FR-4"
+        },
+        {
+          "id": "E12",
+          "name": "Visit status model (Draft → In progress → Processing → Ready → Published)",
+          "status": "unclear",
+          "evidence": "Schema has only <code>equipmentListState</code> on visits.",
+          "traces": "PRD FR-1"
+        }
+      ]
+    },
+    {
+      "id": "F",
+      "title": "Engineering coordination",
+      "note": "Stages, deliverables and reviews. Explicitly not Kanban.",
+      "features": [
+        {
+          "id": "F1",
+          "name": "Configurable stage and deliverable templates",
+          "status": "planned",
+          "evidence": "INC-007.",
+          "traces": "FR-P2-001",
+          "inc": "INC-007"
+        },
+        {
+          "id": "F2",
+          "name": "Assign owner, reviewer, due date in engineering context",
+          "status": "planned",
+          "evidence": "INC-007.",
+          "traces": "FR-P2-002",
+          "inc": "INC-007"
+        },
+        {
+          "id": "F3",
+          "name": "My work view grouped by project and stage",
+          "status": "planned",
+          "evidence": "INC-007.",
+          "traces": "FR-P2-003",
+          "inc": "INC-007"
+        },
+        {
+          "id": "F4",
+          "name": "Submit versioned output for review, accept or return",
+          "status": "planned",
+          "evidence": "INC-008.",
+          "traces": "FR-P2-004",
+          "inc": "INC-008"
+        },
+        {
+          "id": "F5",
+          "name": "Stage readiness, blockers and dependencies",
+          "status": "planned",
+          "evidence": "INC-008.",
+          "traces": "FR-P2-005/006",
+          "inc": "INC-008"
+        }
+      ]
+    },
+    {
+      "id": "G",
+      "title": "Issue packages & transmittals",
+      "note": "Later capability.",
+      "features": [
+        {
+          "id": "G1",
+          "name": "Assemble approved deliverables at locked revisions",
+          "status": "planned",
+          "evidence": "INC-010.",
+          "traces": "FR-P4-001",
+          "inc": "INC-010"
+        },
+        {
+          "id": "G2",
+          "name": "Recipient, send event, receipt and reissue log",
+          "status": "planned",
+          "evidence": "INC-010.",
+          "traces": "FR-P4-002",
+          "inc": "INC-010"
+        }
+      ]
+    },
+    {
+      "id": "H",
+      "title": "Firm workspace & trust",
+      "note": "Foundation every area depends on.",
+      "features": [
+        {
+          "id": "H1",
+          "name": "Clerk sign-in and sign-up with protected routes",
+          "status": "built",
+          "evidence": "Development instance only.",
+          "traces": "FR1.1.3"
+        },
+        {
+          "id": "H2",
+          "name": "First-owner firm workspace",
+          "status": "built",
+          "evidence": "<code>firms.createWorkspace</code>.",
+          "traces": "FR1.1.1"
+        },
+        {
+          "id": "H3",
+          "name": "Invitations, roles, deactivation, last-owner protection",
+          "status": "built",
+          "evidence": "<code>firms.ts</code>, /firm/members. Real invite email not verified.",
+          "traces": "FR1.1.2"
+        },
+        {
+          "id": "H4",
+          "name": "Server-side firm, project and role guards",
+          "status": "built",
+          "evidence": "<code>convex/access.ts</code>; synthetic authorization tests.",
+          "traces": "FR-P0-007"
+        },
+        {
+          "id": "H5",
+          "name": "Signed-in workspace shell, real project and visit counts, theme",
+          "status": "built",
+          "evidence": "Commits f8ef699, 99464f2.",
+          "traces": "none"
+        },
+        {
+          "id": "H6",
+          "name": "Project team: lead plus contributors per project",
+          "status": "unclear",
+          "evidence": "PRD FR-10 describes it; code assigns a lead per visit, no project team.",
+          "traces": "PRD FR-10"
+        },
+        {
+          "id": "H7",
+          "name": "Production identity, recovery, retention and customer-data gate",
+          "status": "planned",
+          "evidence": "Required before any real customer data.",
+          "traces": "NFR"
+        },
+        {
+          "id": "H8",
+          "name": "Subscriptions and billing",
+          "status": "planned",
+          "evidence": "Manual vs self-serve still open.",
+          "traces": "PRD FR-10"
+        },
+        {
+          "id": "H9",
+          "name": "Pilot outcome measures (time to answer, rework)",
+          "status": "unclear",
+          "evidence": "Old INC-007 measured visit KPIs; rebaseline has success criteria but no increment.",
+          "traces": "FR6.1"
+        }
+      ]
+    }
+  ],
+  "issues": [
+    {
+      "id": "I1",
+      "kind": "inconsistency",
+      "title": "Two product definitions are both presented as current",
+      "detail": "<code>docs/mvp1-prd.md</code>, <code>docs/product-overview.md</code>, <code>docs/product-rollout-plan.md</code>, <code>README.md</code>, <code>AGENTS.md</code> and the <code>project.toml</code> description still describe a visit-first survey app. The rebaseline requirements and implementation package describe a record-first MEP workspace. Only the old increment tracker is marked superseded. <b>Addressed 23 Oct:</b> all visit-first docs now carry a Historical banner, and <code>docs/product-direction.md</code> is the entry point; AGENTS.md, README and project.toml updated."
+    },
+    {
+      "id": "I2",
+      "kind": "inconsistency",
+      "title": "Who may approve a technical value contradicts itself",
+      "detail": "PRD FR-10 says admin authority does not grant technical approval. The CHANGELOG says owners/admins may perform engineering actions across the firm and approve spec values (INC-002), yet visit suggestions are restricted to the lead engineer and admins “cannot record engineering conclusions”."
+    },
+    {
+      "id": "I3",
+      "kind": "inconsistency",
+      "title": "Three requirement ID schemes, two INC numberings, no crosswalk",
+      "detail": "PRD uses FR-1…FR-11, the old package FR1.1.1…FR6.1.4, the rebaseline FR-P0-001…FR-P4-002. INC-001…007 (visit-first) and INC-001…010 (rebaseline) reuse the same IDs for different work. <b>Partly addressed 23 Oct:</b> product-direction.md says which scheme is current; a full crosswalk is still missing."
+    },
+    {
+      "id": "I4",
+      "kind": "overlap",
+      "title": "Requirements folder mixes old and new files with clashing numbers",
+      "detail": "<code>requirements/</code> holds both 01-overview and 01-product-brief, both 04-functional-requirements and 04-user-stories, both 09-data-requirements and 09-traceability-matrix, plus old 10–26. Only the index tells you which set is current. <b>Addressed 23 Oct:</b> every old file now has a Historical banner."
+    },
+    {
+      "id": "I5",
+      "kind": "drift",
+      "title": "Status text says code has not started",
+      "detail": "<code>requirements-package.md</code> and <code>requirements/00-index.md</code> say code execution against the rebaseline has not started. INC-001 is complete and INC-002 is built. <b>Fixed 23 Oct.</b>"
+    },
+    {
+      "id": "I6",
+      "kind": "drift",
+      "title": "PRD header and change log disagree",
+      "detail": "Header says Version 0.8, 3 Oct 2026; its change log has entries up to 1.0 on 18 Oct."
+    },
+    {
+      "id": "I7",
+      "kind": "drift",
+      "title": "Increment names differ between tracker and increment files",
+      "detail": "Status tracker: “Project-owned record and access”. INC-001 file: “Project-owned equipment and access foundation”. Similar for INC-002."
+    },
+    {
+      "id": "I8",
+      "kind": "gap",
+      "title": "Spec value types narrower than required",
+      "detail": "Requirements ask for text, number, date and selection/reference values. Code supports text, number and boolean."
+    },
+    {
+      "id": "I9",
+      "kind": "overlap",
+      "title": "Two equipment models in the database",
+      "detail": "Visit-owned <code>equipment</code> drives suggestions and the deliverable package; project-owned <code>projectEquipment</code> drives the new record. The bridge (INC-003) is not started, so the two will keep diverging."
+    },
+    {
+      "id": "I10",
+      "kind": "gap",
+      "title": "Visit-first work left “in progress” under a superseded plan",
+      "detail": "Old INC-003…006 have open human gates and the deliverable package has no screen. Nothing says whether to finish, park, or fold them into INC-009."
+    },
+    {
+      "id": "I11",
+      "kind": "gap",
+      "title": "No rule for editing or retiring an equipment record",
+      "detail": "Only creation is modelled. Renaming a tag, moving rooms, or removing a unit has no requirement or audit event."
+    },
+    {
+      "id": "I12",
+      "kind": "gap",
+      "title": "Concept promises not carried into requirements",
+      "detail": "Question answering with source links, change follow-up assignment, and drawing pins appear in the MEP concept doc but have no FR or increment. Coverage check, voice notes and offline capture were dropped from the rebaseline without a note."
+    },
+    {
+      "id": "I13",
+      "kind": "drift",
+      "title": "Knowledge base lags the code",
+      "detail": "The KB has 5 components (last verified at 3d99ad6). No component covers specifications, evidence, suggestions, deliverables, team access or visit preparation."
+    },
+    {
+      "id": "I14",
+      "kind": "inconsistency",
+      "title": "Feature ID still called site-visit-workflow",
+      "detail": "<code>features.toml</code> has one feature, <code>site-visit-workflow</code>, now carrying the whole MEP workspace. Paths and names keep pulling readers back to the visit-first framing."
+    }
+  ],
+  "history": [
+    {
+      "date": "2026-10-24",
+      "text": "Capability map turned into a Kanban board driven from this file."
+    },
+    {
+      "date": "2026-10-23",
+      "text": "Visit-first docs archived; product-direction.md became the source of truth. INC-004 refinement drafted."
+    },
+    {
+      "date": "2026-10-20",
+      "text": "INC-001 signed off; INC-002 built and awaiting human review."
+    }
+  ],
+  "nextHtml": "<h2>Refine the room/system lookup next, and pull it ahead of import</h2><p>The record behind the lookup now exists: project equipment with room/system (INC-001) and source-linked, approved spec values with history (INC-002). Nothing yet lets anyone look the answer up, so the core hypothesis is still untestable.</p><ol><li><b>Close INC-002.</b> Do the human review and decide who may approve a technical value (named project reviewer recommended).</li><li><b>Answer the INC-004 questions</b> in <code>.framework-output/implementation/site-visit-workflow/rebaseline/INC-004-refinement.md</code>, ideally from one redacted real schedule.</li><li><b>Build INC-004 on seeded data</b>, then INC-003 import, then INC-005 change review.</li></ol><p>Done already: visit-first docs archived, product-direction.md created, AGENTS.md / README / project.toml updated.</p>"
+}
