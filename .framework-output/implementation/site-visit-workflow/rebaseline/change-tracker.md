@@ -8,7 +8,7 @@
 | Requirements | Requirements package 0.2.0, conditional GO |
 | Design | Design package 0.2.0, conditional GO |
 | Source baseline | Current repository inspected during this planning pass |
-| Status | INC-001 and INC-004 completed with owner sign-off; INC-002 implemented, pending human gate |
+| Status | INC-001, INC-002 and INC-004 completed with owner sign-off |
 
 ## Changes
 
@@ -130,3 +130,18 @@ INC-001 KB closure: updated configured sibling KB component catalog, project-reg
 **Description:** Recorded the INC-004 human gate. The provisional assumptions (key-value table, room-first grouping, 30-second target, lookup before import) are now confirmed. INC-004 marked completed.
 
 **Cross-impact:** Docs only; no code, schema or deployment change. The 30-second target was judged by the product owner, not stopwatch-timed against a file-search baseline. INC-002 human gate still pending; INC-003 next in order.
+
+## Change #9 — INC-002 closed and approval authority decided
+
+| Field | Value |
+|---|---|
+| Date | 2026-10-28 |
+| Change Type | Source Update |
+| Parts Affected | docs |
+| Section / File | increment-status.md, verification-inc002-2026-10-20.md, INC-005.md, change-tracker.md; docs/product-direction.md, CHANGELOG.md, docs/capability-map/status.json |
+| Source Version | 0.2.0-impl.1; local commit on codex/inc-001-project-register |
+| Verified | Product owner approved and closed the INC-002 review ("approve it close it move on"). No separate stopwatch or checklist results were recorded. |
+
+**Description:** Recorded the INC-002 human gate as passed; INC-002 marked completed. Recorded the product-owner decision that technical-value approval authority is a named project reviewer. The current code still lets firm owners and administrators approve spec values and only the lead engineer decide visit suggestions, so a code change to a named-reviewer role is a follow-up not yet scheduled.
+
+**Cross-impact:** Docs only; no code, schema or deployment change. INC-003 import is in progress separately. INC-005 carries the approval-authority decision forward.

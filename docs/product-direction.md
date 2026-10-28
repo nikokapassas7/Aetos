@@ -40,9 +40,9 @@ Three requirement ID schemes exist. Use the rebaseline IDs (`FR-P0-001` style) f
 ## Decisions made
 
 1. **Lookup before import (2026-10-24).** INC-004 room/system lookup was built before INC-003 import, on seeded synthetic data, so the core hypothesis can be tested first. Its key values per equipment type, room-first grouping and 30-second target were confirmed by the product owner on 2026-10-28 (see the INC-004 refinement).
+2. **Technical approval authority (2026-10-28).** A named project reviewer approves engineering values. Code still uses owners/admins for spec values and the lead engineer for visit suggestions; aligning it is a follow-up.
 
 ## Open decisions
 
-1. **Technical approval authority.** Who may approve an engineering value: owners/admins (current spec-value code), the lead engineer only (current visit-suggestion code), or a named project reviewer. Pending product-owner decision.
-2. **Value types.** Requirements ask for text, number, date and selection/reference values; code supports text, number and boolean.
-3. **Visit-first leftovers.** Deliverable package UI, CSV/DOCX export, AI extraction, coverage check, voice notes and the mobile field app are on hold until INC-009 unless re-prioritised.
+1. **Value types.** Requirements ask for text, number, date and selection/reference values; code supports text, number and boolean.
+2. **Visit-first leftovers.** Deliverable package UI, CSV/DOCX export, AI extraction, coverage check, voice notes and the mobile field app are on hold until INC-009 unless re-prioritised.

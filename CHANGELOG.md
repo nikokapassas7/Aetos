@@ -13,7 +13,7 @@ and [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - Brought the refined Aetos dashboard to signed-in users: a shared workspace shell (sidebar, header, account controls, theme toggle) now frames Home, Projects, equipment registers and specifications, Team access, and site-visit screens. Home shows real project and visit counts from Convex; sample metrics and preview role controls are no longer shown to signed-in users, and unbuilt features are labelled Planned.
 
-- Added source-linked typed equipment specifications, immutable revisions and source checks, owner/admin approvals, current/superseded history, review conflict protection, and visible inaccessible-source warnings. Synthetic signed-in workflow verified; INC-002 human review remains pending.
+- Added source-linked typed equipment specifications, immutable revisions and source checks, owner/admin approvals, current/superseded history, review conflict protection, and visible inaccessible-source warnings. Synthetic signed-in workflow verified; Product owner review passed 2026-10-28.
 
 - Added a project-owned draft equipment register with room/system context, firm/project authorization, and creation audit events, independent of site visits. Signed-in owner creation and persistence are verified in development; product-owner human review remains pending.
 

@@ -1,6 +1,6 @@
 # INC-002 verification — 2026-10-20
 
-**State:** implemented, development-synced, automated and signed-in owner workflow verified; human gate pending.
+**State:** implemented, development-synced, automated and signed-in owner workflow verified; human gate passed 2026-10-28.
 **Source:** preserved working tree on `codex/inc-001-project-register`; no commit/merge or production deployment claimed.
 
 ## Implementation and decisions
@@ -39,7 +39,11 @@ No customer evidence, files, real engineering conclusions, production records, e
 
 Final review screenshot: `/tmp/aetos-inc002-specifications.png`. Final full check exited 0 after the audit-attribution UI change; final preview was restarted and persisted current/history/warning states rechecked.
 
-## Human gate — pending
+## Human gate (2026-10-28)
+
+The product owner approved and closed the review on 2026-10-28 ("approve it close it move on"). INC-002 is completed. No separate stopwatch or checklist results were recorded for the items below.
+
+## Human gate checklist
 
 1. Review a CRA-like example with multiple selection revisions and verify the latest approved values are obvious.
 2. Confirm units, source revision, page/row citation, and last-verified state are comprehensible to an engineer.

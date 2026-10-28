@@ -33,40 +33,40 @@
         {
           "id": "A3",
           "name": "Source register: title, revision, date, citation, link",
-          "status": "review",
-          "evidence": "<code>projectSources</code> + <code>addSource</code>. INC-002 human gate pending.",
+          "status": "built",
+          "evidence": "<code>projectSources</code> + <code>addSource</code>. INC-002 human review passed 28 Oct.",
           "traces": "FR-P0-003",
           "inc": "INC-002"
         },
         {
           "id": "A4",
           "name": "Source checks: available, unverified, missing, inaccessible, superseded, with inaccessible-source warning",
-          "status": "review",
-          "evidence": "<code>projectSourceChecks</code> + <code>checkSource</code>.",
+          "status": "built",
+          "evidence": "<code>projectSourceChecks</code> + <code>checkSource</code>. INC-002 human review passed 28 Oct.",
           "traces": "FR-P0-003",
           "inc": "INC-002"
         },
         {
           "id": "A5",
           "name": "Typed spec values with units, each citing a source",
-          "status": "review",
-          "evidence": "<code>projectSpecRevisions</code>. Supports text, number, boolean only; the requirements also ask for date and selection/reference.",
+          "status": "built",
+          "evidence": "<code>projectSpecRevisions</code>. Supports text, number, boolean only; the requirements also ask for date and selection/reference. INC-002 human review passed 28 Oct.",
           "traces": "FR-P0-003",
           "inc": "INC-002"
         },
         {
           "id": "A6",
           "name": "Explicit approval, current vs superseded history, uncited values rejected",
-          "status": "review",
-          "evidence": "<code>projectSpecApprovals</code> chain via <code>previousApprovalId</code>; verified live 20 Oct.",
+          "status": "built",
+          "evidence": "<code>projectSpecApprovals</code> chain via <code>previousApprovalId</code>; verified live 20 Oct. INC-002 human review passed 28 Oct.",
           "traces": "FR-P0-006",
           "inc": "INC-002"
         },
         {
           "id": "A7",
           "name": "Review conflict protection on concurrent approvals",
-          "status": "review",
-          "evidence": "Listed in CHANGELOG and INC-002 verification.",
+          "status": "built",
+          "evidence": "Listed in CHANGELOG and INC-002 verification. INC-002 human review passed 28 Oct.",
           "traces": "FR-P0-006",
           "inc": "INC-002"
         },
@@ -453,6 +453,13 @@
           "status": "unclear",
           "evidence": "Old INC-007 measured visit KPIs; rebaseline has success criteria but no increment.",
           "traces": "FR6.1"
+        },
+        {
+          "id": "H10",
+          "name": "Named project reviewer approves technical values (decided 28 Oct)",
+          "status": "planned",
+          "evidence": "Decision recorded in product-direction.md. Code still uses owners/admins for spec approvals and the lead engineer for visit suggestions; no project reviewer role exists yet.",
+          "traces": "FR-P0-006"
         }
       ]
     }
@@ -468,7 +475,7 @@
       "id": "I2",
       "kind": "inconsistency",
       "title": "Who may approve a technical value contradicts itself",
-      "detail": "PRD FR-10 says admin authority does not grant technical approval. The CHANGELOG says owners/admins may perform engineering actions across the firm and approve spec values (INC-002), yet visit suggestions are restricted to the lead engineer and admins “cannot record engineering conclusions”."
+      "detail": "PRD FR-10 says admin authority does not grant technical approval. The CHANGELOG says owners/admins may perform engineering actions across the firm and approve spec values (INC-002), yet visit suggestions are restricted to the lead engineer and admins “cannot record engineering conclusions”. <b>Decided 28 Oct:</b> a named project reviewer approves; code alignment is pending (H10)."
     },
     {
       "id": "I3",
@@ -546,6 +553,10 @@
   "history": [
     {
       "date": "2026-10-28",
+      "text": "INC-002 review closed; technical approval authority decided as a named project reviewer."
+    },
+    {
+      "date": "2026-10-28",
       "text": "INC-004 room/system lookup passed product-owner review; key values per type and room-first grouping confirmed."
     },
     {
@@ -565,5 +576,5 @@
       "text": "INC-001 signed off; INC-002 built and awaiting human review."
     }
   ],
-  "nextHtml": "<h2>Review the room/system lookup, then build import</h2><p>The lookup (INC-004) now answers “which unit, which value, per which document and revision” for a room or system, on a synthetic demo project.</p><ol><li><b>Try the lookup</b> on the demo project and time question 1 or 2 against your usual file search. Confirm or edit the key values per equipment type and the room-first grouping.</li><li><b>Close INC-002 and INC-004 human gates</b>, and decide who may approve a technical value (named project reviewer recommended).</li><li><b>Build INC-003 import</b>, shaped by what the lookup needs, then INC-005 change review.</li></ol>"
+  "nextHtml": "<h2>Build import, then align approval with the named-reviewer decision</h2><p>INC-001, INC-002 and INC-004 are complete. Technical approval authority is decided: a named project reviewer approves engineering values.</p><ol><li><b>INC-003 import</b> is being built, shaped by what the lookup needs.</li><li><b>Align approval code with the named-reviewer decision (H10).</b> Code still lets owners/admins approve spec values and only the lead engineer decide visit suggestions.</li><li><b>INC-005 change review</b> next.</li></ol>"
 }
