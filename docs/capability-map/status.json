@@ -74,7 +74,7 @@
           "id": "A8",
           "name": "Edit, retire or merge an equipment record with audit trail",
           "status": "unclear",
-          "evidence": "Only a <code>created</code> event exists. No requirement says how a record is renamed, moved to another room, or retired.",
+          "evidence": "Only a <code>created</code> event exists. No requirement says how a record is renamed, moved to another room, or retired. Import adds <code>import_row_linked</code> and <code>visit_equipment_linked</code> events, but still no edit or retire.",
           "traces": "none"
         },
         {
@@ -156,16 +156,16 @@
         {
           "id": "C1",
           "name": "Project-level schedule import: preview, map columns, keep raw rows, flag duplicates",
-          "status": "planned",
-          "evidence": "INC-003 not started. Supported formats (CSV, XLSX) still to confirm.",
+          "status": "review",
+          "evidence": "INC-003 built 28 Oct. <code>projectImport.preview/commit/resolveRow</code>, /projects/[id]/import. CSV only. Shared tag never auto-links; idempotent commit, raw rows and file kept, failed rows retried by re-importing. Mac check and human review pending.",
           "traces": "FR-P0-002",
           "inc": "INC-003"
         },
         {
           "id": "C2",
           "name": "Bridge visit-owned equipment into the project record without tag-only dedupe",
-          "status": "planned",
-          "evidence": "INC-003. Two tables today: <code>equipment</code> (visit) and <code>projectEquipment</code>.",
+          "status": "review",
+          "evidence": "INC-003 built 28 Oct. <code>linkVisitEquipment</code> creates a separate human-chosen link; visit rows, evidence and deliverable snapshots unchanged (tested). Visit re-import can orphan a link (BUG-002).",
           "traces": "FR-P3-003",
           "inc": "INC-003"
         },
@@ -517,7 +517,7 @@
       "id": "I9",
       "kind": "overlap",
       "title": "Two equipment models in the database",
-      "detail": "Visit-owned <code>equipment</code> drives suggestions and the deliverable package; project-owned <code>projectEquipment</code> drives the new record. The bridge (INC-003) is not started, so the two will keep diverging."
+      "detail": "Visit-owned <code>equipment</code> drives suggestions and the deliverable package; project-owned <code>projectEquipment</code> drives the new record. The bridge (INC-003) is not started, so the two will keep diverging. <b>Partly addressed 28 Oct:</b> INC-003 adds a human-chosen link from visit rows to project records; the two tables remain separate by design until INC-009."
     },
     {
       "id": "I10",
@@ -553,6 +553,10 @@
   "history": [
     {
       "date": "2026-10-28",
+      "text": "INC-003 schedule import and visit bridge built on synthetic data; awaiting Mac check and human review."
+    },
+    {
+      "date": "2026-10-28",
       "text": "INC-002 review closed; technical approval authority decided as a named project reviewer."
     },
     {
@@ -576,5 +580,5 @@
       "text": "INC-001 signed off; INC-002 built and awaiting human review."
     }
   ],
-  "nextHtml": "<h2>Build import, then align approval with the named-reviewer decision</h2><p>INC-001, INC-002 and INC-004 are complete. Technical approval authority is decided: a named project reviewer approves engineering values.</p><ol><li><b>INC-003 import</b> is being built, shaped by what the lookup needs.</li><li><b>Align approval code with the named-reviewer decision (H10).</b> Code still lets owners/admins approve spec values and only the lead engineer decide visit suggestions.</li><li><b>INC-005 change review</b> next.</li></ol>"
+  "nextHtml": "<h2>Review import, then align approvals</h2><p>The record can now be seeded from a CSV schedule (INC-003), on synthetic data. INC-002 and INC-004 are closed.</p><ol><li><b>Try the import</b> with <code>sample-data/inc003-synthetic-schedule.csv</code> on the DC-1 demo project: shared tags should ask before linking, the raw columns should survive, and the corrected file should retry only the failed row. Confirm the matching rules in product-direction.md.</li><li><b>Align approval code with the named-reviewer decision (H10)</b>: add a project reviewer role; today owners and admins approve spec values.</li><li><b>Then INC-005 change review</b>, which is also where an import could propose field updates.</li></ol>"
 }

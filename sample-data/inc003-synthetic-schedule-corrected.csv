@@ -1,0 +1,7 @@
+Equipment Tag,Equipment Type,Discipline,Building,Room,System,Manufacturer,Notes
+CRAH-A-01,CRAH,Mechanical,Building 1,Data Hall A,CRAH cooling,SynthAir,Already in the DC-1 seed: should ask before linking
+CRAH-C-01,CRAH,Mechanical,Building 1,Data Hall C,CRAH cooling,SynthAir,Same tag as the next row in a different room
+CRAH-C-01,CRAH,Mechanical,Building 1,Data Hall D,CRAH cooling,SynthAir,Same tag as the previous row in a different room
+PDU-C-01,PDU,Electrical,Building 1,Data Hall C,UPS distribution,SynthPower,New record
+EF-C-01,Exhaust fan,Mechanical,Building 1,Data Hall C,Ventilation,SynthFan,Fixed: retry should create only this row
+CH-1,Chiller,Mechanical,Building 1,Mechanical Plant Room,Chilled water,SynthChill,Already in the DC-1 seed: should ask before linking

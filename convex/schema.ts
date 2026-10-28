@@ -83,10 +83,76 @@ export default defineSchema({
     firmId: v.id("firms"),
     projectId: v.id("projects"),
     equipmentId: v.id("projectEquipment"),
-    action: v.literal("created"),
+    action: v.union(
+      v.literal("created"),
+      v.literal("import_row_linked"),
+      v.literal("visit_equipment_linked"),
+    ),
+    importRowId: v.optional(v.id("projectImportRows")),
+    visitEquipmentId: v.optional(v.id("equipment")),
     actor: v.string(),
     occurredAt: v.number(),
   }).index("by_project_and_equipment", ["projectId", "equipmentId"]),
+  projectImports: defineTable({
+    firmId: v.id("firms"),
+    projectId: v.id("projects"),
+    fileName: v.string(),
+    fileSize: v.number(),
+    headers: v.array(v.string()),
+    mapping: v.array(v.object({ field: v.string(), column: v.string() })),
+    idempotencyKey: v.string(),
+    status: v.union(v.literal("complete"), v.literal("needs_attention")),
+    counts: v.object({
+      created: v.number(),
+      linked: v.number(),
+      alreadyImported: v.number(),
+      skipped: v.number(),
+      unresolved: v.number(),
+      failed: v.number(),
+    }),
+    importedBy: v.string(),
+    importedAt: v.number(),
+  })
+    .index("by_project", ["projectId"])
+    .index("by_project_and_idempotency", ["projectId", "idempotencyKey"]),
+  projectImportRows: defineTable({
+    firmId: v.id("firms"),
+    projectId: v.id("projects"),
+    importId: v.id("projectImports"),
+    rowNumber: v.number(),
+    sourceValues: v.array(v.string()),
+    fingerprint: v.string(),
+    sourceKey: v.optional(v.string()),
+    outcome: v.union(
+      v.literal("created"),
+      v.literal("linked"),
+      v.literal("already_imported"),
+      v.literal("skipped"),
+      v.literal("unresolved"),
+      v.literal("failed"),
+    ),
+    equipmentId: v.optional(v.id("projectEquipment")),
+    candidateIds: v.array(v.id("projectEquipment")),
+    errors: v.array(v.string()),
+    resolvedBy: v.optional(v.string()),
+    resolvedAt: v.optional(v.number()),
+  })
+    .index("by_import", ["importId"])
+    .index("by_project_and_fingerprint", ["projectId", "fingerprint"])
+    .index("by_project_and_source_key", ["projectId", "sourceKey"])
+    .index("by_equipment", ["equipmentId"]),
+  projectEquipmentVisitLinks: defineTable({
+    firmId: v.id("firms"),
+    projectId: v.id("projects"),
+    equipmentId: v.id("projectEquipment"),
+    visitId: v.id("siteVisits"),
+    visitEquipmentId: v.id("equipment"),
+    linkedBy: v.string(),
+    linkedAt: v.number(),
+  })
+    .index("by_visit_equipment", ["visitEquipmentId"])
+    .index("by_equipment", ["equipmentId"])
+    .index("by_project", ["projectId"]),
   projectSources: defineTable({
     firmId: v.id("firms"),
     projectId: v.id("projects"),

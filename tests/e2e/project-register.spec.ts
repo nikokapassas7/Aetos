@@ -10,3 +10,8 @@ test("equipment lookup requires sign-in", async ({ page }) => {
   await page.goto("/projects/synthetic-project/equipment?view=compact");
   await expect(page).toHaveURL(/sign-in/);
 });
+
+test("schedule import requires sign-in", async ({ page }) => {
+  await page.goto("/projects/synthetic-project/import");
+  await expect(page).toHaveURL(/sign-in/);
+});

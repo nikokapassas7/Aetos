@@ -10,6 +10,7 @@
 
 import type * as access from "../access.js";
 import type * as crons from "../crons.js";
+import type * as csv from "../csv.js";
 import type * as deliverables from "../deliverables.js";
 import type * as evidence from "../evidence.js";
 import type * as firms from "../firms.js";
@@ -18,6 +19,7 @@ import type * as http from "../http.js";
 import type * as lookupKeyValues from "../lookupKeyValues.js";
 import type * as lookupSeed from "../lookupSeed.js";
 import type * as preparation from "../preparation.js";
+import type * as projectImport from "../projectImport.js";
 import type * as projectLookup from "../projectLookup.js";
 import type * as projectRegister from "../projectRegister.js";
 import type * as projectSpecifications from "../projectSpecifications.js";
@@ -32,6 +34,7 @@ import type {
 declare const fullApi: ApiFromModules<{
   access: typeof access;
   crons: typeof crons;
+  csv: typeof csv;
   deliverables: typeof deliverables;
   evidence: typeof evidence;
   firms: typeof firms;
@@ -40,6 +43,7 @@ declare const fullApi: ApiFromModules<{
   lookupKeyValues: typeof lookupKeyValues;
   lookupSeed: typeof lookupSeed;
   preparation: typeof preparation;
+  projectImport: typeof projectImport;
   projectLookup: typeof projectLookup;
   projectRegister: typeof projectRegister;
   projectSpecifications: typeof projectSpecifications;

@@ -9,6 +9,8 @@ and [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- Added project equipment schedule import: choose a CSV, map columns, and review every row before saving. Rows that share a tag with an existing record are never merged without the engineer's choice; rows link automatically only by a mapped source ID or an identical earlier row. Imports are idempotent, keep the file name, importer, original headers and row values, report failed and unresolved rows, and can be retried with a corrected file without duplicating records. Visit equipment rows can be linked to project records without changing visit evidence or reports. Product owner review pending.
+
 - Added the room/system equipment lookup: search by tag, type, model, room, system or value; filter by discipline, area, room, system and status; group by room or system with unassigned records shown; up to four key values per equipment type with Current, Needs source check, Proposed, No value and No match kept distinct; duplicate-tag and gap indicators; a compact second-monitor view; and an internal synthetic demo seed. Product owner review passed 2026-10-28.
 
 - Brought the refined Aetos dashboard to signed-in users: a shared workspace shell (sidebar, header, account controls, theme toggle) now frames Home, Projects, equipment registers and specifications, Team access, and site-visit screens. Home shows real project and visit counts from Convex; sample metrics and preview role controls are no longer shown to signed-in users, and unbuilt features are labelled Planned.

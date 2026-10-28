@@ -14,6 +14,7 @@ import {
   WorkspaceShell,
 } from "@/components/workspace-shell";
 
+import { EquipmentLineage } from "./equipment-lineage";
 import { EquipmentSpecifications } from "./equipment-specifications";
 
 export function ProjectRegister() {
@@ -112,12 +113,20 @@ function RegisterContent() {
           <>
             <PageHeading
               actions={
-                <Link
-                  className="inline-flex h-9 items-center rounded-lg bg-primary px-3 text-sm font-medium text-primary-foreground hover:bg-primary/80"
-                  href={`/projects/${projectId}/equipment`}
-                >
-                  Find equipment by room or system
-                </Link>
+                <div className="flex flex-wrap gap-2">
+                  <Link
+                    className="inline-flex h-9 items-center rounded-lg border border-border px-3 text-sm font-medium hover:bg-muted"
+                    href={`/projects/${projectId}/import`}
+                  >
+                    Import schedule
+                  </Link>
+                  <Link
+                    className="inline-flex h-9 items-center rounded-lg bg-primary px-3 text-sm font-medium text-primary-foreground hover:bg-primary/80"
+                    href={`/projects/${projectId}/equipment`}
+                  >
+                    Find equipment by room or system
+                  </Link>
+                </div>
               }
               description="A project-owned working list of equipment by room and system. Records can start incomplete; missing information stays visible until someone fills it in."
               eyebrow={project.siteName}
@@ -263,6 +272,13 @@ function RegisterContent() {
                           ? "Close specifications"
                           : "Open specifications & history"}
                       </Button>
+                      {openEquipment === item._id ? (
+                        <EquipmentLineage
+                          firmId={workspace.firmId}
+                          projectId={projectId}
+                          equipmentId={item._id}
+                        />
+                      ) : null}
                       {openEquipment === item._id ? (
                         <EquipmentSpecifications
                           firmId={workspace.firmId}

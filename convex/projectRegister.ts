@@ -2,7 +2,7 @@ import { v } from "convex/values";
 import { mutation, query } from "./_generated/server";
 import { requireProjectAccess } from "./access";
 
-const MAX_LENGTHS = {
+export const MAX_LENGTHS = {
   equipmentTag: 64,
   discipline: 80,
   equipmentType: 120,
@@ -26,7 +26,7 @@ const equipmentArgs = {
   location: v.optional(v.string()),
 };
 
-function normalizeEquipmentFields(
+export function normalizeEquipmentFields(
   values: Partial<Record<keyof typeof MAX_LENGTHS, string | undefined>>,
 ) {
   const result: Record<string, string | undefined> = {};

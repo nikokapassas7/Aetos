@@ -145,3 +145,18 @@ INC-001 KB closure: updated configured sibling KB component catalog, project-reg
 **Description:** Recorded the INC-002 human gate as passed; INC-002 marked completed. Recorded the product-owner decision that technical-value approval authority is a named project reviewer. The current code still lets firm owners and administrators approve spec values and only the lead engineer decide visit suggestions, so a code change to a named-reviewer role is a follow-up not yet scheduled.
 
 **Cross-impact:** Docs only; no code, schema or deployment change. INC-003 import is in progress separately. INC-005 carries the approval-authority decision forward.
+
+## Change #10 — INC-003 project schedule import and visit bridge
+
+| Field | Value |
+|---|---|
+| Date | 2026-10-28 |
+| Change Type | Source Update |
+| Parts Affected | api, ui, data, docs |
+| Section / File | convex/csv.ts (extracted parser), convex/preparation.ts (uses it), convex/projectImport.ts, convex/projectRegister.ts (export field limits/normaliser), convex/schema.ts (3 tables, widened event action), generated api bindings, projects/[projectId]/import/*, equipment-lineage.tsx, project-register.tsx, tests/convex/project-import.test.ts, tests/e2e/project-register.spec.ts, sample-data/inc003-*.csv; INC-003 status, verification-inc003-2026-10-28.md, BUG-002 |
+| Source Version | 0.2.0-impl.1; local checkpoint commit on codex/inc-001-project-register |
+| Verified | 66 backend tests (10 new), format, types, lint, prod audit and web build pass in a clean working copy. Mac `npm run check`, development sync, signed-in walkthrough and human gate pending. |
+
+**Description:** CSV schedule import into the project register with preview, column mapping, server-side row classification, explicit human resolution of shared-tag matches, idempotent commit, per-row outcomes, raw row and file lineage, resolution of unresolved rows later, retry by re-importing a corrected file, and a human-chosen link from legacy visit equipment rows to project records.
+
+**Cross-impact:** Additive schema only; existing visit CSV import unchanged and its tests pass. Matching rules and "matched rows do not update fields" are provisional product rules listed in the verification file. Synthetic data only.
