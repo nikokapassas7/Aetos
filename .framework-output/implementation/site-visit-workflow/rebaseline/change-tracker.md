@@ -8,7 +8,7 @@
 | Requirements | Requirements package 0.2.0, conditional GO |
 | Design | Design package 0.2.0, conditional GO |
 | Source baseline | Current repository inspected during this planning pass |
-| Status | INC-001 completed with owner sign-off; INC-002 and INC-004 implemented, pending human gates |
+| Status | INC-001 and INC-004 completed with owner sign-off; INC-002 implemented, pending human gate |
 
 ## Changes
 
@@ -115,3 +115,18 @@ INC-001 KB closure: updated configured sibling KB component catalog, project-reg
 **Description:** Bounded, permission-scoped lookup over the project record: one search box (tag, type, model, room, system, approved value text), discipline/area/room/system/status filters, Room or System grouping with unassigned groups shown last, up to four configured key values per equipment type, five distinct value states, duplicate-tag and missing-field indicators, pagination, compact second-monitor view, and inline INC-002 detail. Internal synthetic seed for tests and the human gate. Dependency on INC-003 removed per the refinement.
 
 **Cross-impact:** Additive indexes only; no rows rewritten. Existing tests pass. No real data. Key-value table, room-first grouping and the 30-second target are provisional product assumptions awaiting the product owner.
+
+## Change #8 — INC-004 human gate passed
+
+| Field | Value |
+|---|---|
+| Date | 2026-10-28 |
+| Change Type | Source Update |
+| Parts Affected | docs |
+| Section / File | increment-status.md, verification-inc004-2026-10-24.md, INC-004-refinement.md, change-tracker.md; docs/product-direction.md, CHANGELOG.md, docs/capability-map/status.json |
+| Source Version | 0.2.0-impl.1; local commit on codex/inc-001-project-register |
+| Verified | Product owner reviewed the running demo: lookup under 30 s, key values per type, room-first grouping all confirmed. |
+
+**Description:** Recorded the INC-004 human gate. The provisional assumptions (key-value table, room-first grouping, 30-second target, lookup before import) are now confirmed. INC-004 marked completed.
+
+**Cross-impact:** Docs only; no code, schema or deployment change. The 30-second target was judged by the product owner, not stopwatch-timed against a file-search baseline. INC-002 human gate still pending; INC-003 next in order.

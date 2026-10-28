@@ -1,5 +1,5 @@
 {
-  "updated": "2026-10-24",
+  "updated": "2026-10-28",
   "source": "Edit this file when work lands; see README.md in this folder.",
   "statuses": {
     "planned": "Planned",
@@ -111,24 +111,24 @@
         {
           "id": "B1",
           "name": "Browse equipment grouped by room and system with gap indicators",
-          "status": "review",
-          "evidence": "INC-004 built 24 Oct, human gate pending. <code>projectLookup.search</code> groups by Building/area › Room or System, unassigned groups last, with needs-attention counts, duplicate-tag and missing-field flags. Screen <code>/projects/[id]/equipment</code>.",
+          "status": "built",
+          "evidence": "INC-004 built 24 Oct, human review passed 28 Oct (product owner: all three review questions good). <code>projectLookup.search</code> groups by Building/area › Room or System, unassigned groups last, with needs-attention counts, duplicate-tag and missing-field flags. Screen <code>/projects/[id]/equipment</code>.",
           "traces": "FR-P0-005",
           "inc": "INC-004"
         },
         {
           "id": "B2",
           "name": "Search and filter by tag, type, model, room, system, discipline",
-          "status": "review",
-          "evidence": "INC-004 built 24 Oct, human gate pending. One search box over tag, type, model, room, system and approved value text; filters for discipline, area, room, system and status. Bounded (500 records, 200 rows per page). 9 tests in <code>project-lookup.test.ts</code>.",
+          "status": "built",
+          "evidence": "INC-004 built 24 Oct, human review passed 28 Oct (product owner: all three review questions good). One search box over tag, type, model, room, system and approved value text; filters for discipline, area, room, system and status. Bounded (500 records, 200 rows per page). 9 tests in <code>project-lookup.test.ts</code>.",
           "traces": "FR-P0-004",
           "inc": "INC-004"
         },
         {
           "id": "B3",
           "name": "Compact second-monitor lookup view while designing",
-          "status": "review",
-          "evidence": "INC-004 built 24 Oct, human gate pending. <code>?view=compact</code> narrow window with project and room/system context pinned; opened from “Open compact view”.",
+          "status": "built",
+          "evidence": "INC-004 built 24 Oct, human review passed 28 Oct (product owner: all three review questions good). <code>?view=compact</code> narrow window with project and room/system context pinned; opened from “Open compact view”.",
           "traces": "FR-P0-004",
           "inc": "INC-004"
         },
@@ -544,6 +544,10 @@
     }
   ],
   "history": [
+    {
+      "date": "2026-10-28",
+      "text": "INC-004 room/system lookup passed product-owner review; key values per type and room-first grouping confirmed."
+    },
     {
       "date": "2026-10-24",
       "text": "INC-004 room/system lookup built on synthetic seed data, ahead of INC-003 import; awaiting human review."

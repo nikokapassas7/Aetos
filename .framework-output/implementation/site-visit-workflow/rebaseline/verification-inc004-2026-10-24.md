@@ -1,6 +1,6 @@
 # INC-004 verification — 2026-10-24
 
-**State:** implemented; automated backend checks pass; development deployment, full `npm run check` on the developer machine and signed-in browser review are listed below with their actual status. Human gate pending.
+**State:** implemented; automated checks pass (full `npm run check` on the developer machine, 2026-10-24); human gate passed 2026-10-28.
 **Source:** working tree on `codex/inc-001-project-register` (local checkpoint commit only; nothing pushed, merged or deployed to production).
 
 ## What was built
@@ -29,10 +29,10 @@ See the section appended below by the Mac run for deployment to the development 
 
 ## Not yet verified
 
-- Signed-in browser walkthrough of the lookup and compact view against the seed (no browser connection was available to this session).
-- Human gate items in [INC-004](INC-004.md): timed lookup against the file-search path, second-monitor usefulness, and "no result" vs "missing value" clarity.
+- Signed-in browser walkthrough of the lookup and compact view is not covered by an automated test; it was done by the product owner in the running demo (see Human gate below).
+- The 30-second lookup target was not stopwatch-timed against the file-search path.
 
-## Provisional product assumptions (from the refinement, unconfirmed)
+## Product assumptions (from the refinement; confirmed 2026-10-28)
 
 1. Key values per equipment type (table in [INC-004-refinement](INC-004-refinement.md)).
 2. Room-first default grouping, with a System toggle.
@@ -46,3 +46,13 @@ See the section appended below by the Mac run for deployment to the development 
 - `npm run check`: passed (exit 0). Prettier clean, typecheck clean, lint clean, `npm audit` 0 production vulnerabilities, Convex tests 56/56 passed (9 files), production build succeeded (includes `/projects/[projectId]/equipment`), Playwright smoke tests 10/10 passed.
 - No local dev server was running on port 3000, so the `/projects` request was skipped.
 - No code fixes were needed.
+
+## Human gate (2026-10-28)
+
+The product owner (Niko) reviewed the running demo against the synthetic seed and said all three review questions are good:
+
+1. Lookup is fast enough: under 30 seconds.
+2. The four key values per equipment type are right.
+3. Room-first grouping is the right default.
+
+Caveat: the 30-second target was judged by the product owner, not stopwatch-timed against a file-search baseline.
