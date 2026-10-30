@@ -41,7 +41,7 @@ Three requirement ID schemes exist. Use the rebaseline IDs (`FR-P0-001` style) f
 
 1. **Lookup before import (2026-10-24).** INC-004 room/system lookup was built before INC-003 import, on seeded synthetic data, so the core hypothesis can be tested first. Its key values per equipment type, room-first grouping and 30-second target were confirmed by the product owner on 2026-10-28 (see the INC-004 refinement).
 2. **Technical approval authority (2026-10-28).** A named project reviewer approves engineering values. Code still uses owners/admins for spec values and the lead engineer for visit suggestions; aligning it is a follow-up.
-3. **Import matching rules (2026-10-28, provisional).** INC-003 never links an imported row to an existing record on a shared tag alone; the engineer decides. Rows link automatically only by a mapped source ID seen in an earlier import, or when the identical raw row was imported before. A matched row does not change the record's fields; that waits for human-reviewed changes in INC-005.
+3. **Import matching rules (2026-10-28, accepted 2026-10-30).** INC-003 never links an imported row to an existing record on a shared tag alone; the engineer decides. Rows link automatically only by a mapped source ID seen in an earlier import, or when the identical raw row was imported before. A matched row does not change the record's fields; that waits for human-reviewed changes in INC-005.
 
 ## Open decisions
 

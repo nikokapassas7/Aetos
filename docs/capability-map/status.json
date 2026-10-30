@@ -1,5 +1,5 @@
 {
-  "updated": "2026-10-28",
+  "updated": "2026-10-30",
   "source": "Edit this file when work lands; see README.md in this folder.",
   "statuses": {
     "planned": "Planned",
@@ -156,16 +156,16 @@
         {
           "id": "C1",
           "name": "Project-level schedule import: preview, map columns, keep raw rows, flag duplicates",
-          "status": "review",
-          "evidence": "INC-003 built 28 Oct. <code>projectImport.preview/commit/resolveRow</code>, /projects/[id]/import. CSV only. Shared tag never auto-links; idempotent commit, raw rows and file kept, failed rows retried by re-importing. Mac check and human review pending.",
+          "status": "built",
+          "evidence": "INC-003 built 28 Oct. <code>projectImport.preview/commit/resolveRow</code>, /projects/[id]/import. CSV only. Shared tag never auto-links; idempotent commit, raw rows and file kept, failed rows retried by re-importing. Mac check passed (66 tests, 11 browser tests). Review closed 30 Oct; matching rules accepted.",
           "traces": "FR-P0-002",
           "inc": "INC-003"
         },
         {
           "id": "C2",
           "name": "Bridge visit-owned equipment into the project record without tag-only dedupe",
-          "status": "review",
-          "evidence": "INC-003 built 28 Oct. <code>linkVisitEquipment</code> creates a separate human-chosen link; visit rows, evidence and deliverable snapshots unchanged (tested). Visit re-import can orphan a link (BUG-002).",
+          "status": "built",
+          "evidence": "INC-003 built 28 Oct. <code>linkVisitEquipment</code> creates a separate human-chosen link; visit rows, evidence and deliverable snapshots unchanged (tested). Visit re-import can orphan a link (BUG-002). Review closed 30 Oct.",
           "traces": "FR-P3-003",
           "inc": "INC-003"
         },
@@ -552,6 +552,10 @@
   ],
   "history": [
     {
+      "date": "2026-10-30",
+      "text": "INC-003 review closed; import matching rules accepted (shared tag never links alone; matched rows keep their values until INC-005)."
+    },
+    {
       "date": "2026-10-28",
       "text": "INC-003 schedule import and visit bridge built on synthetic data; awaiting Mac check and human review."
     },
@@ -580,5 +584,5 @@
       "text": "INC-001 signed off; INC-002 built and awaiting human review."
     }
   ],
-  "nextHtml": "<h2>Review import, then align approvals</h2><p>The record can now be seeded from a CSV schedule (INC-003), on synthetic data. INC-002 and INC-004 are closed.</p><ol><li><b>Try the import</b> with <code>sample-data/inc003-synthetic-schedule.csv</code> on the DC-1 demo project: shared tags should ask before linking, the raw columns should survive, and the corrected file should retry only the failed row. Confirm the matching rules in product-direction.md.</li><li><b>Align approval code with the named-reviewer decision (H10)</b>: add a project reviewer role; today owners and admins approve spec values.</li><li><b>Then INC-005 change review</b>, which is also where an import could propose field updates.</li></ol>"
+  "nextHtml": "<h2>Align approvals, then change review</h2><p>INC-001 to INC-004 are closed: the record can be seeded from a CSV schedule, carries source-linked values, and is searchable by room and system.</p><ol><li><b>Align approval code with the named-reviewer decision (H10)</b>: add a project reviewer role; today owners and admins approve spec values.</li><li><b>Build INC-005 change review</b>, including how an import can propose field updates to matched records.</li><li><b>Before any real data:</b> production identity, retention and customer-data gate (H7).</li></ol>"
 }

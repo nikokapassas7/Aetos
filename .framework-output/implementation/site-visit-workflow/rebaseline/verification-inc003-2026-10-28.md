@@ -1,6 +1,6 @@
 # INC-003 verification — 2026-10-28
 
-**State:** implemented; automated backend checks pass in a clean cloud working copy. Development deployment, full `npm run check` on the developer machine and the signed-in browser review are listed below with their actual status. Human gate pending.
+**State:** completed 2026-10-30 (product-owner review closed); implemented; automated backend checks pass in a clean cloud working copy. Development deployment, full `npm run check` on the developer machine and the signed-in browser review are listed below with their actual status. Human gate pending.
 **Source:** working tree on `codex/inc-001-project-register` (local checkpoint commit only; nothing pushed, merged or deployed).
 
 ## What was built
@@ -35,12 +35,16 @@
 
 Run on 2026-10-28; results in [Developer machine run (2026-10-28)](#developer-machine-run-2026-10-28) below.
 
-## Not yet verified
+## Human gate (2026-10-30)
+
+Product owner closed the review on 2026-10-30 ("no just proceed") and accepted the matching rules, without a recorded hands-on walkthrough of the sample files. The automated tests cover the same three items (repeated tags in different rooms, raw row and file lineage, corrected-file retry). The four rules below are accepted as product rules.
+
+## Not verified by hand
 
 - Signed-in browser walkthrough of preview → resolve → commit → retry.
 - Human gate items in [INC-003](INC-003.md): repeated tags in different rooms not merged, raw headers/values and file name usable for audit, failed row retried without duplicating successful rows.
 
-## Provisional product rules (unconfirmed)
+## Product rules (accepted 2026-10-30)
 
 1. A shared tag alone never links rows; it only makes the row "needs a decision". Automatic linking happens only on a mapped Source ID seen in an earlier import, or an identical raw row.
 2. A matched row does not change the existing record's fields; differences are visible in the preview and kept in the raw row. Changing a record from an import is left for INC-005 (human-reviewed change).

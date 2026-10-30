@@ -160,3 +160,19 @@ INC-001 KB closure: updated configured sibling KB component catalog, project-reg
 **Description:** CSV schedule import into the project register with preview, column mapping, server-side row classification, explicit human resolution of shared-tag matches, idempotent commit, per-row outcomes, raw row and file lineage, resolution of unresolved rows later, retry by re-importing a corrected file, and a human-chosen link from legacy visit equipment rows to project records.
 
 **Cross-impact:** Additive schema only; existing visit CSV import unchanged and its tests pass. Matching rules and "matched rows do not update fields" are provisional product rules listed in the verification file. Synthetic data only.
+
+## Change #11 — INC-003 review closed and import matching rules accepted
+
+| Field | Value |
+|---|---|
+| Date | 2026-10-30 |
+| Change Type | Source Update |
+| Parts Affected | docs |
+| Section / File | increment-status.md, verification-inc003-2026-10-28.md, change-tracker.md; docs/product-direction.md, CHANGELOG.md, docs/capability-map/status.json |
+| Source Version | 0.2.0-impl.1; local commit on codex/inc-001-project-register |
+| Verified | Product owner: "no just proceed". No separate walkthrough results recorded; automated and Mac checks from Change #10 stand. |
+
+**Description:** INC-003 marked completed. The matching rules are accepted: a shared tag alone never links rows, and a matched row leaves record values unchanged until human-reviewed changes in INC-005.
+
+**Cross-impact:** Docs only; no code, schema or deployment change. BUG-002 (visit re-import can orphan a link) stays open for INC-009.
+
