@@ -8,7 +8,7 @@
 | Requirements | Requirements package 0.2.0, conditional GO |
 | Design | Design package 0.2.0, conditional GO |
 | Source baseline | Current repository inspected during this planning pass |
-| Status | INC-001, INC-002 and INC-004 completed with owner sign-off; INC-003 and INC-005 implemented, human gates pending |
+| Status | INC-001, INC-002 and INC-004 completed with owner sign-off; INC-003 and INC-005 completed with owner sign-off |
 
 ## Changes
 

@@ -39,7 +39,7 @@
 - Signed-in browser walkthrough of the change review page (needs the Mac's sign-in).
 - Human gate items in [INC-005](INC-005.md).
 
-## Provisional product rules (unconfirmed)
+## Product rules (accepted 2026-10-30)
 
 1. Only a named project reviewer approves, including for firm owners. A project with no named reviewer cannot approve anything until an owner or admin names one.
 2. A reviewer may approve their own proposal. Separation of duties is not enforced.
@@ -60,3 +60,7 @@ Run on Niko's Mac in `/Users/niko/Developer/Aetos`, branch `codex/inc-001-projec
   - build:web (`next build`): passed; `/projects/[projectId]/changes` route built.
   - test:e2e (Playwright, chromium): passed, 12/12 tests, including "change review requires sign-in".
 - Signed-in browser walkthrough of the change review page: not run (no dev server on localhost:3000). Still listed under "Not yet verified".
+
+## Human gate (2026-10-30)
+
+Product owner approved INC-005 and everything listed above, including the scope additions (register-field proposals, named project reviewer role) and the product rules, in the project thread: "nice proceed i approve everything". No signed-in browser walkthrough was recorded before approval.

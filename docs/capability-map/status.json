@@ -89,8 +89,8 @@
         {
           "id": "A10",
           "name": "Flag newer sources and stale values without silent replacement",
-          "status": "review",
-          "evidence": "INC-005 built 30 Oct. <code>projectChanges.queue</code> flags approved values whose source has a newer revision of the same document (same title, later date) or failed its last check; the value is never replaced. Mac check and human review pending.",
+          "status": "built",
+          "evidence": "INC-005 built 30 Oct. <code>projectChanges.queue</code> flags approved values whose source has a newer revision of the same document (same title, later date) or failed its last check; the value is never replaced. Mac check passed (73 tests, 12 browser tests). Approved by product owner 30 Oct.",
           "traces": "FR-P1-005",
           "inc": "INC-005"
         },
@@ -187,16 +187,16 @@
         {
           "id": "D1",
           "name": "Propose a source-backed change without replacing the current value",
-          "status": "review",
-          "evidence": "INC-005 built 30 Oct. <code>projectChanges.propose</code> (source required, idempotent) and <code>proposeFromImport</code> for matched import rows; /projects/[id]/changes. Pending proposals leave current values unchanged (tested). Mac check and human review pending.",
+          "status": "built",
+          "evidence": "INC-005 built 30 Oct. <code>projectChanges.propose</code> (source required, idempotent) and <code>proposeFromImport</code> for matched import rows; /projects/[id]/changes. Pending proposals leave current values unchanged (tested). Mac check passed (73 tests, 12 browser tests). Approved by product owner 30 Oct.",
           "traces": "FR-P1-001",
           "inc": "INC-005"
         },
         {
           "id": "D2",
           "name": "Reviewer approve, edit, reject, or return for clarification",
-          "status": "review",
-          "evidence": "INC-005 built 30 Oct. <code>projectChanges.decide</code> approve, edit-and-approve, reject, return; <code>resubmit</code>, <code>withdraw</code>; every step logged in <code>projectChangeEvents</code>. Approval against a moved value is refused with CONFLICT until the proposer rebases. Mac check and human review pending.",
+          "status": "built",
+          "evidence": "INC-005 built 30 Oct. <code>projectChanges.decide</code> approve, edit-and-approve, reject, return; <code>resubmit</code>, <code>withdraw</code>; every step logged in <code>projectChangeEvents</code>. Approval against a moved value is refused with CONFLICT until the proposer rebases. Mac check passed (73 tests, 12 browser tests). Approved by product owner 30 Oct.",
           "traces": "FR-P1-002",
           "inc": "INC-005"
         },
@@ -458,8 +458,8 @@
         {
           "id": "H10",
           "name": "Named project reviewer approves technical values (decided 28 Oct)",
-          "status": "review",
-          "evidence": "INC-005 30 Oct: <code>projectReviewers</code> table; owners/admins name reviewers per project on the change review page. Spec approvals, change decisions and marking a source available now require a named reviewer (owners included). Visit suggestions still use the lead engineer. Human review pending.",
+          "status": "built",
+          "evidence": "INC-005 30 Oct: <code>projectReviewers</code> table; owners/admins name reviewers per project on the change review page. Spec approvals, change decisions and marking a source available now require a named reviewer (owners included). Visit suggestions still use the lead engineer. Approved by product owner 30 Oct.",
           "traces": "FR-P0-006"
         }
       ]
@@ -554,6 +554,10 @@
   "history": [
     {
       "date": "2026-10-30",
+      "text": "INC-005 change review approved by product owner, including register-field proposals, the named reviewer role and the change review rules."
+    },
+    {
+      "date": "2026-10-30",
       "text": "INC-005 change review built on synthetic data: proposals, named project reviewers, conflicts, import differences, newer-source signals. Awaiting Mac check and human review."
     },
     {
@@ -589,5 +593,5 @@
       "text": "INC-001 signed off; INC-002 built and awaiting human review."
     }
   ],
-  "nextHtml": "<h2>Review change review (INC-005)</h2><p>INC-001 to INC-004 are closed. INC-005 change review is built on synthetic data and waits for your review.</p><ol><li><b>Name yourself reviewer</b> on /projects/[id]/changes for the DC-1 demo project. Approvals now need a named project reviewer, owners included.</li><li><b>Try a value change</b>: propose a spec value against a checked source, see the current value stay in place, approve it; then raise two proposals for the same field, approve one and see the other flagged as a conflict until it is brought up to date.</li><li><b>Try import differences</b>: import <code>sample-data/inc005-synthetic-schedule-rev1.csv</code> then <code>-rev2.csv</code> (map Asset ID as Source ID), send the differences to change review, and approve one.</li><li><b>Then INC-006</b> deliverable impact and change history.</li></ol>"
+  "nextHtml": "<h2>Next: deliverable impact (INC-006)</h2><p>INC-001 to INC-005 are closed: the record is imported, source-linked, searchable by room and system, and changes go through a named project reviewer.</p><ol><li><b>Try change review signed in</b> when convenient; it was approved without a recorded walkthrough.</li><li><b>Build INC-006</b>: link approved changes to deliverables they may affect, and a project change timeline.</li><li><b>Before any real data:</b> production identity, retention and customer-data gate (H7).</li></ol>"
 }
