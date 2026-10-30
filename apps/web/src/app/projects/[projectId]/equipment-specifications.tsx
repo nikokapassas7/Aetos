@@ -1,11 +1,17 @@
 "use client";
 
 import { useMutation, useQuery } from "convex/react";
+import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import type { FunctionReturnType } from "convex/server";
 import { api } from "../../../../../../convex/_generated/api";
 import type { Id } from "../../../../../../convex/_generated/dataModel";
 import { Button } from "@/components/ui/button";
+import {
+  changeErrorMessage,
+  newKey,
+  parseValue,
+} from "./changes/change-review";
 
 type Scope = {
   firmId: Id<"firms">;
@@ -43,8 +49,10 @@ export function EquipmentSpecifications(scope: Scope) {
   const data = useQuery(api.projectSpecifications.get, scope);
   const addSource = useMutation(api.projectSpecifications.addSource);
   const checkSource = useMutation(api.projectSpecifications.checkSource);
-  const createDraft = useMutation(api.projectSpecifications.createDraft);
+  const propose = useMutation(api.projectChanges.propose);
   const approve = useMutation(api.projectSpecifications.approve);
+  const changes = useQuery(api.projectChanges.queue, scope);
+  const [proposalKey, setProposalKey] = useState(newKey);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
@@ -92,45 +100,50 @@ export function EquipmentSpecifications(scope: Scope) {
     )
       form.reset();
   }
-  async function saveDraft(event: FormEvent<HTMLFormElement>) {
+  async function saveProposal(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = event.currentTarget;
     const values = new FormData(form);
     const kind = String(values.get("valueType")) as
       "text" | "number" | "boolean";
-    const raw = String(values.get("value") || "");
-    if (kind === "boolean" && !["true", "false"].includes(raw.toLowerCase())) {
-      setError("For a boolean value, enter true or false.");
+    const parsed = parseValue(kind, String(values.get("value") || ""));
+    if ("error" in parsed) {
+      setError(parsed.error);
       return;
     }
-    if (kind === "number" && (!raw.trim() || !Number.isFinite(Number(raw)))) {
-      setError("Enter a valid numeric value.");
-      return;
-    }
-    const value =
-      kind === "number"
-        ? Number(raw)
-        : kind === "boolean"
-          ? raw.toLowerCase() === "true"
-          : raw;
-    if (
-      await run(
-        () =>
-          createDraft({
-            ...scope,
-            field: String(values.get("field") || ""),
-            value,
-            valueType: kind,
-            unit: String(values.get("unit") || "") || undefined,
-            sourceId: (String(values.get("sourceId") || "") || undefined) as
-              Id<"projectSources"> | undefined,
-            reason: String(values.get("reason") || ""),
-          }),
-        "Proposed value saved. Current approved values are unchanged.",
-      )
-    )
+    setBusy(true);
+    setError(null);
+    setSuccess(null);
+    try {
+      await propose({
+        ...scope,
+        kind: "specification",
+        field: String(values.get("field") || ""),
+        value: parsed.value,
+        valueType: kind,
+        unit: String(values.get("unit") || "") || undefined,
+        sourceId: (String(values.get("sourceId") || "") || undefined) as
+          Id<"projectSources"> | undefined,
+        reason: String(values.get("reason") || ""),
+        idempotencyKey: proposalKey,
+      });
+      setSuccess(
+        "Proposal sent to change review. The current approved value is unchanged.",
+      );
       form.reset();
+      setProposalKey(newKey());
+    } catch (cause) {
+      setError(changeErrorMessage(cause));
+    } finally {
+      setBusy(false);
+    }
   }
+  const openProposals =
+    changes?.proposals.filter(
+      (p) =>
+        p.kind === "specification" &&
+        (p.status === "pending" || p.status === "returned"),
+    ) ?? [];
   return (
     <section
       className="mt-5 space-y-6 border-t border-border pt-5"
@@ -139,7 +152,7 @@ export function EquipmentSpecifications(scope: Scope) {
       <div>
         <h4 className="text-lg font-semibold">Specifications & sources</h4>
         <p className="mt-1 text-sm text-muted-foreground">
-          Current means explicitly approved by a firm owner or administrator.
+          Current means explicitly approved by a named project reviewer.
           Proposals never replace an approved value automatically.
         </p>
       </div>
@@ -299,12 +312,46 @@ export function EquipmentSpecifications(scope: Scope) {
           </Button>
         </form>
       </details>
+      <div>
+        <h5 className="font-semibold">
+          Proposed changes awaiting review ({openProposals.length})
+        </h5>
+        {openProposals.length === 0 ? (
+          <p className="mt-2 text-sm text-muted-foreground">
+            No open proposals for this equipment.
+          </p>
+        ) : (
+          <ul className="mt-2 space-y-1 text-sm">
+            {openProposals.map((p) => (
+              <li key={p._id}>
+                {p.field}: {String(p.value)}
+                {p.unit ? ` ${p.unit}` : ""} ·{" "}
+                {p.status === "returned"
+                  ? "returned to proposer"
+                  : p.stale
+                    ? "conflict, needs updating"
+                    : "awaiting review"}{" "}
+                · replaces{" "}
+                {p.current.value === undefined
+                  ? "no approved value"
+                  : `${String(p.current.value)}${p.current.unit ? ` ${p.current.unit}` : ""}`}
+              </li>
+            ))}
+          </ul>
+        )}
+        <Link
+          className="mt-2 inline-block text-sm text-primary underline"
+          href={`/projects/${scope.projectId}/changes`}
+        >
+          Open change review
+        </Link>
+      </div>
       <details className="rounded-lg border border-border p-4">
         <summary className="cursor-pointer font-semibold">
           Propose a specification value
         </summary>
         <form
-          onSubmit={saveDraft}
+          onSubmit={saveProposal}
           className="grid gap-3 rounded-lg border border-border p-4"
         >
           <Field
@@ -334,8 +381,8 @@ export function EquipmentSpecifications(scope: Scope) {
           />
           <label className="text-sm font-medium">
             Cited source
-            <select name="sourceId" className={inputClass}>
-              <option value="">No source — unverified draft</option>
+            <select name="sourceId" className={inputClass} required>
+              <option value="">Choose a project source…</option>
               {data.sources.map((s) => (
                 <option key={s._id} value={s._id}>
                   {s.title} · {s.revision || "no revision"} · {s.status}
@@ -350,12 +397,12 @@ export function EquipmentSpecifications(scope: Scope) {
             maxLength={500}
           />
           <Button disabled={busy} type="submit">
-            Save proposed value
+            Send for review
           </Button>
         </form>
       </details>
       <div>
-        <h5 className="font-semibold">Revision history & proposals</h5>
+        <h5 className="font-semibold">Revision history & earlier drafts</h5>
         {data.revisions.length === 0 ? (
           <p className="mt-2 text-sm text-muted-foreground">
             No specification revisions yet.

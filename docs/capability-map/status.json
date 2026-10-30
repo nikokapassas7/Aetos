@@ -74,8 +74,9 @@
           "id": "A8",
           "name": "Edit, retire or merge an equipment record with audit trail",
           "status": "unclear",
-          "evidence": "Only a <code>created</code> event exists. No requirement says how a record is renamed, moved to another room, or retired. Import adds <code>import_row_linked</code> and <code>visit_equipment_linked</code> events, but still no edit or retire.",
-          "traces": "none"
+          "evidence": "Register fields (room, system, tag, type, etc.) can now change only through an approved INC-005 proposal, logged as a <code>change_approved</code> event with before/after kept on the proposal. Retire and merge are still undefined.",
+          "traces": "none",
+          "inc": "INC-005"
         },
         {
           "id": "A9",
@@ -88,8 +89,8 @@
         {
           "id": "A10",
           "name": "Flag newer sources and stale values without silent replacement",
-          "status": "planned",
-          "evidence": "Scheduled in INC-005; INC-002 has manual checks only.",
+          "status": "review",
+          "evidence": "INC-005 built 30 Oct. <code>projectChanges.queue</code> flags approved values whose source has a newer revision of the same document (same title, later date) or failed its last check; the value is never replaced. Mac check and human review pending.",
           "traces": "FR-P1-005",
           "inc": "INC-005"
         },
@@ -186,16 +187,16 @@
         {
           "id": "D1",
           "name": "Propose a source-backed change without replacing the current value",
-          "status": "planned",
-          "evidence": "INC-005. Spec drafts exist (<code>createDraft</code>) but no proposal workflow.",
+          "status": "review",
+          "evidence": "INC-005 built 30 Oct. <code>projectChanges.propose</code> (source required, idempotent) and <code>proposeFromImport</code> for matched import rows; /projects/[id]/changes. Pending proposals leave current values unchanged (tested). Mac check and human review pending.",
           "traces": "FR-P1-001",
           "inc": "INC-005"
         },
         {
           "id": "D2",
           "name": "Reviewer approve, edit, reject, or return for clarification",
-          "status": "planned",
-          "evidence": "INC-005. Approve exists for spec drafts; reject/return do not.",
+          "status": "review",
+          "evidence": "INC-005 built 30 Oct. <code>projectChanges.decide</code> approve, edit-and-approve, reject, return; <code>resubmit</code>, <code>withdraw</code>; every step logged in <code>projectChangeEvents</code>. Approval against a moved value is refused with CONFLICT until the proposer rebases. Mac check and human review pending.",
           "traces": "FR-P1-002",
           "inc": "INC-005"
         },
@@ -457,8 +458,8 @@
         {
           "id": "H10",
           "name": "Named project reviewer approves technical values (decided 28 Oct)",
-          "status": "planned",
-          "evidence": "Decision recorded in product-direction.md. Code still uses owners/admins for spec approvals and the lead engineer for visit suggestions; no project reviewer role exists yet.",
+          "status": "review",
+          "evidence": "INC-005 30 Oct: <code>projectReviewers</code> table; owners/admins name reviewers per project on the change review page. Spec approvals, change decisions and marking a source available now require a named reviewer (owners included). Visit suggestions still use the lead engineer. Human review pending.",
           "traces": "FR-P0-006"
         }
       ]
@@ -475,7 +476,7 @@
       "id": "I2",
       "kind": "inconsistency",
       "title": "Who may approve a technical value contradicts itself",
-      "detail": "PRD FR-10 says admin authority does not grant technical approval. The CHANGELOG says owners/admins may perform engineering actions across the firm and approve spec values (INC-002), yet visit suggestions are restricted to the lead engineer and admins “cannot record engineering conclusions”. <b>Decided 28 Oct:</b> a named project reviewer approves; code alignment is pending (H10)."
+      "detail": "PRD FR-10 says admin authority does not grant technical approval. The CHANGELOG says owners/admins may perform engineering actions across the firm and approve spec values (INC-002), yet visit suggestions are restricted to the lead engineer and admins “cannot record engineering conclusions”. <b>Decided 28 Oct:</b> a named project reviewer approves; code alignment is pending (H10). <b>Aligned 30 Oct (INC-005):</b> spec approvals and change decisions now require a named project reviewer; visit suggestions still use the lead engineer."
     },
     {
       "id": "I3",
@@ -553,6 +554,10 @@
   "history": [
     {
       "date": "2026-10-30",
+      "text": "INC-005 change review built on synthetic data: proposals, named project reviewers, conflicts, import differences, newer-source signals. Awaiting Mac check and human review."
+    },
+    {
+      "date": "2026-10-30",
       "text": "INC-003 review closed; import matching rules accepted (shared tag never links alone; matched rows keep their values until INC-005)."
     },
     {
@@ -584,5 +589,5 @@
       "text": "INC-001 signed off; INC-002 built and awaiting human review."
     }
   ],
-  "nextHtml": "<h2>Align approvals, then change review</h2><p>INC-001 to INC-004 are closed: the record can be seeded from a CSV schedule, carries source-linked values, and is searchable by room and system.</p><ol><li><b>Align approval code with the named-reviewer decision (H10)</b>: add a project reviewer role; today owners and admins approve spec values.</li><li><b>Build INC-005 change review</b>, including how an import can propose field updates to matched records.</li><li><b>Before any real data:</b> production identity, retention and customer-data gate (H7).</li></ol>"
+  "nextHtml": "<h2>Review change review (INC-005)</h2><p>INC-001 to INC-004 are closed. INC-005 change review is built on synthetic data and waits for your review.</p><ol><li><b>Name yourself reviewer</b> on /projects/[id]/changes for the DC-1 demo project. Approvals now need a named project reviewer, owners included.</li><li><b>Try a value change</b>: propose a spec value against a checked source, see the current value stay in place, approve it; then raise two proposals for the same field, approve one and see the other flagged as a conflict until it is brought up to date.</li><li><b>Try import differences</b>: import <code>sample-data/inc005-synthetic-schedule-rev1.csv</code> then <code>-rev2.csv</code> (map Asset ID as Source ID), send the differences to change review, and approve one.</li><li><b>Then INC-006</b> deliverable impact and change history.</li></ol>"
 }

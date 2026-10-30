@@ -176,28 +176,45 @@ export const search = query({
       if (rows.length > MAX_ROWS_READ) throw new Error("LOOKUP_LIMIT_REACHED");
       return rows.filter((item) => item.firmId === args.firmId);
     };
-    const [revisions, approvals, checks, sources] = await Promise.all([
-      ctx.db
-        .query("projectSpecRevisions")
-        .withIndex("by_project", (q) => q.eq("projectId", args.projectId))
-        .take(MAX_ROWS_READ + 1)
-        .then(scoped),
-      ctx.db
-        .query("projectSpecApprovals")
-        .withIndex("by_project", (q) => q.eq("projectId", args.projectId))
-        .take(MAX_ROWS_READ + 1)
-        .then(scoped),
-      ctx.db
-        .query("projectSourceChecks")
-        .withIndex("by_project", (q) => q.eq("projectId", args.projectId))
-        .take(MAX_ROWS_READ + 1)
-        .then(scoped),
-      ctx.db
-        .query("projectSources")
-        .withIndex("by_project", (q) => q.eq("projectId", args.projectId))
-        .take(MAX_ROWS_READ + 1)
-        .then(scoped),
-    ]);
+    const [revisions, approvals, checks, sources, openChanges] =
+      await Promise.all([
+        ctx.db
+          .query("projectSpecRevisions")
+          .withIndex("by_project", (q) => q.eq("projectId", args.projectId))
+          .take(MAX_ROWS_READ + 1)
+          .then(scoped),
+        ctx.db
+          .query("projectSpecApprovals")
+          .withIndex("by_project", (q) => q.eq("projectId", args.projectId))
+          .take(MAX_ROWS_READ + 1)
+          .then(scoped),
+        ctx.db
+          .query("projectSourceChecks")
+          .withIndex("by_project", (q) => q.eq("projectId", args.projectId))
+          .take(MAX_ROWS_READ + 1)
+          .then(scoped),
+        ctx.db
+          .query("projectSources")
+          .withIndex("by_project", (q) => q.eq("projectId", args.projectId))
+          .take(MAX_ROWS_READ + 1)
+          .then(scoped),
+        // INC-005 proposals awaiting review show as Proposed, like drafts.
+        ctx.db
+          .query("projectChangeProposals")
+          .withIndex("by_project_and_status", (q) =>
+            q.eq("projectId", args.projectId).eq("status", "pending"),
+          )
+          .take(MAX_ROWS_READ + 1)
+          .then(scoped),
+      ]);
+    const openChange = new Map<string, Doc<"projectChangeProposals">>();
+    for (const change of openChanges) {
+      if (change.kind !== "specification") continue;
+      const key = `${change.equipmentId}|${change.field}`;
+      const previous = openChange.get(key);
+      if (!previous || change.updatedAt > previous.updatedAt)
+        openChange.set(key, change);
+    }
 
     // Latest human check per source; no check means unverified.
     const latestCheck = new Map<
@@ -261,11 +278,16 @@ export const search = query({
             (!current || item._creationTime > current._creationTime),
         )
         .sort((a, b) => b._creationTime - a._creationTime)[0];
-      const proposal = pending
+      const change = openChange.get(`${equipmentId}|${field}`);
+      const latest =
+        change && (!pending || change.updatedAt > pending._creationTime)
+          ? change
+          : pending;
+      const proposal = latest
         ? {
-            value: pending.value,
-            unit: pending.unit,
-            hasSource: Boolean(pending.sourceId),
+            value: latest.value,
+            unit: latest.unit,
+            hasSource: Boolean(latest.sourceId),
           }
         : undefined;
       if (current) {
@@ -291,6 +313,12 @@ export const search = query({
     const rows: (Row & { haystack: string })[] = equipment.map((record) => {
       const own = revisionsByEquipment.get(record._id) ?? [];
       const fields = new Set(own.map((item) => item.field));
+      for (const change of openChanges)
+        if (
+          change.equipmentId === record._id &&
+          change.kind === "specification"
+        )
+          fields.add(change.field);
       const config = keyValuesForType(record.equipmentType);
       const keyValues: KeyValue[] = config
         ? config.keyValues.map((definition) => {

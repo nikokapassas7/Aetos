@@ -19,6 +19,7 @@ import type * as http from "../http.js";
 import type * as lookupKeyValues from "../lookupKeyValues.js";
 import type * as lookupSeed from "../lookupSeed.js";
 import type * as preparation from "../preparation.js";
+import type * as projectChanges from "../projectChanges.js";
 import type * as projectImport from "../projectImport.js";
 import type * as projectLookup from "../projectLookup.js";
 import type * as projectRegister from "../projectRegister.js";
@@ -43,6 +44,7 @@ declare const fullApi: ApiFromModules<{
   lookupKeyValues: typeof lookupKeyValues;
   lookupSeed: typeof lookupSeed;
   preparation: typeof preparation;
+  projectChanges: typeof projectChanges;
   projectImport: typeof projectImport;
   projectLookup: typeof projectLookup;
   projectRegister: typeof projectRegister;

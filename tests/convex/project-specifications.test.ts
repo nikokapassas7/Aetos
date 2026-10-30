@@ -58,6 +58,16 @@ async function fixture() {
       createdAt: 1,
       updatedAt: 1,
     });
+    // Technical approval authority belongs to a named project reviewer.
+    await ctx.db.insert("projectReviewers", {
+      firmId,
+      projectId,
+      subject: "owner",
+      label: "Synthetic Owner",
+      active: true,
+      addedBy: "owner",
+      addedAt: 1,
+    });
     return { firmId, projectId, equipmentId, otherProject };
   });
   return {

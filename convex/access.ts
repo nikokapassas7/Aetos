@@ -44,6 +44,23 @@ export async function requireFirmRole(
   return access;
 }
 
+export async function isProjectReviewer(
+  ctx: AccessContext,
+  projectId: Id<"projects">,
+  subject: string,
+) {
+  const row = await ctx.db
+    .query("projectReviewers")
+    .withIndex("by_project_and_subject", (q) =>
+      q.eq("projectId", projectId).eq("subject", subject),
+    )
+    .first();
+  return Boolean(row?.active);
+}
+
+// "review" means technical approval authority: only a named project reviewer
+// (decision 2026-10-28), whatever their firm role. Owners and administrators
+// name reviewers, and can name themselves.
 export async function requireProjectAccess(
   ctx: AccessContext,
   firmId: Id<"firms">,
@@ -57,9 +74,15 @@ export async function requireProjectAccess(
   ]);
   const project = await ctx.db.get(projectId);
   if (!project || project.firmId !== firmId) throw new Error("FORBIDDEN");
+  const reviewer = await isProjectReviewer(
+    ctx,
+    projectId,
+    access.identity.subject,
+  );
   if (
     access.membership.role === "engineer" &&
-    project.createdBy !== access.identity.subject
+    project.createdBy !== access.identity.subject &&
+    !reviewer
   ) {
     const ledVisit = await ctx.db
       .query("siteVisits")
@@ -69,9 +92,8 @@ export async function requireProjectAccess(
       .first();
     if (!ledVisit) throw new Error("FORBIDDEN");
   }
-  if (permission === "review" && access.membership.role === "engineer")
-    throw new Error("FORBIDDEN");
+  if (permission === "review" && !reviewer) throw new Error("FORBIDDEN");
   if (permission !== "view" && permission !== "edit" && permission !== "review")
     throw new Error("FORBIDDEN");
-  return { ...access, project };
+  return { ...access, project, reviewer };
 }

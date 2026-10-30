@@ -541,7 +541,7 @@ function PreviewRowView({
           <p className="text-xs text-muted-foreground">
             Links to {row.equipment?.label} by source ID.
             {row.differences.length
-              ? ` Differences (${row.differences.join(", ")}) are recorded with the row but not applied to the record.`
+              ? ` Differences (${row.differences.join(", ")}) are recorded with the row and can be sent to change review after import; they are not applied to the record.`
               : ""}
           </p>
         ) : (
@@ -652,8 +652,10 @@ function ImportDetail({
 }) {
   const detail = useQuery(api.projectImport.getImport, { ...scope, importId });
   const resolveRow = useMutation(api.projectImport.resolveRow);
+  const proposeFromImport = useMutation(api.projectChanges.proposeFromImport);
   const [busyRow, setBusyRow] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [proposed, setProposed] = useState<string | null>(null);
   if (!detail)
     return (
       <p className="mt-3 text-sm text-muted-foreground" role="status">
@@ -682,9 +684,54 @@ function ImportDetail({
     }
   }
 
+  async function sendDifferences() {
+    setBusyRow("differences");
+    setError(null);
+    setProposed(null);
+    try {
+      const result = await proposeFromImport({ ...scope, importId });
+      setProposed(
+        result.created
+          ? `${result.created} change${result.created === 1 ? "" : "s"} sent to change review. Records are unchanged until a reviewer approves.`
+          : result.existing
+            ? "These differences are already in change review."
+            : "Linked rows match their records. Nothing to review.",
+      );
+    } catch (cause) {
+      setError(errorMessage(cause));
+    } finally {
+      setBusyRow(null);
+    }
+  }
+
   const hasFailed = detail.rows.some((row) => row.outcome === "failed");
+  const hasLinked = detail.rows.some((row) => row.outcome === "linked");
   return (
     <div className="mt-4">
+      {hasLinked ? (
+        <div className="mb-3 flex flex-wrap items-center gap-3">
+          <Button
+            disabled={busyRow === "differences"}
+            onClick={() => void sendDifferences()}
+            size="sm"
+            type="button"
+            variant="outline"
+          >
+            Send differences to change review
+          </Button>
+          <Link
+            className="text-xs text-primary underline"
+            href={`/projects/${scope.projectId}/changes`}
+          >
+            Open change review
+          </Link>
+          {proposed ? (
+            <p className="text-xs text-muted-foreground" role="status">
+              {proposed}
+            </p>
+          ) : null}
+        </div>
+      ) : null}
       {hasFailed ? (
         <p className="mb-3 text-xs text-muted-foreground">
           To retry failed rows, fix them in the file and import it again. Rows

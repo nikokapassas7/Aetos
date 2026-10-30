@@ -87,8 +87,10 @@ export default defineSchema({
       v.literal("created"),
       v.literal("import_row_linked"),
       v.literal("visit_equipment_linked"),
+      v.literal("change_approved"),
     ),
     importRowId: v.optional(v.id("projectImportRows")),
+    proposalId: v.optional(v.id("projectChangeProposals")),
     visitEquipmentId: v.optional(v.id("equipment")),
     actor: v.string(),
     occurredAt: v.number(),
@@ -217,6 +219,91 @@ export default defineSchema({
   })
     .index("by_equipment", ["equipmentId"])
     .index("by_project", ["projectId"]),
+  // Named project reviewers hold technical approval authority for a project
+  // (decision 2026-10-28). Removal is recorded, never deleted.
+  projectReviewers: defineTable({
+    firmId: v.id("firms"),
+    projectId: v.id("projects"),
+    subject: v.string(),
+    label: v.string(),
+    active: v.boolean(),
+    addedBy: v.string(),
+    addedAt: v.number(),
+    removedBy: v.optional(v.string()),
+    removedAt: v.optional(v.number()),
+  })
+    .index("by_project", ["projectId"])
+    .index("by_project_and_subject", ["projectId", "subject"]),
+  projectChangeProposals: defineTable({
+    firmId: v.id("firms"),
+    projectId: v.id("projects"),
+    equipmentId: v.id("projectEquipment"),
+    kind: v.union(v.literal("specification"), v.literal("register")),
+    field: v.string(),
+    value: v.union(v.string(), v.number(), v.boolean()),
+    valueType: v.union(
+      v.literal("text"),
+      v.literal("number"),
+      v.literal("boolean"),
+    ),
+    unit: v.optional(v.string()),
+    sourceId: v.optional(v.id("projectSources")),
+    importRowId: v.optional(v.id("projectImportRows")),
+    origin: v.union(v.literal("manual"), v.literal("import")),
+    reason: v.string(),
+    // The current value the proposal was made against. Approval fails with a
+    // conflict if the record moved on since.
+    expectedApprovalId: v.optional(v.id("projectSpecApprovals")),
+    expectedValue: v.optional(v.string()),
+    status: v.union(
+      v.literal("pending"),
+      v.literal("returned"),
+      v.literal("approved"),
+      v.literal("rejected"),
+      v.literal("withdrawn"),
+    ),
+    idempotencyKey: v.string(),
+    proposedBy: v.string(),
+    proposedByLabel: v.string(),
+    proposedAt: v.number(),
+    updatedAt: v.number(),
+    decidedBy: v.optional(v.string()),
+    decidedByLabel: v.optional(v.string()),
+    decidedAt: v.optional(v.number()),
+    decisionReason: v.optional(v.string()),
+    editedFrom: v.optional(
+      v.object({
+        value: v.union(v.string(), v.number(), v.boolean()),
+        unit: v.optional(v.string()),
+      }),
+    ),
+    revisionId: v.optional(v.id("projectSpecRevisions")),
+    approvalId: v.optional(v.id("projectSpecApprovals")),
+  })
+    .index("by_project_and_status", ["projectId", "status"])
+    .index("by_project_and_key", ["projectId", "idempotencyKey"])
+    .index("by_equipment", ["equipmentId"])
+    .index("by_import_row", ["importRowId"]),
+  projectChangeEvents: defineTable({
+    firmId: v.id("firms"),
+    projectId: v.id("projects"),
+    proposalId: v.id("projectChangeProposals"),
+    action: v.union(
+      v.literal("proposed"),
+      v.literal("resubmitted"),
+      v.literal("returned"),
+      v.literal("rejected"),
+      v.literal("withdrawn"),
+      v.literal("approved"),
+      v.literal("edited_and_approved"),
+    ),
+    value: v.optional(v.union(v.string(), v.number(), v.boolean())),
+    unit: v.optional(v.string()),
+    reason: v.string(),
+    actor: v.string(),
+    actorLabel: v.string(),
+    occurredAt: v.number(),
+  }).index("by_proposal", ["proposalId"]),
   equipment: defineTable({
     firmId: v.id("firms"),
     visitId: v.id("siteVisits"),

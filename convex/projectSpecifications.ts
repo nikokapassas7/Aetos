@@ -302,7 +302,7 @@ export const get = query({
     current: v.array(revisionResult),
   }),
   handler: async (ctx, args) => {
-    const { membership } = await equipmentAccess(ctx, args, "view");
+    const { reviewer } = await equipmentAccess(ctx, args, "view");
     const sources = bounded(
       await ctx.db
         .query("projectSources")
@@ -348,7 +348,7 @@ export const get = query({
       };
     });
     return {
-      canReview: membership.role !== "engineer",
+      canReview: reviewer,
       sources: sourceDetails,
       revisions: items,
       current: items.filter((r) => r.status === "current"),

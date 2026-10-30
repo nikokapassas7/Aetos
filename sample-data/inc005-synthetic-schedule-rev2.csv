@@ -1,0 +1,3 @@
+Asset ID,Equipment Tag,Equipment Type,Discipline,Building,Room,System
+SYN-501,AHU-05,AHU,Mechanical,Building 1,Plant Room 3,Supply air
+SYN-502,FCU-05,FCU,Mechanical,Building 1,Office 205,Chilled water loop 2
