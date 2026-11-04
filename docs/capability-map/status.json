@@ -372,16 +372,16 @@
         {
           "id": "G1",
           "name": "Assemble approved deliverables at locked revisions",
-          "status": "planned",
-          "evidence": "INC-010.",
+          "status": "review",
+          "evidence": "INC-010 built 4 Nov. <code>projectTransmittals.assemble</code> snapshots exact accepted revisions; unaccepted, blocked or impact-flagged work needs an authorised override with a reason. Awaiting human review.",
           "traces": "FR-P4-001",
           "inc": "INC-010"
         },
         {
           "id": "G2",
           "name": "Recipient, send event, receipt and reissue log",
-          "status": "planned",
-          "evidence": "INC-010.",
+          "status": "review",
+          "evidence": "INC-010 built 4 Nov. Manual transmittal log (recipient, method, time, reference), receipt as events, immutable reissue chain. Nothing is sent by the system. Mac check passed (96 tests, 17 browser). Awaiting human review.",
           "traces": "FR-P4-002",
           "inc": "INC-010"
         }
@@ -554,6 +554,10 @@
   "history": [
     {
       "date": "2026-11-04",
+      "text": "INC-010 issue packages and manual transmittal log built on synthetic data. Awaiting human review."
+    },
+    {
+      "date": "2026-11-04",
       "text": "INC-009 site reconciliation built on synthetic data. Awaiting human review."
     },
     {
@@ -609,5 +613,5 @@
       "text": "INC-001 signed off; INC-002 built and awaiting human review."
     }
   ],
-  "nextHtml": "<h2>Next: issue packages (INC-010)</h2><p>INC-006 to INC-009 are built and await your review.</p><ol><li><b>Review INC-006 to INC-009</b> signed in with synthetic data.</li><li><b>INC-010</b>: manual issue package and transmittal log.</li><li><b>Before any real data:</b> production identity, retention and customer-data gate (H7).</li></ol>"
+  "nextHtml": "<h2>Next: your review of INC-006 to INC-010</h2><p>All ten rebaseline increments are built. INC-001 to INC-005 are closed; INC-006 to INC-010 wait for your signed-in review.</p><ol><li><b>Review INC-006 to INC-010</b> with synthetic data and close each gate.</li><li><b>Publish the repository</b> to a new owner/repo when ready (nothing is pushed yet).</li><li><b>Before any real data:</b> production identity, retention and customer-data gate (H7).</li></ol>"
 }

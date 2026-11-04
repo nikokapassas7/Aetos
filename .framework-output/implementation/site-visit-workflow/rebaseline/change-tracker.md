@@ -241,3 +241,19 @@ INC-001 KB closure: updated configured sibling KB component catalog, project-reg
 
 **Cross-impact:** Additive schema. Visit evidence, suggestions and published packages are unchanged. Synthetic data only.
 
+
+## Change #16 — INC-010 issue packages and manual transmittal log
+
+| Field | Value |
+|---|---|
+| Date | 2026-11-04 |
+| Change Type | Source Update |
+| Parts Affected | api, ui, data, docs |
+| Section / File | convex/schema.ts (4 tables), convex/projectTransmittals.ts, generated api bindings, projects/[projectId]/issues/*, tests/convex/project-transmittals.test.ts, tests/e2e/project-transmittals.spec.ts; INC-010 status, verification-inc010-2026-11-04.md |
+| Source Version | 0.2.0-impl.1; local checkpoint commit on codex/inc-001-project-register |
+| Verified | Mac `npm run check` passed (96 backend tests, 17 browser tests, build); dev backend synced. Human gate pending. |
+
+**Description:** Immutable issue package snapshots of accepted revisions with an authorised-override rule, a manual transmittal log with receipt events, and reissue history.
+
+**Cross-impact:** Additive schema. Reads INC-006 impact status and INC-008 submissions. No external integration. Synthetic data only.
+

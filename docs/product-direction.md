@@ -44,6 +44,11 @@ Three requirement ID schemes exist. Use the rebaseline IDs (`FR-P0-001` style) f
 3. **Import matching rules (2026-10-28, accepted 2026-10-30).** INC-003 never links an imported row to an existing record on a shared tag alone; the engineer decides. Rows link automatically only by a mapped source ID seen in an earlier import, or when the identical raw row was imported before. A matched row does not change the record's fields by itself; since INC-005 its differences can be sent to change review and apply only after a named reviewer approves.
 4. **Change review (accepted 2026-10-30).** Every change to a spec value or register field (room, system, tag, etc.) is a proposal citing a source or import row, decided by a named project reviewer (approve, edit and approve, return, reject). An approval made against a value that has since changed is refused until the proposer brings it up to date. A newer revision of a cited source flags the value for re-check and never replaces it. Self-review is allowed for now.
 
+5. **Deliverable impact (built 2026-11-04, awaiting review).** Impact is a prompt, not an assertion. Only approved changes carry required answers. The assigned owner answers; a waiver needs a named reviewer or firm owner/administrator; every answer needs a reason. "All clear" means every linked impact has an answer.
+6. **Stages and review (built 2026-11-04, awaiting review).** Templates are editable starting points copied into each project. A deliverable's reviewer is separate from the named project reviewer, and cannot review their own submission. Readiness is never green for a stage with no required deliverables.
+7. **Site reconciliation (built 2026-11-04, awaiting review).** Observations reach the record only as change proposals. Not observed never becomes confirmed missing there. A visit list already linked to project records cannot be re-imported (BUG-002).
+8. **Manual issue logging (built 2026-11-04, awaiting review).** Issue packages snapshot accepted revisions; unready work needs an authorised override with a reason; the transmittal log is manual and nothing is sent by the system.
+
 ## Open decisions
 
 1. **Value types.** Requirements ask for text, number, date and selection/reference values; code supports text, number and boolean.

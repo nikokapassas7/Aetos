@@ -497,6 +497,77 @@ export default defineSchema({
     actorLabel: v.string(),
     occurredAt: v.number(),
   }).index("by_link", ["linkId"]),
+  // Controlled issue packages (INC-010). A package is a snapshot of exact
+  // accepted revisions and is never edited; a reissue is a new package that
+  // points at the one it replaces. Transmittals are a manual log of what was
+  // sent: nothing here sends anything outside the system.
+  projectIssuePackages: defineTable({
+    firmId: v.id("firms"),
+    projectId: v.id("projects"),
+    number: v.number(),
+    title: v.string(),
+    purpose: v.string(),
+    stageId: v.optional(v.id("projectStages")),
+    reissueOfId: v.optional(v.id("projectIssuePackages")),
+    reissueReason: v.optional(v.string()),
+    override: v.optional(v.object({ reason: v.string(), by: v.string() })),
+    createdBy: v.string(),
+    createdByLabel: v.string(),
+    createdAt: v.number(),
+  })
+    .index("by_project", ["projectId"])
+    .index("by_reissue_of", ["reissueOfId"]),
+  projectIssueItems: defineTable({
+    firmId: v.id("firms"),
+    projectId: v.id("projects"),
+    packageId: v.id("projectIssuePackages"),
+    deliverableId: v.id("projectDeliverables"),
+    deliverableTitle: v.string(),
+    submissionId: v.optional(v.id("projectDeliverableSubmissions")),
+    revisionLabel: v.optional(v.string()),
+    documentRef: v.optional(v.string()),
+    // Why this item needed an override, if it did.
+    flags: v.array(v.string()),
+  }).index("by_package", ["packageId"]),
+  projectTransmittals: defineTable({
+    firmId: v.id("firms"),
+    projectId: v.id("projects"),
+    packageId: v.id("projectIssuePackages"),
+    recipients: v.array(
+      v.object({
+        name: v.string(),
+        organisation: v.optional(v.string()),
+        contact: v.optional(v.string()),
+      }),
+    ),
+    method: v.union(
+      v.literal("email"),
+      v.literal("portal"),
+      v.literal("post"),
+      v.literal("hand"),
+      v.literal("other"),
+    ),
+    sentAt: v.number(),
+    purpose: v.string(),
+    reference: v.optional(v.string()),
+    loggedBy: v.string(),
+    loggedByLabel: v.string(),
+    loggedAt: v.number(),
+  }).index("by_package", ["packageId"]),
+  projectTransmittalEvents: defineTable({
+    firmId: v.id("firms"),
+    projectId: v.id("projects"),
+    transmittalId: v.id("projectTransmittals"),
+    action: v.union(
+      v.literal("receipt_confirmed"),
+      v.literal("delivery_failed"),
+      v.literal("note"),
+    ),
+    detail: v.string(),
+    occurredAt: v.number(),
+    actor: v.string(),
+    actorLabel: v.string(),
+  }).index("by_transmittal", ["transmittalId"]),
   equipment: defineTable({
     firmId: v.id("firms"),
     visitId: v.id("siteVisits"),
