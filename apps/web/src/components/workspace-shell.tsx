@@ -9,6 +9,7 @@ import {
 } from "convex/react";
 import {
   ChevronRight,
+  ClipboardList,
   FileText,
   FolderKanban,
   LayoutDashboard,
@@ -21,7 +22,7 @@ import { api } from "../../../../convex/_generated/api";
 import { BrandLockup } from "@/components/brand-mark";
 import { ThemeToggle } from "@/components/theme-toggle";
 
-export type WorkspaceSection = "home" | "projects" | "team";
+export type WorkspaceSection = "home" | "projects" | "work" | "team";
 export type Crumb = { label: string; href?: string };
 
 export const roleLabels = {
@@ -133,6 +134,12 @@ export function WorkspaceShell({
       label: "Projects",
       icon: FolderKanban,
       count: projects?.length,
+    },
+    {
+      section: "work",
+      href: "/work",
+      label: "My work",
+      icon: ClipboardList,
     },
     ...(canManageTeam
       ? [

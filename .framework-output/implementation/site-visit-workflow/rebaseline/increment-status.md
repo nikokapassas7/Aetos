@@ -1,7 +1,7 @@
 # Increment status — MEP project workspace rebaseline
 
 **Package:** 0.2.0-impl.1  
-**Current state:** INC-001 to INC-005 completed after product-owner sign-off. INC-006 built and checked, awaiting its human gate. INC-007–010 not started. INC-004 was built before INC-003 on seeded synthetic data.
+**Current state:** INC-001 to INC-005 completed after product-owner sign-off. INC-006 and INC-007 built and checked, awaiting their human gates. INC-008–010 not started. INC-004 was built before INC-003 on seeded synthetic data.
 
 | ID | Increment | Status | Notes |
 |---|---|---|---|
@@ -11,7 +11,7 @@
 | INC-004 | Room/system companion | completed | Completed 2026-10-28. Built 2026-10-24 before INC-003 on synthetic seed data (`projectLookup.search`, `/projects/[id]/equipment` with compact view, `lookupSeed.seedSyntheticProject`). Full check passes (56 Convex tests, 10 browser tests, build). Product owner reviewed the running demo and confirmed: lookup under 30 s, key values per type, room-first grouping. The 30 s target was judged by the product owner, not stopwatch-timed against a file-search baseline. See verification-inc004-2026-10-24.md. |
 | INC-005 | Selection change review | completed | Completed 2026-10-30 after product-owner approval ("nice proceed i approve everything"), which also accepted the scope additions and provisional rules; no signed-in walkthrough was recorded. Implemented 2026-10-30. `projectChanges.propose/proposeFromImport/decide/resubmit/withdraw/setReviewer/queue`; named project reviewers now hold approval authority (spec approvals, change decisions, source "available" checks); approve/edit/reject/return/withdraw with an append-only event log; stale proposals refused with CONFLICT until rebased; matched import differences become register proposals; newer-source review signals; `/projects/[id]/changes`. 7 new backend tests (73 total pass); build passes. Mac `npm run check` passed (73 tests, 12 browser tests), dev-synced, local commit 9a4621f. See verification-inc005-2026-10-30.md. |
 | INC-006 | Deliverable impact and change history | in-progress | Built 2026-11-04, awaiting human gate. Deliverables (minimal), suggested and manual change-to-deliverable links, owner dispositions with reason (updated / not affected / needs clarification / waived), unresolved impacts block all-clear, project change timeline with filters, `/projects/[id]/impact`. 6 new backend tests; Mac `npm run check` passed (79 tests, 13 browser tests) and dev backend synced. Impact is a review prompt, not an assertion that every output is affected. See verification-inc006-2026-11-04.md. |
-| INC-007 | Design stages and assignments | not-started | Configurable engineering workflow, not Kanban. |
+| INC-007 | Design stages and assignments | in-progress | Built 2026-11-04, awaiting human gate. Versioned stage templates (two starters + firm versions), project stages/deliverables with owner, reviewer, due date, reassign history, `/projects/[id]/delivery` and `/work`. 4 new backend tests; Mac `npm run check` passed (83 tests, 15 browser tests). See verification-inc007-2026-11-04.md. |
 | INC-008 | Reviews and readiness | not-started | Readiness summaries do not replace professional sign-off. |
 | INC-009 | Site reconciliation | not-started | Supporting path for observed conditions and evidence. |
 | INC-010 | Issue package/transmittal log | not-started | Later capability; no external portal integration in this increment. |

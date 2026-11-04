@@ -325,24 +325,24 @@
         {
           "id": "F1",
           "name": "Configurable stage and deliverable templates",
-          "status": "planned",
-          "evidence": "INC-007.",
+          "status": "review",
+          "evidence": "INC-007 built 4 Nov. Two editable starter templates plus firm templates saved as immutable versions (<code>projectDelivery.saveTemplate</code>); <code>instantiate</code> copies into a project so edits never touch other projects. Awaiting human review.",
           "traces": "FR-P2-001",
           "inc": "INC-007"
         },
         {
           "id": "F2",
           "name": "Assign owner, reviewer, due date in engineering context",
-          "status": "planned",
-          "evidence": "INC-007.",
+          "status": "review",
+          "evidence": "INC-007 built 4 Nov. <code>projectDelivery.assign</code> sets owner, reviewer, due date and stage with a logged history; people must be able to open the project; accepted output is closed. Awaiting human review.",
           "traces": "FR-P2-002",
           "inc": "INC-007"
         },
         {
           "id": "F3",
           "name": "My work view grouped by project and stage",
-          "status": "planned",
-          "evidence": "INC-007.",
+          "status": "review",
+          "evidence": "INC-007 built 4 Nov. <code>/projects/[id]/delivery</code> stage view and <code>/work</code> My work grouped by project and stage, no Kanban. Mac check passed (83 tests, 15 browser). Awaiting human review.",
           "traces": "FR-P2-003",
           "inc": "INC-007"
         },
@@ -554,6 +554,10 @@
   "history": [
     {
       "date": "2026-11-04",
+      "text": "INC-007 stages, templates and assignments built on synthetic data. Awaiting human review."
+    },
+    {
+      "date": "2026-11-04",
       "text": "INC-006 deliverable impact and change timeline built on synthetic data. Awaiting human review."
     },
     {
@@ -597,5 +601,5 @@
       "text": "INC-001 signed off; INC-002 built and awaiting human review."
     }
   ],
-  "nextHtml": "<h2>Next: stages and assignments (INC-007)</h2><p>INC-006 is built and awaiting your review: link a change to the deliverables it may affect and record an owner's answer.</p><ol><li><b>Review INC-006</b>: wording of impact, and that \"not affected\" needs a reason.</li><li><b>INC-007</b>: stage templates, owners, reviewers, due dates.</li><li><b>Before any real data:</b> production identity, retention and customer-data gate (H7).</li></ol>"
+  "nextHtml": "<h2>Next: reviews and readiness (INC-008)</h2><p>INC-006 and INC-007 are built and await your review.</p><ol><li><b>Review INC-006 and INC-007</b> signed in with synthetic data.</li><li><b>INC-008</b>: submit an output for review, blockers, stage readiness.</li><li><b>Before any real data:</b> production identity, retention and customer-data gate (H7).</li></ol>"
 }

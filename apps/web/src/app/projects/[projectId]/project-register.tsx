@@ -133,6 +133,12 @@ function RegisterContent() {
                     Change impact
                   </Link>
                   <Link
+                    className="inline-flex h-9 items-center rounded-lg border border-border px-3 text-sm font-medium hover:bg-muted"
+                    href={`/projects/${projectId}/delivery`}
+                  >
+                    Stages and assignments
+                  </Link>
+                  <Link
                     className="inline-flex h-9 items-center rounded-lg bg-primary px-3 text-sm font-medium text-primary-foreground hover:bg-primary/80"
                     href={`/projects/${projectId}/equipment`}
                   >

@@ -193,3 +193,19 @@ INC-001 KB closure: updated configured sibling KB component catalog, project-reg
 
 **Cross-impact:** Additive schema. INC-007 extends `projectDeliverables`; INC-008 readiness reads `impactStatus`. Synthetic data only.
 
+
+## Change #13 — INC-007 stages, templates and assignments
+
+| Field | Value |
+|---|---|
+| Date | 2026-11-04 |
+| Change Type | Source Update |
+| Parts Affected | api, ui, data, docs |
+| Section / File | convex/schema.ts (4 tables/fields), convex/projectDelivery.ts, convex/projectImpact.ts, generated api bindings, projects/[projectId]/delivery/*, app/work/*, workspace-shell.tsx (My work), tests/convex/project-delivery.test.ts, tests/e2e/project-delivery.spec.ts; INC-007 status, verification-inc007-2026-11-04.md |
+| Source Version | 0.2.0-impl.1; local checkpoint commit on codex/inc-001-project-register |
+| Verified | Mac `npm run check` passed (83 backend tests, 15 browser tests, build); dev backend synced. Human gate pending. |
+
+**Description:** Versioned templates, project stage copies, deliverable ownership, reassignment history, stage view and My work.
+
+**Cross-impact:** Additive schema (optional deliverable fields). INC-006 `updateDeliverable` no longer changes owner (use `assign`). Synthetic data only.
+

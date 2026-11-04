@@ -19,11 +19,15 @@ const UNRESOLVED: Disposition[] = ["open", "needs_clarification"];
 
 const projectScope = { firmId: v.id("firms"), projectId: v.id("projects") };
 
-function labelOf(identity: Identity, fallback = "Project member") {
+export function labelOf(identity: Identity, fallback = "Project member") {
   return identity.name || identity.email || fallback;
 }
 
-function text(value: string | undefined, limit: number, required = false) {
+export function text(
+  value: string | undefined,
+  limit: number,
+  required = false,
+) {
   const result = value?.trim();
   if ((required && !result) || (result && result.length > limit))
     throw new Error("INVALID_DETAILS");
@@ -36,6 +40,14 @@ function list(values: string[] | undefined) {
   ];
   if (clean.length > MAX_CONTEXT) throw new Error("INVALID_DETAILS");
   return clean;
+}
+
+export function dateChecked(value: string | undefined) {
+  const date = value?.trim();
+  if (!date) return undefined;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(Date.parse(date)))
+    throw new Error("INVALID_DETAILS");
+  return date;
 }
 
 const same = (a: string | undefined, b: string | undefined) =>
@@ -86,7 +98,7 @@ async function linkIn(
   return link;
 }
 
-async function ownerChecked(
+export async function ownerChecked(
   ctx: QueryCtx,
   scope: Scope,
   subject: string | undefined,
@@ -135,6 +147,9 @@ export const createDeliverable = mutation({
     title: v.string(),
     discipline: v.optional(v.string()),
     ownerSubject: v.optional(v.string()),
+    reviewerSubject: v.optional(v.string()),
+    dueDate: v.optional(v.string()),
+    stageId: v.optional(v.id("projectStages")),
     rooms: v.optional(v.array(v.string())),
     systems: v.optional(v.array(v.string())),
     equipmentIds: v.optional(v.array(v.id("projectEquipment"))),
@@ -148,6 +163,13 @@ export const createDeliverable = mutation({
       "edit",
     );
     const owner = await ownerChecked(ctx, args, args.ownerSubject);
+    const reviewer = await ownerChecked(ctx, args, args.reviewerSubject);
+    const dueDate = dateChecked(args.dueDate);
+    if (args.stageId) {
+      const stage = await ctx.db.get(args.stageId);
+      if (!stage || stage.projectId !== args.projectId)
+        throw new Error("FORBIDDEN");
+    }
     const equipmentIds = [...new Set(args.equipmentIds ?? [])];
     if (equipmentIds.length > MAX_CONTEXT) throw new Error("INVALID_DETAILS");
     for (const id of equipmentIds) {
@@ -156,13 +178,18 @@ export const createDeliverable = mutation({
         throw new Error("FORBIDDEN");
     }
     const now = Date.now();
-    return ctx.db.insert("projectDeliverables", {
+    const id = await ctx.db.insert("projectDeliverables", {
       firmId: args.firmId,
       projectId: args.projectId,
       title: text(args.title, 200, true)!,
       discipline: text(args.discipline, 100),
       ownerSubject: owner.subject,
       ownerLabel: owner.label,
+      reviewerSubject: reviewer.subject,
+      reviewerLabel: reviewer.label,
+      dueDate,
+      stageId: args.stageId,
+      workStatus: "not_started",
       rooms: list(args.rooms),
       systems: list(args.systems),
       equipmentIds,
@@ -171,6 +198,16 @@ export const createDeliverable = mutation({
       createdAt: now,
       updatedAt: now,
     });
+    await ctx.db.insert("projectDeliverableEvents", {
+      firmId: args.firmId,
+      projectId: args.projectId,
+      deliverableId: id,
+      action: "created",
+      actor: identity.subject,
+      actorLabel: labelOf(identity),
+      occurredAt: now,
+    });
+    return id;
   },
 });
 
@@ -180,7 +217,6 @@ export const updateDeliverable = mutation({
     deliverableId: v.id("projectDeliverables"),
     title: v.optional(v.string()),
     discipline: v.optional(v.string()),
-    ownerSubject: v.optional(v.union(v.string(), v.null())),
     rooms: v.optional(v.array(v.string())),
     systems: v.optional(v.array(v.string())),
     equipmentIds: v.optional(v.array(v.id("projectEquipment"))),
@@ -196,15 +232,6 @@ export const updateDeliverable = mutation({
     if (args.title !== undefined) patch.title = text(args.title, 200, true)!;
     if (args.discipline !== undefined)
       patch.discipline = text(args.discipline, 100);
-    if (args.ownerSubject !== undefined) {
-      const owner = await ownerChecked(
-        ctx,
-        args,
-        args.ownerSubject ?? undefined,
-      );
-      patch.ownerSubject = owner.subject;
-      patch.ownerLabel = owner.label;
-    }
     if (args.rooms) patch.rooms = list(args.rooms);
     if (args.systems) patch.systems = list(args.systems);
     if (args.equipmentIds) {

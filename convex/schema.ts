@@ -317,13 +317,77 @@ export default defineSchema({
     rooms: v.array(v.string()),
     systems: v.array(v.string()),
     equipmentIds: v.array(v.id("projectEquipment")),
+    // INC-007: place in the project's stages, reviewer, due date and work state.
+    stageId: v.optional(v.id("projectStages")),
+    reviewerSubject: v.optional(v.string()),
+    reviewerLabel: v.optional(v.string()),
+    dueDate: v.optional(v.string()),
+    workStatus: v.optional(
+      v.union(
+        v.literal("not_started"),
+        v.literal("in_progress"),
+        v.literal("submitted"),
+        v.literal("returned"),
+        v.literal("accepted"),
+      ),
+    ),
     active: v.boolean(),
     createdBy: v.string(),
     createdAt: v.number(),
     updatedAt: v.number(),
   })
     .index("by_project", ["projectId"])
-    .index("by_project_and_owner", ["projectId", "ownerSubject"]),
+    .index("by_project_and_owner", ["projectId", "ownerSubject"])
+    .index("by_firm_and_owner", ["firmId", "ownerSubject"])
+    .index("by_firm_and_reviewer", ["firmId", "reviewerSubject"]),
+  // Firm stage/deliverable templates. A template is never edited: saving a
+  // change adds a new version, and projects keep the copy they instantiated.
+  projectStageTemplates: defineTable({
+    firmId: v.id("firms"),
+    key: v.string(),
+    version: v.number(),
+    name: v.string(),
+    stages: v.array(
+      v.object({
+        name: v.string(),
+        deliverables: v.array(
+          v.object({ title: v.string(), discipline: v.optional(v.string()) }),
+        ),
+      }),
+    ),
+    createdBy: v.string(),
+    createdAt: v.number(),
+  }).index("by_firm_and_key", ["firmId", "key"]),
+  projectStages: defineTable({
+    firmId: v.id("firms"),
+    projectId: v.id("projects"),
+    name: v.string(),
+    order: v.number(),
+    templateId: v.optional(v.id("projectStageTemplates")),
+    templateRef: v.optional(v.string()),
+    templateVersion: v.optional(v.number()),
+    createdBy: v.string(),
+    createdAt: v.number(),
+  }).index("by_project", ["projectId"]),
+  projectDeliverableEvents: defineTable({
+    firmId: v.id("firms"),
+    projectId: v.id("projects"),
+    deliverableId: v.id("projectDeliverables"),
+    action: v.union(
+      v.literal("created"),
+      v.literal("owner_changed"),
+      v.literal("reviewer_changed"),
+      v.literal("due_date_changed"),
+      v.literal("stage_changed"),
+      v.literal("status_changed"),
+    ),
+    from: v.optional(v.string()),
+    to: v.optional(v.string()),
+    reason: v.optional(v.string()),
+    actor: v.string(),
+    actorLabel: v.string(),
+    occurredAt: v.number(),
+  }).index("by_deliverable", ["deliverableId"]),
   // A potential effect of an approved change on a deliverable. Suggested by
   // matching context or linked by a person; never an assertion that the
   // output is affected. An owner records what they did about it.
