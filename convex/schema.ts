@@ -304,6 +304,72 @@ export default defineSchema({
     actorLabel: v.string(),
     occurredAt: v.number(),
   }).index("by_proposal", ["proposalId"]),
+  // Engineering outputs (drawings, calculations, schedules) a project tracks.
+  // INC-006 holds the owner and the context used to suggest change impacts;
+  // INC-007 adds stages, reviewers and due dates.
+  projectDeliverables: defineTable({
+    firmId: v.id("firms"),
+    projectId: v.id("projects"),
+    title: v.string(),
+    discipline: v.optional(v.string()),
+    ownerSubject: v.optional(v.string()),
+    ownerLabel: v.optional(v.string()),
+    rooms: v.array(v.string()),
+    systems: v.array(v.string()),
+    equipmentIds: v.array(v.id("projectEquipment")),
+    active: v.boolean(),
+    createdBy: v.string(),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+  })
+    .index("by_project", ["projectId"])
+    .index("by_project_and_owner", ["projectId", "ownerSubject"]),
+  // A potential effect of an approved change on a deliverable. Suggested by
+  // matching context or linked by a person; never an assertion that the
+  // output is affected. An owner records what they did about it.
+  projectImpactLinks: defineTable({
+    firmId: v.id("firms"),
+    projectId: v.id("projects"),
+    proposalId: v.id("projectChangeProposals"),
+    equipmentId: v.id("projectEquipment"),
+    deliverableId: v.id("projectDeliverables"),
+    relation: v.union(v.literal("suggested"), v.literal("manual")),
+    basis: v.string(),
+    disposition: v.union(
+      v.literal("open"),
+      v.literal("updated"),
+      v.literal("not_affected"),
+      v.literal("needs_clarification"),
+      v.literal("waived"),
+    ),
+    reason: v.optional(v.string()),
+    dispositionBy: v.optional(v.string()),
+    dispositionByLabel: v.optional(v.string()),
+    dispositionAt: v.optional(v.number()),
+    createdBy: v.string(),
+    createdAt: v.number(),
+  })
+    .index("by_proposal", ["proposalId"])
+    .index("by_deliverable", ["deliverableId"])
+    .index("by_project_and_disposition", ["projectId", "disposition"])
+    .index("by_proposal_and_deliverable", ["proposalId", "deliverableId"]),
+  projectImpactEvents: defineTable({
+    firmId: v.id("firms"),
+    projectId: v.id("projects"),
+    linkId: v.id("projectImpactLinks"),
+    action: v.union(
+      v.literal("linked"),
+      v.literal("updated"),
+      v.literal("not_affected"),
+      v.literal("needs_clarification"),
+      v.literal("waived"),
+      v.literal("reopened"),
+    ),
+    reason: v.string(),
+    actor: v.string(),
+    actorLabel: v.string(),
+    occurredAt: v.number(),
+  }).index("by_link", ["linkId"]),
   equipment: defineTable({
     firmId: v.id("firms"),
     visitId: v.id("siteVisits"),

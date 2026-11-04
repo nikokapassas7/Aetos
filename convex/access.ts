@@ -97,3 +97,32 @@ export async function requireProjectAccess(
     throw new Error("FORBIDDEN");
   return { ...access, project, reviewer };
 }
+
+// Whether a firm member could open this project, ignoring the action asked
+// for. Used before naming someone as an owner or reviewer of project work.
+export async function subjectHasProjectAccess(
+  ctx: AccessContext,
+  firmId: Id<"firms">,
+  projectId: Id<"projects">,
+  subject: string,
+) {
+  const membership = await ctx.db
+    .query("memberships")
+    .withIndex("by_firm_and_subject", (q) =>
+      q.eq("firmId", firmId).eq("subject", subject),
+    )
+    .unique();
+  if (!membership || membership.status !== "active") return false;
+  if (membership.role !== "engineer") return true;
+  const project = await ctx.db.get(projectId);
+  if (!project || project.firmId !== firmId) return false;
+  if (project.createdBy === subject) return true;
+  if (await isProjectReviewer(ctx, projectId, subject)) return true;
+  const ledVisit = await ctx.db
+    .query("siteVisits")
+    .withIndex("by_project_and_lead", (q) =>
+      q.eq("projectId", projectId).eq("leadSubject", subject),
+    )
+    .first();
+  return Boolean(ledVisit);
+}

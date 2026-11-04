@@ -8,6 +8,7 @@ import { useState, type FormEvent, type ReactNode } from "react";
 import { api } from "../../../../../../../convex/_generated/api";
 import type { Id } from "../../../../../../../convex/_generated/dataModel";
 import { Button } from "@/components/ui/button";
+import { ImpactPanel } from "./impact-panel";
 import {
   NoWorkspace,
   PageHeading,
@@ -848,6 +849,14 @@ export function ProposalCard({
           ))}
         </ol>
       </details>
+
+      {proposal.status === "pending" || proposal.status === "approved" ? (
+        <ImpactPanel
+          approved={proposal.status === "approved"}
+          proposalId={proposal._id}
+          scope={scope}
+        />
+      ) : null}
 
       {error ? (
         <p className="mt-3 text-sm text-destructive" role="alert">

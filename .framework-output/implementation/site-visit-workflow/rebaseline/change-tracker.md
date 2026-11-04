@@ -177,3 +177,19 @@ INC-001 KB closure: updated configured sibling KB component catalog, project-reg
 
 **Cross-impact:** Docs only; no code, schema or deployment change. BUG-002 (visit re-import can orphan a link) stays open for INC-009.
 
+
+## Change #12 — INC-006 deliverable impact and change timeline
+
+| Field | Value |
+|---|---|
+| Date | 2026-11-04 |
+| Change Type | Source Update |
+| Parts Affected | api, ui, data, docs |
+| Section / File | convex/schema.ts (3 tables), convex/projectImpact.ts, convex/access.ts (`subjectHasProjectAccess`), generated api bindings, projects/[projectId]/impact/*, changes/impact-panel.tsx, project-page.tsx, tests/convex/project-impact.test.ts, project-fixture.ts, tests/e2e/project-changes.spec.ts; INC-006 status, verification-inc006-2026-11-04.md |
+| Source Version | 0.2.0-impl.1; local checkpoint commit on codex/inc-001-project-register |
+| Verified | Mac `npm run check` passed (79 backend tests, 13 browser tests, build); dev backend synced. Human gate pending. |
+
+**Description:** Minimal project deliverables, suggested and manual links from approved changes, owner dispositions with mandatory reasons and authority-only waivers, unresolved-impact all-clear check, and a filtered project change timeline.
+
+**Cross-impact:** Additive schema. INC-007 extends `projectDeliverables`; INC-008 readiness reads `impactStatus`. Synthetic data only.
+

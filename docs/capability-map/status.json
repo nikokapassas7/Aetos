@@ -1,5 +1,5 @@
 {
-  "updated": "2026-10-30",
+  "updated": "2026-11-04",
   "source": "Edit this file when work lands; see README.md in this folder.",
   "statuses": {
     "planned": "Planned",
@@ -203,16 +203,16 @@
         {
           "id": "D3",
           "name": "Link a change to potentially affected deliverables, with human disposition",
-          "status": "planned",
-          "evidence": "INC-006. No deliverable register exists at project level yet.",
+          "status": "review",
+          "evidence": "INC-006 built 4 Nov. <code>projectImpact.suggestImpacts</code> / <code>linkDeliverable</code> link an approved change to deliverables by shared room, system or equipment; <code>recordDisposition</code> (updated, not affected, needs clarification, waived) requires a reason and an accountable person. Labelled potential and non-exhaustive. Mac check passed (79 tests, 13 browser). Awaiting human review.",
           "traces": "FR-P1-003",
           "inc": "INC-006"
         },
         {
           "id": "D4",
           "name": "Project change timeline filtered by room, system, discipline, date",
-          "status": "planned",
-          "evidence": "INC-006.",
+          "status": "review",
+          "evidence": "INC-006 built 4 Nov. <code>projectImpact.timeline</code> filters by equipment, room, system, discipline, status, date and deliverable, showing before/after value, source, decision and flagged deliverables at <code>/projects/[id]/impact</code>. Awaiting human review.",
           "traces": "FR-P1-004",
           "inc": "INC-006"
         },
@@ -553,6 +553,10 @@
   ],
   "history": [
     {
+      "date": "2026-11-04",
+      "text": "INC-006 deliverable impact and change timeline built on synthetic data. Awaiting human review."
+    },
+    {
       "date": "2026-10-30",
       "text": "INC-005 change review approved by product owner, including register-field proposals, the named reviewer role and the change review rules."
     },
@@ -593,5 +597,5 @@
       "text": "INC-001 signed off; INC-002 built and awaiting human review."
     }
   ],
-  "nextHtml": "<h2>Next: deliverable impact (INC-006)</h2><p>INC-001 to INC-005 are closed: the record is imported, source-linked, searchable by room and system, and changes go through a named project reviewer.</p><ol><li><b>Try change review signed in</b> when convenient; it was approved without a recorded walkthrough.</li><li><b>Build INC-006</b>: link approved changes to deliverables they may affect, and a project change timeline.</li><li><b>Before any real data:</b> production identity, retention and customer-data gate (H7).</li></ol>"
+  "nextHtml": "<h2>Next: stages and assignments (INC-007)</h2><p>INC-006 is built and awaiting your review: link a change to the deliverables it may affect and record an owner's answer.</p><ol><li><b>Review INC-006</b>: wording of impact, and that \"not affected\" needs a reason.</li><li><b>INC-007</b>: stage templates, owners, reviewers, due dates.</li><li><b>Before any real data:</b> production identity, retention and customer-data gate (H7).</li></ol>"
 }
