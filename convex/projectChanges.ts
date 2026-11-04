@@ -73,7 +73,7 @@ function checkValue(
   };
 }
 
-async function equipmentIn(
+export async function equipmentIn(
   ctx: QueryCtx,
   scope: Scope,
   equipmentId: Id<"projectEquipment">,
@@ -151,7 +151,7 @@ async function isStale(ctx: QueryCtx, proposal: Doc<"projectChangeProposals">) {
   return current?.approval._id !== proposal.expectedApprovalId;
 }
 
-async function snapshot(
+export async function snapshot(
   ctx: QueryCtx,
   kind: Kind,
   equipment: Doc<"projectEquipment">,
@@ -192,7 +192,7 @@ async function recordEvent(
   });
 }
 
-async function createProposal(
+export async function createProposal(
   ctx: MutationCtx,
   scope: Scope,
   identity: Identity,
@@ -205,6 +205,7 @@ async function createProposal(
     unit?: string;
     sourceId?: Id<"projectSources">;
     importRowId?: Id<"projectImportRows">;
+    discrepancyId?: Id<"siteDiscrepancies">;
     reason: string;
     idempotencyKey: string;
   },
@@ -256,7 +257,12 @@ async function createProposal(
     unit: clean.unit,
     sourceId: input.sourceId,
     importRowId: input.importRowId,
-    origin: input.importRowId ? "import" : "manual",
+    origin: input.discrepancyId
+      ? "visit"
+      : input.importRowId
+        ? "import"
+        : "manual",
+    discrepancyId: input.discrepancyId,
     reason,
     expectedApprovalId:
       "expectedApprovalId" in before ? before.expectedApprovalId : undefined,

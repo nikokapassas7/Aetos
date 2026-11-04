@@ -195,6 +195,7 @@ export const setAssociation = mutation({
     firmId: v.id("firms"),
     evidenceId: v.id("evidence"),
     equipmentId: v.optional(v.id("equipment")),
+    projectEquipmentId: v.optional(v.id("projectEquipment")),
     locationLabel: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
@@ -219,9 +220,22 @@ export const setAssociation = mutation({
       )
         throw new Error("EQUIPMENT_NOT_FOUND");
     }
+    if (args.projectEquipmentId) {
+      // Only equipment of the project this visit belongs to.
+      const projectEquipment = await ctx.db.get(args.projectEquipmentId);
+      const visit = await ctx.db.get(evidence.visitId);
+      if (
+        !projectEquipment ||
+        !visit ||
+        projectEquipment.firmId !== args.firmId ||
+        projectEquipment.projectId !== visit.projectId
+      )
+        throw new Error("EQUIPMENT_NOT_FOUND");
+    }
     const changedAt = Date.now();
     await ctx.db.patch(args.evidenceId, {
       equipmentId: args.equipmentId,
+      projectEquipmentId: args.projectEquipmentId,
       locationLabel: locationLabel || undefined,
       associationHistory: [
         ...evidence.associationHistory,
@@ -229,6 +243,9 @@ export const setAssociation = mutation({
           actor: identity.subject,
           changedAt,
           ...(args.equipmentId ? { equipmentId: args.equipmentId } : {}),
+          ...(args.projectEquipmentId
+            ? { projectEquipmentId: args.projectEquipmentId }
+            : {}),
           ...(locationLabel ? { locationLabel } : {}),
         },
       ],

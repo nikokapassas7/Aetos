@@ -152,6 +152,7 @@ export default defineSchema({
     linkedBy: v.string(),
     linkedAt: v.number(),
   })
+    .index("by_visit", ["visitId"])
     .index("by_visit_equipment", ["visitEquipmentId"])
     .index("by_equipment", ["equipmentId"])
     .index("by_project", ["projectId"]),
@@ -249,7 +250,12 @@ export default defineSchema({
     unit: v.optional(v.string()),
     sourceId: v.optional(v.id("projectSources")),
     importRowId: v.optional(v.id("projectImportRows")),
-    origin: v.union(v.literal("manual"), v.literal("import")),
+    origin: v.union(
+      v.literal("manual"),
+      v.literal("import"),
+      v.literal("visit"),
+    ),
+    discrepancyId: v.optional(v.id("siteDiscrepancies")),
     reason: v.string(),
     // The current value the proposal was made against. Approval fails with a
     // conflict if the record moved on since.
@@ -518,12 +524,14 @@ export default defineSchema({
     pendingStorageIds: v.optional(v.array(v.id("_storage"))),
     storageId: v.optional(v.id("_storage")),
     equipmentId: v.optional(v.id("equipment")),
+    projectEquipmentId: v.optional(v.id("projectEquipment")),
     locationLabel: v.optional(v.string()),
     associationHistory: v.array(
       v.object({
         actor: v.string(),
         changedAt: v.number(),
         equipmentId: v.optional(v.id("equipment")),
+        projectEquipmentId: v.optional(v.id("projectEquipment")),
         locationLabel: v.optional(v.string()),
       }),
     ),
@@ -608,6 +616,60 @@ export default defineSchema({
   })
     .index("by_visit", ["visitId"])
     .index("by_equipment_and_field", ["equipmentId", "field"]),
+  // Project equipment a visit plans to check (INC-009). Visit rows stay the
+  // visit's own; this only points at the project record.
+  visitTargets: defineTable({
+    firmId: v.id("firms"),
+    projectId: v.id("projects"),
+    visitId: v.id("siteVisits"),
+    projectEquipmentId: v.id("projectEquipment"),
+    addedBy: v.string(),
+    addedAt: v.number(),
+  })
+    .index("by_visit", ["visitId"])
+    .index("by_visit_and_equipment", ["visitId", "projectEquipmentId"]),
+  // Something seen on site that differs from, or adds to, the project record.
+  // It never edits the record: it becomes a change proposal that a named
+  // reviewer decides. Project and visit values are snapshotted when recorded.
+  siteDiscrepancies: defineTable({
+    firmId: v.id("firms"),
+    projectId: v.id("projects"),
+    visitId: v.id("siteVisits"),
+    projectEquipmentId: v.optional(v.id("projectEquipment")),
+    locationLabel: v.optional(v.string()),
+    kind: v.union(v.literal("specification"), v.literal("register")),
+    field: v.string(),
+    observation: v.union(v.literal("observed"), v.literal("not_observed")),
+    observedValue: v.optional(v.union(v.string(), v.number(), v.boolean())),
+    valueType: v.optional(
+      v.union(v.literal("text"), v.literal("number"), v.literal("boolean")),
+    ),
+    unit: v.optional(v.string()),
+    note: v.string(),
+    evidenceIds: v.array(v.id("evidence")),
+    snapshot: v.object({
+      visitTitle: v.string(),
+      projectValue: v.optional(v.union(v.string(), v.number(), v.boolean())),
+      projectUnit: v.optional(v.string()),
+      evidenceNames: v.array(v.string()),
+    }),
+    status: v.union(
+      v.literal("unresolved"),
+      v.literal("noted"),
+      v.literal("open"),
+      v.literal("proposed"),
+      v.literal("dismissed"),
+    ),
+    proposalId: v.optional(v.id("projectChangeProposals")),
+    dismissedReason: v.optional(v.string()),
+    idempotencyKey: v.string(),
+    recordedBy: v.string(),
+    recordedByLabel: v.string(),
+    recordedAt: v.number(),
+  })
+    .index("by_visit", ["visitId"])
+    .index("by_visit_and_key", ["visitId", "idempotencyKey"])
+    .index("by_equipment", ["projectEquipmentId"]),
   deliverablePackages: defineTable({
     firmId: v.id("firms"),
     visitId: v.id("siteVisits"),

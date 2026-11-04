@@ -1,7 +1,7 @@
 # Increment status — MEP project workspace rebaseline
 
 **Package:** 0.2.0-impl.1  
-**Current state:** INC-001 to INC-005 completed after product-owner sign-off. INC-006 to INC-008 built and checked, awaiting their human gates. INC-009–010 not started. INC-004 was built before INC-003 on seeded synthetic data.
+**Current state:** INC-001 to INC-005 completed after product-owner sign-off. INC-006 to INC-009 built and checked, awaiting their human gates. INC-010 not started. INC-004 was built before INC-003 on seeded synthetic data.
 
 | ID | Increment | Status | Notes |
 |---|---|---|---|
@@ -13,7 +13,7 @@
 | INC-006 | Deliverable impact and change history | in-progress | Built 2026-11-04, awaiting human gate. Deliverables (minimal), suggested and manual change-to-deliverable links, owner dispositions with reason (updated / not affected / needs clarification / waived), unresolved impacts block all-clear, project change timeline with filters, `/projects/[id]/impact`. 6 new backend tests; Mac `npm run check` passed (79 tests, 13 browser tests) and dev backend synced. Impact is a review prompt, not an assertion that every output is affected. See verification-inc006-2026-11-04.md. |
 | INC-007 | Design stages and assignments | in-progress | Built 2026-11-04, awaiting human gate. Versioned stage templates (two starters + firm versions), project stages/deliverables with owner, reviewer, due date, reassign history, `/projects/[id]/delivery` and `/work`. 4 new backend tests; Mac `npm run check` passed (83 tests, 15 browser tests). See verification-inc007-2026-11-04.md. |
 | INC-008 | Reviews and readiness | in-progress | Built 2026-11-04, awaiting human gate. Revision submission, reviewer accept/return, dependencies with cycle refusal, blockers, stage readiness including change impact dispositions. 4 new backend tests; Mac `npm run check` passed (87 tests, 15 browser tests). Readiness summaries do not replace professional sign-off. See verification-inc008-2026-11-04.md. |
-| INC-009 | Site reconciliation | not-started | Supporting path for observed conditions and evidence. |
+| INC-009 | Site reconciliation | in-progress | Built 2026-11-04, awaiting human gate. Visit targets, observations with evidence and snapshots, proposals through change review, evidence linked to project equipment, BUG-002 closed (linked visit lists can't be re-imported), `/visits/[id]/reconcile`. 6 new backend tests; Mac `npm run check` passed (92 tests, 16 browser tests). See verification-inc009-2026-11-04.md. |
 | INC-010 | Issue package/transmittal log | not-started | Later capability; no external portal integration in this increment. |
 
 ## Status vocabulary

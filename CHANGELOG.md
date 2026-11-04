@@ -9,6 +9,8 @@ and [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- Added site reconciliation: a visit can list the project equipment it plans to check, record what was seen (with uploaded evidence, a snapshot of the project value, and unknown locations left unresolved), and send a difference to change review as a proposal. The project record changes only when a named project reviewer approves. Not observed is kept as a note and never becomes confirmed missing. A visit equipment list that is already linked to project records can no longer be re-imported. Awaiting product owner review.
+
 - Added output review and stage readiness: owners submit a specific revision of a deliverable, the assigned reviewer accepts or returns it with a comment, and accepted revisions stay on record when a new one is started. Dependencies (loops are refused) and blockers are recorded, and each stage shows readiness with the reasons it is not ready, including unanswered change impacts. A stage with no required deliverables is never shown as ready. Readiness is a summary, not a sign-off. Awaiting product owner review.
 
 - Added design stages and assignments: editable mechanical and electrical starter templates (plus firm templates saved as versions) are copied into a project as stages and deliverables, each with an owner, reviewer, due date and room/system context. Reassignments are logged, an accepted output is closed to reassignment, and a person who loses project access is flagged for reassignment. A project stage view and a "My work" list group work by project and stage, not as a Kanban board. Awaiting product owner review.

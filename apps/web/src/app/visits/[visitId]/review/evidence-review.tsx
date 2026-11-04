@@ -246,6 +246,13 @@ function EvidenceContent({ visitId }: { visitId: Id<"siteVisits"> }) {
                 >
                   Review equipment suggestions
                 </Link>
+                {" · "}
+                <Link
+                  className="text-sm font-medium text-primary underline"
+                  href={`/visits/${visitId}/reconcile`}
+                >
+                  Reconcile with the project record
+                </Link>
               </p>
             </section>
             <section className="mt-6 rounded-xl border border-border bg-card p-5">

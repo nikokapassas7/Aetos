@@ -720,6 +720,7 @@ export function ProposalCard({
         </div>
         <div className="flex flex-wrap gap-2">
           {proposal.origin === "import" ? <Badge>From import</Badge> : null}
+          {proposal.origin === "visit" ? <Badge>From site visit</Badge> : null}
           {proposal.stale ? <Badge tone="bad">Conflict</Badge> : null}
           <Badge
             tone={

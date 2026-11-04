@@ -306,6 +306,13 @@ export const importEquipmentCsv = mutation({
     if (args.locationColumn && locationIndex < 0)
       result.errors.push("Choose a location column that exists in the file.");
     if (result.errors.length) throw new Error("CSV_VALIDATION_FAILED");
+    // Re-importing replaces the visit's rows, which would orphan any link a
+    // project record holds to them (BUG-002), so it is refused once linked.
+    const linked = await ctx.db
+      .query("projectEquipmentVisitLinks")
+      .withIndex("by_visit", (q) => q.eq("visitId", args.visitId))
+      .first();
+    if (linked) throw new Error("VISIT_ROWS_LINKED");
     const existing = await ctx.db
       .query("equipment")
       .withIndex("by_visit", (q) => q.eq("visitId", args.visitId))

@@ -225,3 +225,19 @@ INC-001 KB closure: updated configured sibling KB component catalog, project-reg
 
 **Cross-impact:** Additive schema. Synthetic data only.
 
+
+## Change #15 — INC-009 site reconciliation
+
+| Field | Value |
+|---|---|
+| Date | 2026-11-04 |
+| Change Type | Source Update |
+| Parts Affected | api, ui, data, docs |
+| Section / File | convex/schema.ts (2 tables, evidence and proposal fields), convex/siteReconciliation.ts, convex/evidence.ts, convex/projectChanges.ts (exports, visit origin), convex/preparation.ts (BUG-002), visits/[visitId]/reconcile/*, tests/convex/site-reconciliation.test.ts; INC-009 status, BUG-002, verification-inc009-2026-11-04.md |
+| Source Version | 0.2.0-impl.1; local checkpoint commit on codex/inc-001-project-register |
+| Verified | Mac `npm run check` passed (92 backend tests, 16 browser tests, build); dev backend synced. Human gate pending. |
+
+**Description:** Visit observations reconcile into the project record as reviewable proposals; evidence can reference project equipment; BUG-002 closed by refusing re-import of linked visit lists.
+
+**Cross-impact:** Additive schema. Visit evidence, suggestions and published packages are unchanged. Synthetic data only.
+

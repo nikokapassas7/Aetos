@@ -96,9 +96,11 @@ function PreparationContent({ visitId }: { visitId: Id<"siteVisits"> }) {
       setTagColumn("");
       setDescriptionColumn("");
       setLocationColumn("");
-    } catch {
+    } catch (cause) {
       setMessage(
-        "The list wasn’t imported. Correct the highlighted problems or try again; your saved list is unchanged.",
+        cause instanceof Error && cause.message.includes("VISIT_ROWS_LINKED")
+          ? "Some rows in this visit list are already linked to project records, so the list can’t be replaced. Your saved list is unchanged."
+          : "The list wasn’t imported. Correct the highlighted problems or try again; your saved list is unchanged.",
       );
     } finally {
       setSaving(false);

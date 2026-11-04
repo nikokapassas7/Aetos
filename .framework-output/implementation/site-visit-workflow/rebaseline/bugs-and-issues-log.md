@@ -42,7 +42,7 @@ date-found: 2026-10-28
 found-by: Claude during INC-003
 severity: low
 increment-id: INC-003
-status: open
+status: fixed
 impact-type: risk
 affected-components: []
 requirements-impacted: [FR-P0-002]
@@ -55,3 +55,4 @@ design-impacted: []
 
 **Scheduling note:** Decide in INC-009 (site reconciliation) whether visit re-import should be blocked once rows are linked, or links carried over by a deterministic key.
 
+**Resolution (2026-11-04, INC-009):** `preparation.importEquipmentCsv` now refuses with `VISIT_ROWS_LINKED` once any visit row is linked to a project record; covered by `tests/convex/site-reconciliation.test.ts`.

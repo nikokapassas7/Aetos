@@ -282,8 +282,8 @@
         {
           "id": "E8",
           "name": "Visit prepared against project equipment; reconcile findings into the record",
-          "status": "planned",
-          "evidence": "INC-009.",
+          "status": "review",
+          "evidence": "INC-009 built 4 Nov. <code>siteReconciliation</code>: a visit lists project equipment to check, records observations with uploaded evidence and a project-value snapshot, and sends differences through change review as proposals (<code>origin: visit</code>). Unknown location stays unresolved; not-observed never becomes missing. Awaiting human review.",
           "traces": "FR-P3-001..003",
           "inc": "INC-009"
         },
@@ -554,6 +554,10 @@
   "history": [
     {
       "date": "2026-11-04",
+      "text": "INC-009 site reconciliation built on synthetic data. Awaiting human review."
+    },
+    {
+      "date": "2026-11-04",
       "text": "INC-008 output review, blockers and readiness built on synthetic data. Awaiting human review."
     },
     {
@@ -605,5 +609,5 @@
       "text": "INC-001 signed off; INC-002 built and awaiting human review."
     }
   ],
-  "nextHtml": "<h2>Next: site reconciliation (INC-009)</h2><p>INC-006 to INC-008 are built and await your review.</p><ol><li><b>Review INC-006 to INC-008</b> signed in with synthetic data.</li><li><b>INC-009</b>: site observations reconcile into the record as reviewable proposals.</li><li><b>Before any real data:</b> production identity, retention and customer-data gate (H7).</li></ol>"
+  "nextHtml": "<h2>Next: issue packages (INC-010)</h2><p>INC-006 to INC-009 are built and await your review.</p><ol><li><b>Review INC-006 to INC-009</b> signed in with synthetic data.</li><li><b>INC-010</b>: manual issue package and transmittal log.</li><li><b>Before any real data:</b> production identity, retention and customer-data gate (H7).</li></ol>"
 }
