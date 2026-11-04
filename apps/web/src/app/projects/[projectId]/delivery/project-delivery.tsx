@@ -6,6 +6,7 @@ import { useState, type FormEvent } from "react";
 import { api } from "../../../../../../../convex/_generated/api";
 import type { Id } from "../../../../../../../convex/_generated/dataModel";
 import { Button } from "@/components/ui/button";
+import { Readiness, ReviewPanel } from "./review-panel";
 import {
   errorMessage,
   inputClass,
@@ -30,6 +31,7 @@ export function ProjectDelivery() {
     >
       {(scope) => (
         <>
+          <Readiness scope={scope} />
           <Stages scope={scope} />
         </>
       )}
@@ -204,6 +206,10 @@ function DeliverableList({
   rows: Matrix["unstaged"];
   scope: ProjectScope;
 }) {
+  const allRows = [
+    ...data.stages.flatMap((stage) => stage.deliverables),
+    ...data.unstaged,
+  ];
   const assign = useMutation(api.projectDelivery.assign);
   const setStatus = useMutation(api.projectDelivery.setWorkStatus);
   const [error, setError] = useState<string | null>(null);
@@ -319,6 +325,12 @@ function DeliverableList({
                 </Button>
               ) : null}
             </div>
+            <ReviewPanel
+              deliverableId={row._id}
+              others={allRows}
+              required={row.required ?? true}
+              scope={scope}
+            />
           </li>
         ))}
       </ul>

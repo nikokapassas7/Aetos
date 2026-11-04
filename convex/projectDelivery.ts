@@ -198,7 +198,7 @@ export const saveTemplate = mutation({
   },
 });
 
-async function logEvent(
+export async function logEvent(
   ctx: MutationCtx,
   deliverable: Doc<"projectDeliverables">,
   action: Doc<"projectDeliverableEvents">["action"],

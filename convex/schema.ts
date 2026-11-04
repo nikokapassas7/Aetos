@@ -322,6 +322,8 @@ export default defineSchema({
     reviewerSubject: v.optional(v.string()),
     reviewerLabel: v.optional(v.string()),
     dueDate: v.optional(v.string()),
+    // INC-008: an optional deliverable does not hold up stage readiness.
+    required: v.optional(v.boolean()),
     workStatus: v.optional(
       v.union(
         v.literal("not_started"),
@@ -369,6 +371,56 @@ export default defineSchema({
     createdBy: v.string(),
     createdAt: v.number(),
   }).index("by_project", ["projectId"]),
+  // One submitted output revision. Never edited after submission except for the
+  // reviewer's decision; a later revision is a new row.
+  projectDeliverableSubmissions: defineTable({
+    firmId: v.id("firms"),
+    projectId: v.id("projects"),
+    deliverableId: v.id("projectDeliverables"),
+    seq: v.number(),
+    revisionLabel: v.string(),
+    documentRef: v.string(),
+    note: v.optional(v.string()),
+    status: v.union(
+      v.literal("submitted"),
+      v.literal("accepted"),
+      v.literal("returned"),
+      v.literal("superseded"),
+    ),
+    submittedBy: v.string(),
+    submittedByLabel: v.string(),
+    submittedAt: v.number(),
+    decidedBy: v.optional(v.string()),
+    decidedByLabel: v.optional(v.string()),
+    decidedAt: v.optional(v.number()),
+    decisionComment: v.optional(v.string()),
+  }).index("by_deliverable", ["deliverableId"]),
+  projectDeliverableDependencies: defineTable({
+    firmId: v.id("firms"),
+    projectId: v.id("projects"),
+    deliverableId: v.id("projectDeliverables"),
+    dependsOnId: v.id("projectDeliverables"),
+    createdBy: v.string(),
+    createdAt: v.number(),
+  })
+    .index("by_deliverable", ["deliverableId"])
+    .index("by_project", ["projectId"]),
+  projectDeliverableBlockers: defineTable({
+    firmId: v.id("firms"),
+    projectId: v.id("projects"),
+    deliverableId: v.id("projectDeliverables"),
+    description: v.string(),
+    status: v.union(v.literal("open"), v.literal("resolved")),
+    raisedBy: v.string(),
+    raisedByLabel: v.string(),
+    raisedAt: v.number(),
+    resolution: v.optional(v.string()),
+    resolvedBy: v.optional(v.string()),
+    resolvedByLabel: v.optional(v.string()),
+    resolvedAt: v.optional(v.number()),
+  })
+    .index("by_deliverable", ["deliverableId"])
+    .index("by_project_and_status", ["projectId", "status"]),
   projectDeliverableEvents: defineTable({
     firmId: v.id("firms"),
     projectId: v.id("projects"),
@@ -380,6 +432,11 @@ export default defineSchema({
       v.literal("due_date_changed"),
       v.literal("stage_changed"),
       v.literal("status_changed"),
+      v.literal("required_changed"),
+      v.literal("submitted"),
+      v.literal("accepted"),
+      v.literal("returned"),
+      v.literal("revision_started"),
     ),
     from: v.optional(v.string()),
     to: v.optional(v.string()),

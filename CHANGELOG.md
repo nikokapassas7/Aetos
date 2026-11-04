@@ -9,6 +9,8 @@ and [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- Added output review and stage readiness: owners submit a specific revision of a deliverable, the assigned reviewer accepts or returns it with a comment, and accepted revisions stay on record when a new one is started. Dependencies (loops are refused) and blockers are recorded, and each stage shows readiness with the reasons it is not ready, including unanswered change impacts. A stage with no required deliverables is never shown as ready. Readiness is a summary, not a sign-off. Awaiting product owner review.
+
 - Added design stages and assignments: editable mechanical and electrical starter templates (plus firm templates saved as versions) are copied into a project as stages and deliverables, each with an owner, reviewer, due date and room/system context. Reassignments are logged, an accepted output is closed to reassignment, and a person who loses project access is flagged for reassignment. A project stage view and a "My work" list group work by project and stage, not as a Kanban board. Awaiting product owner review.
 
 - Added deliverable change impact: approved changes can be linked to the deliverables they may affect, from shared room, system or equipment or by a person's choice. Each link needs an owner's answer with a reason (updated, not affected, needs clarification or waived by an authority), unanswered links keep the project from showing all-clear, and a project change timeline filters by room, system, discipline, status, date and deliverable. Impact is a prompt to check, not a claim that every affected output was found. Awaiting product owner review.

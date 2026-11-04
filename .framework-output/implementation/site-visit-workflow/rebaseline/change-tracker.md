@@ -209,3 +209,19 @@ INC-001 KB closure: updated configured sibling KB component catalog, project-reg
 
 **Cross-impact:** Additive schema (optional deliverable fields). INC-006 `updateDeliverable` no longer changes owner (use `assign`). Synthetic data only.
 
+
+## Change #14 — INC-008 output review, blockers and readiness
+
+| Field | Value |
+|---|---|
+| Date | 2026-11-04 |
+| Change Type | Source Update |
+| Parts Affected | api, ui, data, docs |
+| Section / File | convex/schema.ts (3 tables, deliverable `required`), convex/projectReview.ts, convex/projectDelivery.ts (`logEvent` exported), generated api bindings, delivery/review-panel.tsx, tests/convex/project-review.test.ts; INC-008 status, verification-inc008-2026-11-04.md |
+| Source Version | 0.2.0-impl.1; local checkpoint commit on codex/inc-001-project-register |
+| Verified | Mac `npm run check` passed (87 backend tests, 15 browser tests, build); dev backend synced. Human gate pending. |
+
+**Description:** Revision-locked output submissions and reviewer decisions, dependencies with cycle refusal, blockers, required/optional deliverables and a stage readiness summary that includes change impact dispositions.
+
+**Cross-impact:** Additive schema. Synthetic data only.
+

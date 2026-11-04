@@ -349,16 +349,16 @@
         {
           "id": "F4",
           "name": "Submit versioned output for review, accept or return",
-          "status": "planned",
-          "evidence": "INC-008.",
+          "status": "review",
+          "evidence": "INC-008 built 4 Nov. <code>projectReview.submit</code> / <code>decide</code>: revision-locked submissions, assigned reviewer accepts or returns with comment, earlier accepted revisions kept as superseded. Awaiting human review.",
           "traces": "FR-P2-004",
           "inc": "INC-008"
         },
         {
           "id": "F5",
           "name": "Stage readiness, blockers and dependencies",
-          "status": "planned",
-          "evidence": "INC-008.",
+          "status": "review",
+          "evidence": "INC-008 built 4 Nov. <code>projectReview.readiness</code> per stage with listed reasons (not accepted, overdue, blocker, dependency, unanswered change impact, unassigned); dependency cycles refused. Never green without accepted required work. Mac check passed (87 tests). Awaiting human review.",
           "traces": "FR-P2-005/006",
           "inc": "INC-008"
         }
@@ -554,6 +554,10 @@
   "history": [
     {
       "date": "2026-11-04",
+      "text": "INC-008 output review, blockers and readiness built on synthetic data. Awaiting human review."
+    },
+    {
+      "date": "2026-11-04",
       "text": "INC-007 stages, templates and assignments built on synthetic data. Awaiting human review."
     },
     {
@@ -601,5 +605,5 @@
       "text": "INC-001 signed off; INC-002 built and awaiting human review."
     }
   ],
-  "nextHtml": "<h2>Next: reviews and readiness (INC-008)</h2><p>INC-006 and INC-007 are built and await your review.</p><ol><li><b>Review INC-006 and INC-007</b> signed in with synthetic data.</li><li><b>INC-008</b>: submit an output for review, blockers, stage readiness.</li><li><b>Before any real data:</b> production identity, retention and customer-data gate (H7).</li></ol>"
+  "nextHtml": "<h2>Next: site reconciliation (INC-009)</h2><p>INC-006 to INC-008 are built and await your review.</p><ol><li><b>Review INC-006 to INC-008</b> signed in with synthetic data.</li><li><b>INC-009</b>: site observations reconcile into the record as reviewable proposals.</li><li><b>Before any real data:</b> production identity, retention and customer-data gate (H7).</li></ol>"
 }

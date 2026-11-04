@@ -25,6 +25,7 @@ import type * as projectImpact from "../projectImpact.js";
 import type * as projectImport from "../projectImport.js";
 import type * as projectLookup from "../projectLookup.js";
 import type * as projectRegister from "../projectRegister.js";
+import type * as projectReview from "../projectReview.js";
 import type * as projectSpecifications from "../projectSpecifications.js";
 import type * as suggestions from "../suggestions.js";
 
@@ -52,6 +53,7 @@ declare const fullApi: ApiFromModules<{
   projectImport: typeof projectImport;
   projectLookup: typeof projectLookup;
   projectRegister: typeof projectRegister;
+  projectReview: typeof projectReview;
   projectSpecifications: typeof projectSpecifications;
   suggestions: typeof suggestions;
 }>;
