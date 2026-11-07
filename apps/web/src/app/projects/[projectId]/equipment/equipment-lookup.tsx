@@ -20,6 +20,7 @@ import {
   SignedInOnly,
   WorkspaceShell,
 } from "@/components/workspace-shell";
+import { ProjectTabs } from "../project-tabs";
 import { cn } from "@/lib/utils";
 import { EquipmentSpecifications } from "../equipment-specifications";
 
@@ -378,7 +379,7 @@ function LookupContent() {
               </Button>
               <Link
                 className="inline-flex h-8 items-center rounded-lg border border-border px-2.5 text-sm font-medium hover:bg-muted"
-                href={`/projects/${projectId}`}
+                href={`/projects/${projectId}/register`}
               >
                 Equipment register
               </Link>
@@ -388,6 +389,7 @@ function LookupContent() {
           eyebrow={project?.name}
           title="Equipment lookup"
         />
+        <ProjectTabs projectId={projectId} />
         {project ? (
           <section className="mt-6 space-y-3 rounded-2xl border border-border bg-card p-4 shadow-[var(--shadow-1)]">
             {searchBox}
@@ -498,7 +500,7 @@ function Results({
         </p>
         <Link
           className="mt-3 inline-block text-primary underline"
-          href={`/projects/${projectId}`}
+          href={`/projects/${projectId}/register`}
         >
           Go to the equipment register
         </Link>

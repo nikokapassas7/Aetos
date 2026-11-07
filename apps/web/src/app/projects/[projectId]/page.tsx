@@ -1,5 +1,5 @@
-import { ProjectRegister } from "./project-register";
+import { ProjectHome } from "./project-home";
 
 export default function ProjectPage() {
-  return <ProjectRegister />;
+  return <ProjectHome />;
 }

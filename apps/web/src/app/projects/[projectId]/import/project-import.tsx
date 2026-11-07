@@ -14,6 +14,7 @@ import {
   SignedInOnly,
   WorkspaceShell,
 } from "@/components/workspace-shell";
+import { ProjectTabs } from "../project-tabs";
 
 type Scope = { firmId: Id<"firms">; projectId: Id<"projects"> };
 type Preview = FunctionReturnType<typeof api.projectImport.preview>;
@@ -206,15 +207,16 @@ function ImportContent() {
               actions={
                 <Link
                   className="inline-flex h-9 items-center rounded-lg border border-border px-3 text-sm font-medium hover:bg-muted"
-                  href={`/projects/${projectId}`}
+                  href={`/projects/${projectId}/register`}
                 >
-                  Back to equipment register
+                  Back to register
                 </Link>
               }
               description="Preview an equipment schedule, map its columns, and decide what happens to each row before anything is saved. Every original row and column is kept for audit. Rows that share a tag with an existing record are never merged without your choice."
               eyebrow={project.name}
               title="Import equipment schedule"
             />
+            <ProjectTabs projectId={projectId} />
             <ImportWizard
               scope={{ firmId: workspace.firmId, projectId }}
               onImported={setSelectedImport}

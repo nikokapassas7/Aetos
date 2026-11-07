@@ -12,6 +12,7 @@ import {
   SignedInOnly,
   WorkspaceShell,
 } from "@/components/workspace-shell";
+import { ProjectTabs } from "./project-tabs";
 
 export type ProjectScope = { firmId: Id<"firms">; projectId: Id<"projects"> };
 
@@ -24,16 +25,23 @@ export function ProjectPage({
   crumb,
   title,
   description,
+  actions,
   children,
 }: {
-  crumb: string;
-  title: string;
-  description: string;
+  crumb?: string;
+  title?: string;
+  description?: ReactNode | ((scope: ProjectScope) => ReactNode);
+  actions?: ReactNode | ((scope: ProjectScope) => ReactNode);
   children: (scope: ProjectScope) => ReactNode;
 }) {
   return (
     <SignedInOnly>
-      <ProjectPageContent crumb={crumb} description={description} title={title}>
+      <ProjectPageContent
+        actions={actions}
+        crumb={crumb}
+        description={description}
+        title={title}
+      >
         {children}
       </ProjectPageContent>
     </SignedInOnly>
@@ -44,11 +52,13 @@ function ProjectPageContent({
   crumb,
   title,
   description,
+  actions,
   children,
 }: {
-  crumb: string;
-  title: string;
-  description: string;
+  crumb?: string;
+  title?: string;
+  description?: ReactNode | ((scope: ProjectScope) => ReactNode);
+  actions?: ReactNode | ((scope: ProjectScope) => ReactNode);
   children: (scope: ProjectScope) => ReactNode;
 }) {
   const { projectId: rawProjectId } = useParams<{ projectId: string }>();
@@ -65,8 +75,15 @@ function ProjectPageContent({
       active="projects"
       crumbs={[
         { label: "Projects", href: "/projects" },
-        { label: project?.name ?? "Project", href: `/projects/${projectId}` },
-        { label: crumb },
+        ...(crumb
+          ? [
+              {
+                label: project?.name ?? "Project",
+                href: `/projects/${projectId}`,
+              },
+              { label: crumb },
+            ]
+          : [{ label: project?.name ?? "Project" }]),
       ]}
     >
       <div className="max-w-6xl">
@@ -91,17 +108,19 @@ function ProjectPageContent({
           <>
             <PageHeading
               actions={
-                <Link
-                  className="inline-flex h-9 items-center rounded-lg border border-border px-3 text-sm font-medium hover:bg-muted"
-                  href={`/projects/${projectId}`}
-                >
-                  Back to equipment register
-                </Link>
+                typeof actions === "function"
+                  ? actions({ firmId: workspace.firmId, projectId })
+                  : actions
               }
-              description={description}
-              eyebrow={project.name}
-              title={title}
+              description={
+                typeof description === "function"
+                  ? description({ firmId: workspace.firmId, projectId })
+                  : description
+              }
+              eyebrow={title ? project.name : project.siteName}
+              title={title ?? project.name}
             />
+            <ProjectTabs projectId={projectId} />
             {children({ firmId: workspace.firmId, projectId })}
           </>
         )}

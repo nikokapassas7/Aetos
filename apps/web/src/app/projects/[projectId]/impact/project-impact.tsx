@@ -2,6 +2,7 @@
 
 import { useMutation, useQuery } from "convex/react";
 import Link from "next/link";
+import { useParams } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { api } from "../../../../../../../convex/_generated/api";
 import type { Id } from "../../../../../../../convex/_generated/dataModel";
@@ -29,11 +30,20 @@ function show(value: string | number | boolean | undefined, unit?: string) {
 }
 
 export function ProjectImpact() {
+  const { projectId } = useParams<{ projectId: string }>();
   return (
     <ProjectPage
       crumb="Change impact"
       description="Deliverables the project tracks, and the changes that may affect them. Impact is a prompt to check, not a finding that every affected output has been identified."
       title="Change impact and timeline"
+      actions={
+        <Link
+          className="inline-flex h-9 items-center rounded-lg border border-border px-3 text-sm font-medium hover:bg-muted"
+          href={`/projects/${projectId}/changes`}
+        >
+          Back to change review
+        </Link>
+      }
     >
       {(scope) => (
         <>

@@ -4,7 +4,6 @@ import { useMutation, useQuery } from "convex/react";
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { api } from "../../../../../convex/_generated/api";
-import type { Id } from "../../../../../convex/_generated/dataModel";
 import { ArrowRight, FolderKanban, MapPin } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -29,11 +28,8 @@ function ProjectsContent() {
     workspace ? { firmId: workspace.firmId } : "skip",
   );
   const createProject = useMutation(api.preparation.createProject);
-  const createVisit = useMutation(api.preparation.createVisit);
   const [projectName, setProjectName] = useState("");
   const [siteName, setSiteName] = useState("");
-  const [visitTitle, setVisitTitle] = useState("");
-  const [creatingFor, setCreatingFor] = useState<Id<"projects"> | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -59,33 +55,13 @@ function ProjectsContent() {
     }
   }
 
-  async function handleVisit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!workspace || !creatingFor) return;
-    setSaving(true);
-    setError(null);
-    try {
-      await createVisit({
-        firmId: workspace.firmId,
-        projectId: creatingFor,
-        title: visitTitle,
-      });
-      setCreatingFor(null);
-      setVisitTitle("");
-    } catch {
-      setError("We couldn’t create that visit. Check the title and try again.");
-    } finally {
-      setSaving(false);
-    }
-  }
-
   if (workspace === null) return <NoWorkspace />;
 
   return (
     <WorkspaceShell active="projects" crumbs={[{ label: "Projects" }]}>
       <div className="max-w-5xl">
         <PageHeading
-          description="Keep project equipment and design information in one place. Site visits remain available as a supporting workflow."
+          description="Each project holds its equipment record, design stages, change review and issued packages. Open a project to see where it stands."
           eyebrow={workspace?.name ?? "Your firm"}
           title="Projects"
         />
@@ -104,8 +80,8 @@ function ProjectsContent() {
                   Start an engineering project
                 </h2>
                 <p className="mt-1 text-sm text-muted-foreground">
-                  Create the project workspace first. You can add equipment and
-                  start site visits independently.
+                  Create the project workspace first. Then add equipment, set up
+                  design stages, or arrange a site visit from the project.
                 </p>
               </div>
               <label className="space-y-2 text-sm font-medium">
@@ -184,57 +160,10 @@ function ProjectsContent() {
                           className="inline-flex items-center gap-1 rounded-lg bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground transition hover:brightness-110"
                           href={`/projects/${project._id}`}
                         >
-                          Open equipment register
+                          Open project
                           <ArrowRight aria-hidden="true" className="size-3.5" />
                         </Link>
                       </div>
-                      <h4 className="mt-5 text-[10px] font-semibold tracking-[0.12em] text-muted-foreground uppercase">
-                        Site visits
-                      </h4>
-                      {project.visits.length === 0 ? (
-                        <p className="mt-2 text-xs text-muted-foreground">
-                          No site visits yet.
-                        </p>
-                      ) : null}
-                      <ul className="mt-2 space-y-2">
-                        {project.visits.map((visit) => (
-                          <li key={visit._id}>
-                            <Link
-                              className="text-sm text-primary underline"
-                              href={`/visits/${visit._id}/prepare`}
-                            >
-                              {visit.title} ·{" "}
-                              {visit.equipmentListState === "imported"
-                                ? "Equipment list added"
-                                : "Equipment list needed"}
-                            </Link>
-                          </li>
-                        ))}
-                      </ul>
-                      <form
-                        className="mt-4 flex flex-wrap gap-2"
-                        onSubmit={handleVisit}
-                      >
-                        <input
-                          aria-label={`New visit title for ${project.name}`}
-                          className="h-10 min-w-52 flex-1 rounded-lg border border-input bg-background px-3 text-sm"
-                          maxLength={120}
-                          onChange={(e) => {
-                            setCreatingFor(project._id);
-                            setVisitTitle(e.target.value);
-                          }}
-                          placeholder="New visit title"
-                          required
-                          value={creatingFor === project._id ? visitTitle : ""}
-                        />
-                        <Button
-                          disabled={saving}
-                          type="submit"
-                          variant="outline"
-                        >
-                          Add visit
-                        </Button>
-                      </form>
                     </article>
                   ))}
                 </div>

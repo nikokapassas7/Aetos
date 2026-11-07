@@ -15,6 +15,7 @@ import {
   SignedInOnly,
   WorkspaceShell,
 } from "@/components/workspace-shell";
+import { ProjectTabs } from "../project-tabs";
 
 type Scope = { firmId: Id<"firms">; projectId: Id<"projects"> };
 type Queue = FunctionReturnType<typeof api.projectChanges.queue>;
@@ -109,7 +110,7 @@ function show(value: Value | undefined, unit?: string) {
   return `${String(value)}${unit ? ` ${unit}` : ""}`;
 }
 
-function fieldLabel(proposal: { kind: string; field: string }) {
+export function fieldLabel(proposal: { kind: string; field: string }) {
   return proposal.kind === "register"
     ? (REGISTER_FIELD_LABELS[proposal.field] ?? proposal.field)
     : proposal.field;
@@ -191,15 +192,16 @@ function ChangeReviewContent() {
               actions={
                 <Link
                   className="inline-flex h-9 items-center rounded-lg border border-border px-3 text-sm font-medium hover:bg-muted"
-                  href={`/projects/${projectId}`}
+                  href={`/projects/${projectId}/impact`}
                 >
-                  Back to equipment register
+                  Deliverable impact
                 </Link>
               }
               description="Proposed changes to equipment values wait here for a named project reviewer. The current value stays in force until a reviewer approves; approved changes keep the previous value in history."
               eyebrow={project.name}
               title="Change review"
             />
+            <ProjectTabs projectId={projectId} />
             <ReviewWorkspace scope={{ firmId: workspace.firmId, projectId }} />
           </>
         )}

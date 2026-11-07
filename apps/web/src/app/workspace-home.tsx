@@ -347,7 +347,7 @@ export function WorkspaceHome({
                             className="inline-flex items-center gap-1 text-[11px] font-semibold text-primary hover:underline"
                             href={`/projects/${row._id}`}
                           >
-                            Equipment register
+                            Open project
                             <ArrowRight aria-hidden="true" className="size-3" />
                           </Link>
                         </td>
