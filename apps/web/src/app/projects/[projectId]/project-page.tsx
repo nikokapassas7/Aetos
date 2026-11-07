@@ -26,18 +26,21 @@ export function ProjectPage({
   title,
   description,
   actions,
+  header,
   children,
 }: {
   crumb?: string;
   title?: string;
   description?: ReactNode | ((scope: ProjectScope) => ReactNode);
   actions?: ReactNode | ((scope: ProjectScope) => ReactNode);
+  header?: (scope: ProjectScope) => ReactNode;
   children: (scope: ProjectScope) => ReactNode;
 }) {
   return (
     <SignedInOnly>
       <ProjectPageContent
         actions={actions}
+        header={header}
         crumb={crumb}
         description={description}
         title={title}
@@ -53,12 +56,14 @@ function ProjectPageContent({
   title,
   description,
   actions,
+  header,
   children,
 }: {
   crumb?: string;
   title?: string;
   description?: ReactNode | ((scope: ProjectScope) => ReactNode);
   actions?: ReactNode | ((scope: ProjectScope) => ReactNode);
+  header?: (scope: ProjectScope) => ReactNode;
   children: (scope: ProjectScope) => ReactNode;
 }) {
   const { projectId: rawProjectId } = useParams<{ projectId: string }>();
@@ -106,20 +111,24 @@ function ProjectPageContent({
           </section>
         ) : (
           <>
-            <PageHeading
-              actions={
-                typeof actions === "function"
-                  ? actions({ firmId: workspace.firmId, projectId })
-                  : actions
-              }
-              description={
-                typeof description === "function"
-                  ? description({ firmId: workspace.firmId, projectId })
-                  : description
-              }
-              eyebrow={title ? project.name : project.siteName}
-              title={title ?? project.name}
-            />
+            {header ? (
+              header({ firmId: workspace.firmId, projectId })
+            ) : (
+              <PageHeading
+                actions={
+                  typeof actions === "function"
+                    ? actions({ firmId: workspace.firmId, projectId })
+                    : actions
+                }
+                description={
+                  typeof description === "function"
+                    ? description({ firmId: workspace.firmId, projectId })
+                    : description
+                }
+                eyebrow={title ? project.name : project.siteName}
+                title={title ?? project.name}
+              />
+            )}
             <ProjectTabs projectId={projectId} />
             {children({ firmId: workspace.firmId, projectId })}
           </>

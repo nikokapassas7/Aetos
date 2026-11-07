@@ -8,6 +8,12 @@ import { api } from "../../../../../../convex/_generated/api";
 import type { Id } from "../../../../../../convex/_generated/dataModel";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import {
+  builtInKinds,
+  kindLabels,
+  milestoneTypeName,
+  type MilestoneKind,
+} from "./milestone-phase";
 import { errorMessage, inputClass, type ProjectScope } from "./project-page";
 
 // The timeline bar on the project home: milestones (permit, tender, IFC and
@@ -19,18 +25,6 @@ export type MilestoneData = FunctionReturnType<
 >;
 type Milestone = MilestoneData["milestones"][number];
 type StageOption = { _id: Id<"projectStages">; name: string };
-
-export const kindLabels: Record<Milestone["kind"], string> = {
-  permit: "Permit",
-  tender: "Tender",
-  ifc: "IFC",
-  client_review: "Client review",
-  stage_end: "Stage end",
-  coordination_meeting: "Coordination meeting",
-  substantial_completion: "Substantial completion",
-  other: "Other",
-};
-const kinds = Object.keys(kindLabels) as Milestone["kind"][];
 
 const DAY = 86_400_000;
 const dateFormat = new Intl.DateTimeFormat(undefined, {
@@ -119,15 +113,17 @@ export function ProjectTimeline({
         <h2 className="text-[10px] font-semibold tracking-[0.12em] text-muted-foreground uppercase">
           Timeline
         </h2>
-        <Button
-          onClick={() => setEditing("new")}
-          size="sm"
-          type="button"
-          variant="outline"
-        >
-          <Plus aria-hidden="true" />
-          Milestone
-        </Button>
+        {data?.canManage ? (
+          <Button
+            onClick={() => setEditing("new")}
+            size="sm"
+            type="button"
+            variant="outline"
+          >
+            <Plus aria-hidden="true" />
+            Milestone
+          </Button>
+        ) : null}
       </div>
 
       {data === undefined ? (
@@ -245,6 +241,7 @@ export function ProjectTimeline({
 
       {chosen ? (
         <MilestoneDetail
+          canManage={data?.canManage ?? false}
           milestone={chosen}
           onEdit={() => setEditing(chosen)}
           scope={scope}
@@ -253,6 +250,7 @@ export function ProjectTimeline({
       ) : null}
 
       <MilestoneDialog
+        customTypes={data?.customTypes ?? []}
         editing={editing}
         onClose={() => setEditing(null)}
         scope={scope}
@@ -267,7 +265,9 @@ function MilestoneDetail({
   milestone,
   today,
   onEdit,
+  canManage,
 }: {
+  canManage: boolean;
   scope: ProjectScope;
   milestone: Milestone;
   today: string;
@@ -297,7 +297,7 @@ function MilestoneDetail({
         <p className="font-medium">
           {milestone.title}{" "}
           <span className="font-normal text-muted-foreground">
-            · {kindLabels[milestone.kind]}
+            · {milestoneTypeName(milestone)}
           </span>
         </p>
         <p className="mt-0.5 text-xs text-muted-foreground">
@@ -317,14 +317,16 @@ function MilestoneDetail({
           </p>
         ) : null}
       </div>
-      <div className="flex gap-2">
-        <Button onClick={toggle} size="sm" type="button" variant="outline">
-          {milestone.status === "done" ? "Reopen" : "Mark done"}
-        </Button>
-        <Button onClick={onEdit} size="sm" type="button" variant="ghost">
-          Edit
-        </Button>
-      </div>
+      {canManage ? (
+        <div className="flex gap-2">
+          <Button onClick={toggle} size="sm" type="button" variant="outline">
+            {milestone.status === "done" ? "Reopen" : "Mark done"}
+          </Button>
+          <Button onClick={onEdit} size="sm" type="button" variant="ghost">
+            Edit
+          </Button>
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -332,9 +334,11 @@ function MilestoneDetail({
 function MilestoneDialog({
   scope,
   stages,
+  customTypes,
   editing,
   onClose,
 }: {
+  customTypes: string[];
   scope: ProjectScope;
   stages: StageOption[];
   editing: Milestone | "new" | null;
@@ -347,6 +351,7 @@ function MilestoneDialog({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [date, setDate] = useState("");
+  const [typeChoice, setTypeChoice] = useState("permit");
   const [lastEditing, setLastEditing] = useState<typeof editing>(null);
 
   // Open the dialog when a milestone (or "new") is chosen, reset its fields.
@@ -354,6 +359,13 @@ function MilestoneDialog({
     setLastEditing(editing);
     setError(null);
     setDate(editing && editing !== "new" ? editing.date : "");
+    setTypeChoice(
+      editing && editing !== "new"
+        ? editing.kind === "custom"
+          ? `custom:${editing.customLabel ?? ""}`
+          : editing.kind
+        : "permit",
+    );
   }
   const existing = editing && editing !== "new" ? editing : null;
   const open = editing !== null;
@@ -370,6 +382,15 @@ function MilestoneDialog({
     const value = (name: string) => String(form.get(name) ?? "");
     const stageId = (value("stageId") || undefined) as
       Id<"projectStages"> | undefined;
+    const chosenType =
+      typeChoice === "__new"
+        ? { kind: "custom" as const, customLabel: value("newType") }
+        : typeChoice.startsWith("custom:")
+          ? {
+              kind: "custom" as const,
+              customLabel: typeChoice.slice("custom:".length),
+            }
+          : { kind: typeChoice as MilestoneKind, customLabel: undefined };
     setSaving(true);
     setError(null);
     try {
@@ -377,7 +398,7 @@ function MilestoneDialog({
         await update({
           ...scope,
           milestoneId: existing._id,
-          kind: value("kind") as Milestone["kind"],
+          ...chosenType,
           title: value("title"),
           date: value("date"),
           stageId: stageId ?? null,
@@ -386,7 +407,7 @@ function MilestoneDialog({
       else
         await create({
           ...scope,
-          kind: value("kind") as Milestone["kind"],
+          ...chosenType,
           title: value("title"),
           date: value("date"),
           stageId,
@@ -461,16 +482,37 @@ function MilestoneDialog({
             Type
             <select
               className={inputClass}
-              defaultValue={existing?.kind ?? "permit"}
-              name="kind"
+              onChange={(event) => setTypeChoice(event.target.value)}
+              value={typeChoice}
             >
-              {kinds.map((kind) => (
+              {builtInKinds.map((kind) => (
                 <option key={kind} value={kind}>
                   {kindLabels[kind]}
                 </option>
               ))}
+              {customTypes.map((name) => (
+                <option key={name} value={`custom:${name}`}>
+                  {name}
+                </option>
+              ))}
+              <option value="__new">Add a new type…</option>
             </select>
           </label>
+          {typeChoice === "__new" ? (
+            <label className="block text-sm font-medium">
+              New type name
+              <input
+                className={inputClass}
+                maxLength={40}
+                name="newType"
+                placeholder="Fire authority review"
+                required
+              />
+              <span className="mt-1 block text-xs font-normal text-muted-foreground">
+                Saved for this project so you can pick it again.
+              </span>
+            </label>
+          ) : null}
           <label className="block text-sm font-medium">
             Name
             <input

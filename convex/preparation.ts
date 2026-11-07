@@ -4,6 +4,7 @@ import type { QueryCtx } from "./_generated/server";
 import { mutation, query } from "./_generated/server";
 import { requireFirmRole } from "./access";
 import { parseCsv } from "./csv";
+import { cleanTypes } from "./projectMilestones";
 
 function validateImport(
   csv: string,
@@ -117,8 +118,18 @@ export const listProjects = query({
 });
 
 export const createProject = mutation({
-  args: { firmId: v.id("firms"), name: v.string(), siteName: v.string() },
-  handler: async (ctx, { firmId, name, siteName }) => {
+  args: {
+    firmId: v.id("firms"),
+    name: v.string(),
+    siteName: v.string(),
+    number: v.optional(v.string()),
+    description: v.optional(v.string()),
+    customMilestoneTypes: v.optional(v.array(v.string())),
+  },
+  handler: async (
+    ctx,
+    { firmId, name, siteName, number, description, customMilestoneTypes },
+  ) => {
     const { identity } = await requireFirmRole(ctx, firmId, [
       "engineer",
       "admin",
@@ -133,11 +144,22 @@ export const createProject = mutation({
       cleanSite.length > 160
     )
       throw new Error("INVALID_PROJECT_DETAILS");
+    const cleanNumber = number?.trim() || undefined;
+    const cleanDescription = description?.trim() || undefined;
+    if (
+      (cleanNumber && cleanNumber.length > 40) ||
+      (cleanDescription && cleanDescription.length > 500)
+    )
+      throw new Error("INVALID_PROJECT_DETAILS");
+    const types = cleanTypes(customMilestoneTypes);
     return {
       projectId: await ctx.db.insert("projects", {
         firmId,
         name: cleanName,
         siteName: cleanSite,
+        number: cleanNumber,
+        description: cleanDescription,
+        customMilestoneTypes: types.length ? types : undefined,
         createdBy: identity.subject,
         createdAt: Date.now(),
       }),

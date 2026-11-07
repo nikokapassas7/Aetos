@@ -45,6 +45,15 @@ export default defineSchema({
     firmId: v.id("firms"),
     name: v.string(),
     siteName: v.string(),
+    // INC-014: optional project details. A banner is an optional rendering.
+    number: v.optional(v.string()),
+    description: v.optional(v.string()),
+    status: v.optional(
+      v.union(v.literal("active"), v.literal("on_hold"), v.literal("closed")),
+    ),
+    bannerStorageId: v.optional(v.id("_storage")),
+    // INC-012: project-specific milestone types added to the built-in ones.
+    customMilestoneTypes: v.optional(v.array(v.string())),
     createdBy: v.string(),
     createdAt: v.number(),
   }).index("by_firm", ["firmId"]),
@@ -79,7 +88,10 @@ export default defineSchema({
       v.literal("coordination_meeting"),
       v.literal("substantial_completion"),
       v.literal("other"),
+      v.literal("custom"),
     ),
+    // Name of a project-specific type when kind is "custom".
+    customLabel: v.optional(v.string()),
     title: v.string(),
     date: v.string(),
     stageId: v.optional(v.id("projectStages")),

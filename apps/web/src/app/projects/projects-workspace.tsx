@@ -30,6 +30,9 @@ function ProjectsContent() {
   const createProject = useMutation(api.preparation.createProject);
   const [projectName, setProjectName] = useState("");
   const [siteName, setSiteName] = useState("");
+  const [projectNumber, setProjectNumber] = useState("");
+  const [description, setDescription] = useState("");
+  const [milestoneTypes, setMilestoneTypes] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -43,9 +46,18 @@ function ProjectsContent() {
         firmId: workspace.firmId,
         name: projectName,
         siteName,
+        number: projectNumber || undefined,
+        description: description || undefined,
+        customMilestoneTypes: milestoneTypes
+          .split(/[\n,]/)
+          .map((item) => item.trim())
+          .filter(Boolean),
       });
       setProjectName("");
       setSiteName("");
+      setProjectNumber("");
+      setDescription("");
+      setMilestoneTypes("");
     } catch {
       setError(
         "We couldn’t save this project. Check the details and try again.",
@@ -104,6 +116,34 @@ function ProjectsContent() {
                   value={siteName}
                 />
               </label>
+              <label className="space-y-2 text-sm font-medium">
+                Project number (optional)
+                <input
+                  className="h-10 w-full rounded-lg border border-input bg-background px-3 font-normal"
+                  maxLength={40}
+                  onChange={(e) => setProjectNumber(e.target.value)}
+                  value={projectNumber}
+                />
+              </label>
+              <label className="space-y-2 text-sm font-medium">
+                Extra milestone types (optional)
+                <input
+                  className="h-10 w-full rounded-lg border border-input bg-background px-3 font-normal"
+                  onChange={(e) => setMilestoneTypes(e.target.value)}
+                  placeholder="Fire authority review, Utility sign-off"
+                  value={milestoneTypes}
+                />
+              </label>
+              <label className="space-y-2 text-sm font-medium sm:col-span-2">
+                Brief description (optional)
+                <textarea
+                  className="w-full rounded-lg border border-input bg-background px-3 py-2 font-normal"
+                  maxLength={500}
+                  onChange={(e) => setDescription(e.target.value)}
+                  rows={2}
+                  value={description}
+                />
+              </label>
               {error ? (
                 <p
                   className="text-sm text-destructive sm:col-span-2"
@@ -152,6 +192,7 @@ function ProjectsContent() {
                             </h3>
                             <p className="mt-0.5 flex items-center gap-1 text-xs text-muted-foreground">
                               <MapPin aria-hidden="true" className="size-3" />
+                              {project.number ? `${project.number} · ` : ""}
                               {project.siteName}
                             </p>
                           </span>

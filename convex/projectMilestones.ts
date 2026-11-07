@@ -23,7 +23,56 @@ const kindValidator = v.union(
   v.literal("coordination_meeting"),
   v.literal("substantial_completion"),
   v.literal("other"),
+  v.literal("custom"),
 );
+
+const MAX_CUSTOM_TYPES = 30;
+
+// Project-specific milestone type names: trimmed, unique ignoring case, short.
+export function cleanTypes(values: string[] | undefined) {
+  const seen = new Set<string>();
+  const clean: string[] = [];
+  for (const value of values ?? []) {
+    const name = text(value, 40);
+    if (!name || seen.has(name.toLowerCase())) continue;
+    seen.add(name.toLowerCase());
+    clean.push(name);
+  }
+  if (clean.length > MAX_CUSTOM_TYPES) throw new Error("INVALID_DETAILS");
+  return clean;
+}
+
+// Milestones are set by project leaders (firm owners and administrators), not
+// by every engineer on the project.
+async function requireLeader(ctx: QueryCtx, scope: Scope) {
+  const access = await requireProjectAccess(
+    ctx,
+    scope.firmId,
+    scope.projectId,
+    "edit",
+  );
+  if (access.membership.role === "engineer") throw new Error("FORBIDDEN");
+  return access;
+}
+
+// A custom type is stored by name and remembered on the project so it can be
+// chosen again.
+async function typeChecked(
+  ctx: MutationCtx,
+  project: Doc<"projects">,
+  kind: Doc<"projectMilestones">["kind"],
+  label: string | undefined,
+) {
+  if (kind !== "custom") return undefined;
+  const name = text(label, 40, true)!;
+  const known = project.customMilestoneTypes ?? [];
+  const match = known.find((item) => item.toLowerCase() === name.toLowerCase());
+  if (match) return match;
+  await ctx.db.patch(project._id, {
+    customMilestoneTypes: cleanTypes([...known, name]),
+  });
+  return name;
+}
 
 async function milestoneIn(
   ctx: QueryCtx,
@@ -71,18 +120,14 @@ export const create = mutation({
   args: {
     ...projectScope,
     kind: kindValidator,
+    customLabel: v.optional(v.string()),
     title: v.string(),
     date: v.string(),
     stageId: v.optional(v.id("projectStages")),
   },
   returns: v.id("projectMilestones"),
   handler: async (ctx, args) => {
-    const { identity } = await requireProjectAccess(
-      ctx,
-      args.firmId,
-      args.projectId,
-      "edit",
-    );
+    const { identity, project } = await requireLeader(ctx, args);
     const existing = await ctx.db
       .query("projectMilestones")
       .withIndex("by_project", (q) => q.eq("projectId", args.projectId))
@@ -93,6 +138,7 @@ export const create = mutation({
       firmId: args.firmId,
       projectId: args.projectId,
       kind: args.kind,
+      customLabel: await typeChecked(ctx, project, args.kind, args.customLabel),
       title: text(args.title, 120, true)!,
       date: dateChecked(args.date)!,
       stageId: await stageChecked(ctx, args, args.stageId),
@@ -114,6 +160,7 @@ export const update = mutation({
     ...projectScope,
     milestoneId: v.id("projectMilestones"),
     kind: v.optional(kindValidator),
+    customLabel: v.optional(v.string()),
     title: v.optional(v.string()),
     date: v.optional(v.string()),
     stageId: v.optional(v.union(v.id("projectStages"), v.null())),
@@ -121,12 +168,7 @@ export const update = mutation({
   },
   returns: v.null(),
   handler: async (ctx, args) => {
-    const { identity } = await requireProjectAccess(
-      ctx,
-      args.firmId,
-      args.projectId,
-      "edit",
-    );
+    const { identity, project } = await requireLeader(ctx, args);
     const row = await milestoneIn(ctx, args, args.milestoneId);
     if (row.status === "cancelled") throw new Error("MILESTONE_CANCELLED");
     const reason = text(args.reason, 300);
@@ -148,9 +190,18 @@ export const update = mutation({
         detailsChanged = true;
       }
     }
-    if (args.kind !== undefined && args.kind !== row.kind) {
-      patch.kind = args.kind;
-      detailsChanged = true;
+    if (args.kind !== undefined) {
+      const customLabel = await typeChecked(
+        ctx,
+        project,
+        args.kind,
+        args.customLabel,
+      );
+      if (args.kind !== row.kind || customLabel !== row.customLabel) {
+        patch.kind = args.kind;
+        patch.customLabel = customLabel;
+        detailsChanged = true;
+      }
     }
     if (args.stageId !== undefined) {
       const stageId = await stageChecked(ctx, args, args.stageId ?? undefined);
@@ -187,12 +238,7 @@ export const setStatus = mutation({
   },
   returns: v.null(),
   handler: async (ctx, args) => {
-    const { identity } = await requireProjectAccess(
-      ctx,
-      args.firmId,
-      args.projectId,
-      "edit",
-    );
+    const { identity } = await requireLeader(ctx, args);
     const row = await milestoneIn(ctx, args, args.milestoneId);
     if (row.status === args.status) return null;
     const reason = text(args.reason, 300);
@@ -257,7 +303,12 @@ export const setVisitDate = mutation({
 export const list = query({
   args: projectScope,
   handler: async (ctx, args) => {
-    await requireProjectAccess(ctx, args.firmId, args.projectId, "view");
+    const { membership, project } = await requireProjectAccess(
+      ctx,
+      args.firmId,
+      args.projectId,
+      "view",
+    );
     const rows = await ctx.db
       .query("projectMilestones")
       .withIndex("by_project", (q) => q.eq("projectId", args.projectId))
@@ -296,7 +347,12 @@ export const list = query({
         plannedDate: visit.plannedDate!,
       }))
       .sort((a, b) => a.plannedDate.localeCompare(b.plannedDate));
-    return { milestones, visits };
+    return {
+      milestones,
+      visits,
+      canManage: membership.role !== "engineer",
+      customTypes: project.customMilestoneTypes ?? [],
+    };
   },
 });
 

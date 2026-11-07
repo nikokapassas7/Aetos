@@ -9,14 +9,14 @@ import { api } from "../../../../../../convex/_generated/api";
 import { cn } from "@/lib/utils";
 import { fieldLabel } from "./changes/change-review";
 import { ProjectPage, type ProjectScope } from "./project-page";
+import { milestoneTypeName } from "./milestone-phase";
 import {
   ProjectTimeline,
-  kindLabels,
   longDay,
   markerState,
   useMilestones,
 } from "./project-timeline";
-import { SiteVisitButton } from "./site-visit-button";
+import { ProjectHeader } from "./project-header";
 
 // The project home summarises work owned by other screens. It never edits:
 // every item links to the screen where the work is done.
@@ -60,10 +60,7 @@ function formatDay(day: string) {
 
 export function ProjectHome() {
   return (
-    <ProjectPage
-      actions={(scope) => <SiteVisitButton scope={scope} />}
-      description={(scope) => <CurrentStage scope={scope} />}
-    >
+    <ProjectPage header={(scope) => <ProjectHeader scope={scope} />}>
       {(scope) => <HomeBody scope={scope} />}
     </ProjectPage>
   );
@@ -81,22 +78,6 @@ function useHomeData(scope: ProjectScope) {
     issues: useQuery(api.projectTransmittals.packages, scope),
     milestones: useMilestones(scope),
   };
-}
-
-function CurrentStage({ scope }: { scope: ProjectScope }) {
-  const today = todayString();
-  const readiness = useQuery(api.projectReview.readiness, { ...scope, today });
-  if (readiness === undefined) return null;
-  if (readiness.stages.length === 0) return <>No design stages set up yet.</>;
-  const current =
-    readiness.stages.find((stage) => stage.state !== "ready") ??
-    readiness.stages[readiness.stages.length - 1];
-  return (
-    <>
-      Current stage:{" "}
-      <span className="font-medium text-foreground">{current.name}</span>
-    </>
-  );
 }
 
 function HomeBody({ scope }: { scope: ProjectScope }) {
@@ -477,7 +458,7 @@ function ComingUp({
     rows.push({
       key: m._id,
       date: m.date,
-      text: `${kindLabels[m.kind]}: ${m.title}`,
+      text: `${milestoneTypeName(m)}: ${m.title}`,
       href: base,
       missed: markerState(m, today) === "missed",
     });

@@ -5,13 +5,13 @@ import { fixture, scope } from "./project-fixture";
 
 test("milestones are created, listed by date and kept in history", async () => {
   const f = await fixture();
-  const tender = await f.engineer.mutation(api.projectMilestones.create, {
+  const tender = await f.admin.mutation(api.projectMilestones.create, {
     ...scope(f),
     kind: "tender",
     title: "Tender issue",
     date: "2026-12-15",
   });
-  await f.engineer.mutation(api.projectMilestones.create, {
+  await f.admin.mutation(api.projectMilestones.create, {
     ...scope(f),
     kind: "permit",
     title: "Building permit submission",
@@ -25,13 +25,13 @@ test("milestones are created, listed by date and kept in history", async () => {
 
   // Moving a date needs a reason, and the slip stays visible.
   await expect(
-    f.engineer.mutation(api.projectMilestones.update, {
+    f.admin.mutation(api.projectMilestones.update, {
       ...scope(f),
       milestoneId: tender,
       date: "2027-01-10",
     }),
   ).rejects.toThrow("REASON_REQUIRED");
-  await f.engineer.mutation(api.projectMilestones.update, {
+  await f.admin.mutation(api.projectMilestones.update, {
     ...scope(f),
     milestoneId: tender,
     date: "2027-01-10",
@@ -53,13 +53,13 @@ test("milestones are created, listed by date and kept in history", async () => {
 
 test("milestones can be marked done, reopened or cancelled with a reason", async () => {
   const f = await fixture();
-  const id = await f.engineer.mutation(api.projectMilestones.create, {
+  const id = await f.admin.mutation(api.projectMilestones.create, {
     ...scope(f),
     kind: "ifc",
     title: "Issue for construction",
     date: "2026-12-01",
   });
-  await f.engineer.mutation(api.projectMilestones.setStatus, {
+  await f.admin.mutation(api.projectMilestones.setStatus, {
     ...scope(f),
     milestoneId: id,
     status: "done",
@@ -70,7 +70,7 @@ test("milestones can be marked done, reopened or cancelled with a reason", async
     status: "done",
     doneDate: "2026-11-30",
   });
-  await f.engineer.mutation(api.projectMilestones.setStatus, {
+  await f.admin.mutation(api.projectMilestones.setStatus, {
     ...scope(f),
     milestoneId: id,
     status: "planned",
@@ -79,13 +79,13 @@ test("milestones can be marked done, reopened or cancelled with a reason", async
   expect(data.milestones[0]).toMatchObject({ status: "planned" });
   expect(data.milestones[0].doneDate).toBeUndefined();
   await expect(
-    f.engineer.mutation(api.projectMilestones.setStatus, {
+    f.admin.mutation(api.projectMilestones.setStatus, {
       ...scope(f),
       milestoneId: id,
       status: "cancelled",
     }),
   ).rejects.toThrow("REASON_REQUIRED");
-  await f.engineer.mutation(api.projectMilestones.setStatus, {
+  await f.admin.mutation(api.projectMilestones.setStatus, {
     ...scope(f),
     milestoneId: id,
     status: "cancelled",
@@ -98,7 +98,7 @@ test("milestones can be marked done, reopened or cancelled with a reason", async
 test("milestone input is validated and scoped to the project and firm", async () => {
   const f = await fixture();
   await expect(
-    f.engineer.mutation(api.projectMilestones.create, {
+    f.admin.mutation(api.projectMilestones.create, {
       ...scope(f),
       kind: "permit",
       title: "  ",
@@ -106,14 +106,14 @@ test("milestone input is validated and scoped to the project and firm", async ()
     }),
   ).rejects.toThrow("INVALID_DETAILS");
   await expect(
-    f.engineer.mutation(api.projectMilestones.create, {
+    f.admin.mutation(api.projectMilestones.create, {
       ...scope(f),
       kind: "permit",
       title: "Permit",
       date: "next week",
     }),
   ).rejects.toThrow("INVALID_DETAILS");
-  const id = await f.engineer.mutation(api.projectMilestones.create, {
+  const id = await f.admin.mutation(api.projectMilestones.create, {
     ...scope(f),
     kind: "permit",
     title: "Permit",
@@ -130,7 +130,7 @@ test("milestone input is validated and scoped to the project and firm", async ()
     }),
   ).rejects.toThrow("FORBIDDEN");
   await expect(
-    f.peer.mutation(api.projectMilestones.update, {
+    f.engineer.mutation(api.projectMilestones.update, {
       ...scope(f),
       milestoneId: id,
       title: "Not mine",
@@ -161,4 +161,52 @@ test("a planned site visit date appears with the milestones", async () => {
   });
   data = await f.engineer.query(api.projectMilestones.list, scope(f));
   expect(data.visits).toEqual([]);
+});
+
+test("only project leaders set milestones, and custom types are remembered", async () => {
+  const f = await fixture();
+  await expect(
+    f.engineer.mutation(api.projectMilestones.create, {
+      ...scope(f),
+      kind: "permit",
+      title: "Permit",
+      date: "2026-11-20",
+    }),
+  ).rejects.toThrow("FORBIDDEN");
+  const id = await f.owner.mutation(api.projectMilestones.create, {
+    ...scope(f),
+    kind: "custom",
+    customLabel: "Fire authority review",
+    title: "Fire authority sign-off",
+    date: "2026-12-02",
+  });
+  await expect(
+    f.owner.mutation(api.projectMilestones.create, {
+      ...scope(f),
+      kind: "custom",
+      title: "No type name",
+      date: "2026-12-02",
+    }),
+  ).rejects.toThrow("INVALID_DETAILS");
+  // The same name in other letters reuses the stored type.
+  await f.owner.mutation(api.projectMilestones.create, {
+    ...scope(f),
+    kind: "custom",
+    customLabel: "fire authority REVIEW",
+    title: "Second fire review",
+    date: "2026-12-20",
+  });
+  const asEngineer = await f.engineer.query(
+    api.projectMilestones.list,
+    scope(f),
+  );
+  expect(asEngineer.canManage).toBe(false);
+  expect(asEngineer.customTypes).toEqual(["Fire authority review"]);
+  expect(asEngineer.milestones.map((m) => m.customLabel)).toEqual([
+    "Fire authority review",
+    "Fire authority review",
+  ]);
+  expect(id).toBeTruthy();
+  const asAdmin = await f.admin.query(api.projectMilestones.list, scope(f));
+  expect(asAdmin.canManage).toBe(true);
 });
