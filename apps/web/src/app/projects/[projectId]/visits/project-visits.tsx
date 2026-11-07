@@ -1,8 +1,10 @@
 "use client";
 
-import { useQuery } from "convex/react";
+import { useMutation, useQuery } from "convex/react";
 import Link from "next/link";
+import { useState } from "react";
 import { api } from "../../../../../../../convex/_generated/api";
+import type { Id } from "../../../../../../../convex/_generated/dataModel";
 import { ProjectPage, type ProjectScope } from "../project-page";
 import { SiteVisitButton } from "../site-visit-button";
 
@@ -17,6 +19,43 @@ export function ProjectVisits() {
     >
       {(scope) => <VisitList scope={scope} />}
     </ProjectPage>
+  );
+}
+
+function PlannedDate({
+  scope,
+  visitId,
+  value,
+}: {
+  scope: ProjectScope;
+  visitId: Id<"siteVisits">;
+  value: string | undefined;
+}) {
+  const setVisitDate = useMutation(api.projectMilestones.setVisitDate);
+  const [error, setError] = useState(false);
+  return (
+    <label className="flex items-center gap-2 text-xs text-muted-foreground">
+      Planned date
+      <input
+        aria-label="Planned date"
+        className="h-8 rounded-lg border border-input bg-background px-2 text-xs text-foreground"
+        defaultValue={value ?? ""}
+        onChange={(event) => {
+          setError(false);
+          setVisitDate({
+            ...scope,
+            visitId,
+            plannedDate: event.target.value || null,
+          }).catch(() => setError(true));
+        }}
+        type="date"
+      />
+      {error ? (
+        <span className="text-destructive" role="alert">
+          Couldn’t save
+        </span>
+      ) : null}
+    </label>
   );
 }
 
@@ -62,6 +101,11 @@ function VisitList({ scope }: { scope: ProjectScope }) {
                     : "Equipment list needed"}
                 </p>
               </div>
+              <PlannedDate
+                scope={scope}
+                value={visit.plannedDate}
+                visitId={visit._id}
+              />
               <div className="flex flex-wrap gap-3 text-sm">
                 <Link
                   className="text-primary underline"

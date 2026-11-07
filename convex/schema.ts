@@ -57,11 +57,62 @@ export default defineSchema({
       v.literal("awaiting_import"),
       v.literal("imported"),
     ),
+    // INC-012: optional planned date (YYYY-MM-DD), shown on the project timeline.
+    plannedDate: v.optional(v.string()),
     createdAt: v.number(),
   })
     .index("by_firm", ["firmId"])
     .index("by_project", ["projectId"])
     .index("by_project_and_lead", ["projectId", "leadSubject"]),
+  // INC-012: simple project deadlines (permit, tender, IFC and similar). A
+  // manual list, not a schedule: no dependencies and no automatic date moves.
+  // "Missed" is worked out on screen and never stored.
+  projectMilestones: defineTable({
+    firmId: v.id("firms"),
+    projectId: v.id("projects"),
+    kind: v.union(
+      v.literal("permit"),
+      v.literal("tender"),
+      v.literal("ifc"),
+      v.literal("client_review"),
+      v.literal("stage_end"),
+      v.literal("coordination_meeting"),
+      v.literal("substantial_completion"),
+      v.literal("other"),
+    ),
+    title: v.string(),
+    date: v.string(),
+    stageId: v.optional(v.id("projectStages")),
+    status: v.union(
+      v.literal("planned"),
+      v.literal("done"),
+      v.literal("cancelled"),
+    ),
+    doneDate: v.optional(v.string()),
+    issuePackageId: v.optional(v.id("projectIssuePackages")),
+    createdBy: v.string(),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+  }).index("by_project", ["projectId"]),
+  projectMilestoneEvents: defineTable({
+    firmId: v.id("firms"),
+    projectId: v.id("projects"),
+    milestoneId: v.id("projectMilestones"),
+    action: v.union(
+      v.literal("created"),
+      v.literal("date_changed"),
+      v.literal("details_changed"),
+      v.literal("done"),
+      v.literal("reopened"),
+      v.literal("cancelled"),
+    ),
+    from: v.optional(v.string()),
+    to: v.optional(v.string()),
+    reason: v.optional(v.string()),
+    actor: v.string(),
+    actorLabel: v.string(),
+    occurredAt: v.number(),
+  }).index("by_milestone", ["milestoneId"]),
   projectEquipment: defineTable({
     firmId: v.id("firms"),
     projectId: v.id("projects"),

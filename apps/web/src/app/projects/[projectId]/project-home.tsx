@@ -9,6 +9,13 @@ import { api } from "../../../../../../convex/_generated/api";
 import { cn } from "@/lib/utils";
 import { fieldLabel } from "./changes/change-review";
 import { ProjectPage, type ProjectScope } from "./project-page";
+import {
+  ProjectTimeline,
+  kindLabels,
+  longDay,
+  markerState,
+  useMilestones,
+} from "./project-timeline";
 import { SiteVisitButton } from "./site-visit-button";
 
 // The project home summarises work owned by other screens. It never edits:
@@ -72,6 +79,7 @@ function useHomeData(scope: ProjectScope) {
     readiness: useQuery(api.projectReview.readiness, { ...scope, today }),
     impact: useQuery(api.projectImpact.summary, scope),
     issues: useQuery(api.projectTransmittals.packages, scope),
+    milestones: useMilestones(scope),
   };
 }
 
@@ -106,6 +114,14 @@ function HomeBody({ scope }: { scope: ProjectScope }) {
 
   return (
     <div className="mt-6 space-y-6">
+      <ProjectTimeline
+        data={data.milestones}
+        scope={scope}
+        stages={
+          data.matrix?.stages.map((s) => ({ _id: s._id, name: s.name })) ?? []
+        }
+        today={data.today}
+      />
       <section
         aria-label="Key numbers"
         className="grid grid-cols-2 gap-3 lg:grid-cols-4"
@@ -164,6 +180,12 @@ function HomeBody({ scope }: { scope: ProjectScope }) {
           deliverables={deliverables}
           pending={pending}
           readiness={data.readiness}
+          today={data.today}
+        />
+        <ComingUp
+          base={base}
+          deliverables={deliverables}
+          milestones={data.milestones}
           today={data.today}
         />
         <RegisterCard base={base} equipment={data.equipment} />
@@ -416,6 +438,99 @@ function NeedsAttention({
             </p>
           ) : null}
         </>
+      )}
+    </Card>
+  );
+}
+
+type MilestoneList = FunctionReturnType<typeof api.projectMilestones.list>;
+
+const COMING_UP_DAYS = 30;
+
+function ComingUp({
+  base,
+  milestones,
+  deliverables,
+  today,
+}: {
+  base: string;
+  milestones: MilestoneList | undefined;
+  deliverables: Deliverable[] | undefined;
+  today: string;
+}) {
+  if (milestones === undefined || deliverables === undefined)
+    return (
+      <Card title="Coming up (next 30 days)">
+        <Loading />
+      </Card>
+    );
+  const limit = addDays(today, COMING_UP_DAYS);
+  const rows: {
+    key: string;
+    date: string;
+    text: string;
+    href: string;
+    missed?: boolean;
+  }[] = [];
+  for (const m of milestones.milestones) {
+    if (m.status === "done" || m.date > limit) continue;
+    rows.push({
+      key: m._id,
+      date: m.date,
+      text: `${kindLabels[m.kind]}: ${m.title}`,
+      href: base,
+      missed: markerState(m, today) === "missed",
+    });
+  }
+  for (const visit of milestones.visits)
+    if (visit.plannedDate >= today && visit.plannedDate <= limit)
+      rows.push({
+        key: visit._id,
+        date: visit.plannedDate,
+        text: `Site visit: ${visit.title}`,
+        href: `${base}/visits`,
+      });
+  for (const row of deliverables)
+    if (
+      row.dueDate &&
+      row.dueDate >= today &&
+      row.dueDate <= limit &&
+      row.workStatus !== "accepted"
+    )
+      rows.push({
+        key: row._id,
+        date: row.dueDate,
+        text: `Due: ${row.title}`,
+        href: `${base}/delivery`,
+      });
+  rows.sort((a, b) => a.date.localeCompare(b.date));
+  return (
+    <Card title="Coming up (next 30 days)">
+      {rows.length === 0 ? (
+        <p className="text-sm text-muted-foreground">
+          Nothing dated in the next 30 days.
+        </p>
+      ) : (
+        <ul className="space-y-2">
+          {rows.slice(0, 8).map((row) => (
+            <li className="flex gap-3 text-sm" key={row.key}>
+              <span
+                className={cn(
+                  "w-24 shrink-0 text-xs tabular-nums",
+                  row.missed
+                    ? "font-medium text-destructive"
+                    : "text-muted-foreground",
+                )}
+              >
+                {longDay(row.date)}
+              </span>
+              <span className={cn(row.missed && "text-destructive")}>
+                {row.text}
+                {row.missed ? " (date passed)" : ""}
+              </span>
+            </li>
+          ))}
+        </ul>
       )}
     </Card>
   );

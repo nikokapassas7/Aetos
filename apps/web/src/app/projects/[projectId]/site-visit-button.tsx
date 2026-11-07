@@ -14,15 +14,18 @@ import { inputClass, type ProjectScope } from "./project-page";
  */
 export function SiteVisitButton({ scope }: { scope: ProjectScope }) {
   const createVisit = useMutation(api.preparation.createVisit);
+  const setVisitDate = useMutation(api.projectMilestones.setVisitDate);
   const router = useRouter();
   const dialog = useRef<HTMLDialogElement>(null);
   const [title, setTitle] = useState("");
+  const [plannedDate, setPlannedDate] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   function close() {
     dialog.current?.close();
     setTitle("");
+    setPlannedDate("");
     setError(null);
   }
 
@@ -32,6 +35,8 @@ export function SiteVisitButton({ scope }: { scope: ProjectScope }) {
     setError(null);
     try {
       const { visitId } = await createVisit({ ...scope, title });
+      if (plannedDate)
+        await setVisitDate({ ...scope, visitId, plannedDate }).catch(() => {});
       close();
       router.push(`/visits/${visitId}/prepare`);
     } catch {
@@ -57,6 +62,7 @@ export function SiteVisitButton({ scope }: { scope: ProjectScope }) {
         className="m-auto w-[min(28rem,calc(100vw-2rem))] rounded-2xl border border-border bg-card p-0 text-foreground shadow-[var(--shadow-1)] backdrop:bg-black/40"
         onClose={() => {
           setTitle("");
+          setPlannedDate("");
           setError(null);
         }}
         ref={dialog}
@@ -80,6 +86,15 @@ export function SiteVisitButton({ scope }: { scope: ProjectScope }) {
               placeholder="Existing plant survey, Level 3"
               required
               value={title}
+            />
+          </label>
+          <label className="block text-sm font-medium">
+            Planned date (optional)
+            <input
+              className={inputClass}
+              onChange={(event) => setPlannedDate(event.target.value)}
+              type="date"
+              value={plannedDate}
             />
           </label>
           {error ? (

@@ -271,6 +271,28 @@ export const seedSyntheticProject = internalMutation({
     });
     const scope = { firmId: firm._id, projectId, actor };
 
+    // Synthetic deadlines around today so the project timeline has content.
+    const inDays = (days: number) =>
+      new Date(now + days * 86_400_000).toISOString().slice(0, 10);
+    for (const [kind, title, days, done] of [
+      ["client_review", "Concept review with client", -30, true],
+      ["permit", "Building permit submission", 21, false],
+      ["tender", "Tender issue", 60, false],
+      ["ifc", "Issue for construction", 100, false],
+    ] as const)
+      await ctx.db.insert("projectMilestones", {
+        firmId: firm._id,
+        projectId,
+        kind,
+        title,
+        date: inDays(days),
+        status: done ? "done" : "planned",
+        doneDate: done ? inDays(days) : undefined,
+        createdBy: actor,
+        createdAt: now,
+        updatedAt: now,
+      });
+
     const scheduleB = await insertSource(ctx, scope, {
       title: "M-601 Mechanical equipment schedule",
       revision: "Rev B",
