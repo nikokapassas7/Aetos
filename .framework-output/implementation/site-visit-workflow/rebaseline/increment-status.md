@@ -15,6 +15,10 @@
 | INC-008 | Reviews and readiness | in-progress | Built 2026-11-04, awaiting human gate. Revision submission, reviewer accept/return, dependencies with cycle refusal, blockers, stage readiness including change impact dispositions. 4 new backend tests; Mac `npm run check` passed (87 tests, 15 browser tests). Readiness summaries do not replace professional sign-off. See verification-inc008-2026-11-04.md. |
 | INC-009 | Site reconciliation | in-progress | Built 2026-11-04, awaiting human gate. Visit targets, observations with evidence and snapshots, proposals through change review, evidence linked to project equipment, BUG-002 closed (linked visit lists can't be re-imported), `/visits/[id]/reconcile`. 6 new backend tests; Mac `npm run check` passed (92 tests, 16 browser tests). See verification-inc009-2026-11-04.md. |
 | INC-010 | Issue package/transmittal log | in-progress | Built 2026-11-04, awaiting human gate. Immutable issue package snapshots, override rule, manual transmittal log with receipt events, reissue chain, `/projects/[id]/issues`. Manual logging only; no external sending. 4 new backend tests; Mac `npm run check` passed (96 tests, 17 browser tests). See verification-inc010-2026-11-04.md. |
+| INC-011 | Project home shell | not-started | Planned 2026-11-07. `/projects/[id]` becomes a project summary; register moves to its own tab; small "Set up site visit" button. See project-home-plan.md. |
+| INC-012 | Milestones and timeline bar | not-started | Planned 2026-11-07. New milestone table (permit, tender, IFC, etc.) and planned visit dates. Waits on owner answers in project-home-plan.md. |
+| INC-013 | Projects list refocus | not-started | Planned 2026-11-07. Compact rows with stage, next milestone and attention counts; visits removed from the list. |
+| INC-014 | Project details and activity | not-started | Planned 2026-11-07. Project number, client, status, recent activity feed. |
 
 ## Status vocabulary
 

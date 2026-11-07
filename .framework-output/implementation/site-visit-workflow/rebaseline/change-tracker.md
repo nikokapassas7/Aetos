@@ -17,6 +17,7 @@
 | 2026-10-20 | Replaced visit-first roadmap with a project-owned MEP equipment/spec record, source-linked changes, room/system lookup, engineering-stage assignments, and supporting site reconciliation. | User direction; existing implementation inspection; requirements and design rebaseline. | Ten ordered increments and separate execution tracker created. |
 | 2026-10-20 | Kept issue-package/transmittal logging as the final increment. | User requested it as a future capability, outside the current core. | INC-010 covers approved package, recipient, issue date, revision, and receipt record; portal integrations remain excluded. |
 | 2026-10-30 | INC-005 adds register-field proposals and the named project reviewer role. | INC-003 matching decision (matched rows wait for human-reviewed change); approval-authority decision of 2026-10-28. | Matched import differences can be sent to review; spec approvals require a named reviewer. |
+| 2026-11-07 | Planned project home, milestone timeline and Projects list refocus as INC-011 to INC-014 (not built). | Owner feedback that the app is too site-visit centric; product direction ranks site visits P3. | See project-home-plan.md; open questions for the owner before INC-012. |
 
 ## Review conditions carried forward
 
