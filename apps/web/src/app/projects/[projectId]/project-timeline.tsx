@@ -143,7 +143,7 @@ export function ProjectTimeline({
         <div className="mt-2 overflow-x-auto">
           <ol
             aria-label="Milestones and planned visits in date order"
-            className="relative mx-6 my-2 h-28 min-w-[640px]"
+            className="relative mx-6 my-2 h-44 min-w-[640px]"
           >
             <li
               aria-hidden="true"
@@ -159,7 +159,11 @@ export function ProjectTimeline({
               </span>
             </li>
             {markers.map((marker, index) => {
-              const above = index % 2 === 0;
+              // Labels take four slots (near above, near below, far above, far below)
+              // so neighbouring milestones do not print over each other.
+              const slot = index % 4;
+              const above = slot % 2 === 0;
+              const far = slot >= 2;
               const active = marker.milestone?._id === selected;
               const tone =
                 marker.state === "done"
@@ -189,10 +193,25 @@ export function ProjectTimeline({
                       />
                     ) : null}
                   </span>
+                  {far ? (
+                    <span
+                      aria-hidden="true"
+                      className={cn(
+                        "absolute left-1/2 h-10 w-px -translate-x-1/2 bg-border",
+                        above ? "bottom-full" : "top-full",
+                      )}
+                    />
+                  ) : null}
                   <span
                     className={cn(
                       "pointer-events-none absolute w-32 -translate-x-1/2 text-center text-[11px] leading-tight",
-                      above ? "bottom-full mb-2" : "top-full mt-2",
+                      above
+                        ? far
+                          ? "bottom-full mb-12"
+                          : "bottom-full mb-2"
+                        : far
+                          ? "top-full mt-12"
+                          : "top-full mt-2",
                       marker.state === "missed" && "text-destructive",
                     )}
                     style={{ left: "50%" }}
