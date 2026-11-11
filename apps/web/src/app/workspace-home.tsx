@@ -118,8 +118,8 @@ export function WorkspaceHome({
             />
           </section>
 
-          <div className="mt-6 grid items-start gap-5 xl:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
-            <div className="grid content-start gap-5">
+          <div className="mt-6 grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
+            <div className="grid min-w-0 grid-cols-1 content-start gap-5">
               <Panel
                 description="Approve, edit or return proposed changes to the record."
                 title="Waiting on you"

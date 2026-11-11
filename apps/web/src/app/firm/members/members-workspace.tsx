@@ -1,14 +1,16 @@
 "use client";
 
-import Link from "next/link";
 import { useMutation, useQuery } from "convex/react";
-import { ArrowLeft, LoaderCircle, UserPlus, X } from "lucide-react";
+import { LoaderCircle, UserPlus, X } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { api } from "../../../../../../convex/_generated/api";
 import type { Id } from "../../../../../../convex/_generated/dataModel";
 import { Button } from "@/components/ui/button";
+import { Panel, Pill } from "@/components/ui/panel";
+import { inputClass } from "@/components/ui/modal";
 import {
   NoWorkspace,
+  PageHeading,
   SignedInOnly,
   WorkspaceShell,
 } from "@/components/workspace-shell";
@@ -23,12 +25,24 @@ export function MembersWorkspace() {
 
 function PageShell({ children }: { children: React.ReactNode }) {
   return (
-    <WorkspaceShell active="team" crumbs={[{ label: "Team access" }]}>
-      <section className="max-w-4xl rounded-2xl border border-border bg-card p-6 shadow-[var(--shadow-1)] sm:p-9">
-        {children}
-      </section>
+    <WorkspaceShell active="team" crumbs={[{ label: "Team" }]}>
+      <div className="max-w-4xl">{children}</div>
     </WorkspaceShell>
   );
+}
+
+const roleNames = {
+  owner: "Owner",
+  admin: "Administrator",
+  engineer: "Engineer",
+};
+
+function initials(text: string) {
+  const parts = text
+    .replace(/@.*/, "")
+    .split(/[\s._-]+/)
+    .filter(Boolean);
+  return ((parts[0]?.[0] ?? "") + (parts[1]?.[0] ?? "")).toUpperCase() || "?";
 }
 
 function MembersContent() {
@@ -44,6 +58,7 @@ function MembersContent() {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [confirming, setConfirming] = useState<string | null>(null);
 
   async function invite(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -89,186 +104,222 @@ function MembersContent() {
   if (!canManage || !data)
     return (
       <PageShell>
-        <h1 className="text-2xl font-semibold">
-          Team access is for firm owners and administrators
-        </h1>
-        <p className="mt-3 text-sm text-muted-foreground">
-          Ask your firm owner to update your access.
-        </p>
+        <PageHeading
+          description="Ask your firm owner or an administrator to invite people or change roles."
+          title="Team"
+        />
       </PageShell>
     );
 
   return (
     <PageShell>
-      <Link
-        className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
-        href="/"
-      >
-        <ArrowLeft aria-hidden="true" className="size-4" />
-        Back to workspace
-      </Link>
-      <div className="mt-6">
-        <p className="text-sm font-medium text-muted-foreground">
-          {workspace.name}
-        </p>
-        <h1 className="mt-1 text-3xl font-semibold tracking-tight">
-          Team access
-        </h1>
-        <p className="mt-3 text-sm leading-6 text-muted-foreground">
-          Invite engineers to work on visits. Firm administrators can manage
-          team access but do not automatically get access to survey records.
-        </p>
-      </div>
+      <PageHeading
+        description="Invite people and set their role. Who approves engineering values is set per project, on its Changes tab."
+        eyebrow={workspace.name}
+        title="Team"
+      />
 
-      <form
-        className="mt-8 grid gap-3 rounded-xl border border-border p-4 sm:grid-cols-[1fr_180px_auto]"
-        onSubmit={invite}
+      <Panel
+        className="mt-8"
+        description="They get an email with a link to join this workspace."
+        title="Invite someone"
       >
-        <label className="sr-only" htmlFor="member-email">
-          Team member email
-        </label>
-        <input
-          autoComplete="email"
-          className="h-10 rounded-lg border border-input bg-background px-3 text-sm"
-          id="member-email"
-          onChange={(event) => setEmail(event.target.value)}
-          placeholder="name@firm.com"
-          required
-          type="email"
-          value={email}
-        />
-        <label className="sr-only" htmlFor="member-role">
-          Access role
-        </label>
-        <select
-          className="h-10 rounded-lg border border-input bg-background px-3 text-sm"
-          id="member-role"
-          onChange={(event) =>
-            setRole(event.target.value as "engineer" | "admin")
-          }
-          value={role}
+        <form
+          className="grid gap-3 sm:grid-cols-[1fr_180px_auto] sm:items-end"
+          onSubmit={invite}
         >
-          <option value="engineer">Engineer</option>
-          {workspace.role === "owner" ? (
-            <option value="admin">Administrator</option>
-          ) : null}
-        </select>
-        <Button className="h-10 gap-2" disabled={busy} type="submit">
-          <UserPlus aria-hidden="true" className="size-4" />
-          {busy ? "Sending…" : "Send invite"}
-        </Button>
-        {message ? (
-          <p
-            className="text-sm text-emerald-700 sm:col-span-3 dark:text-emerald-300"
-            role="status"
-          >
-            {message}
-          </p>
-        ) : null}
-        {error ? (
-          <p className="text-sm text-destructive sm:col-span-3" role="alert">
-            {error}
-          </p>
-        ) : null}
-      </form>
-
-      <section className="mt-9">
-        <h2 className="text-lg font-semibold">Current members</h2>
-        <ul className="mt-3 divide-y divide-border rounded-xl border border-border">
-          {data.members.map((member) => (
-            <li
-              className="flex flex-wrap items-center justify-between gap-3 p-4"
-              key={member._id}
+          <label className="text-sm font-medium" htmlFor="member-email">
+            Email
+            <input
+              autoComplete="email"
+              className={inputClass}
+              id="member-email"
+              onChange={(event) => setEmail(event.target.value)}
+              placeholder="name@firm.com"
+              required
+              type="email"
+              value={email}
+            />
+          </label>
+          <label className="text-sm font-medium" htmlFor="member-role">
+            Role
+            <select
+              className={inputClass}
+              id="member-role"
+              onChange={(event) =>
+                setRole(event.target.value as "engineer" | "admin")
+              }
+              value={role}
             >
-              <div>
-                <p className="text-sm font-medium">
-                  {member.name ??
-                    member.email ??
-                    (member.role === "owner"
-                      ? "Workspace owner"
-                      : "Team member")}
-                </p>
-                <p className="mt-1 text-xs text-muted-foreground">
-                  {member.name && member.email ? `${member.email} · ` : ""}
-                  <span className="capitalize">
-                    {member.status} · {member.role}
+              <option value="engineer">Engineer</option>
+              {workspace.role === "owner" ? (
+                <option value="admin">Administrator</option>
+              ) : null}
+            </select>
+          </label>
+          <Button className="h-10 gap-2 px-4" disabled={busy} type="submit">
+            <UserPlus aria-hidden="true" className="size-4" />
+            {busy ? "Sending…" : "Send invite"}
+          </Button>
+          {message ? (
+            <p
+              className="text-sm text-emerald-700 sm:col-span-3 dark:text-emerald-300"
+              role="status"
+            >
+              {message}
+            </p>
+          ) : null}
+          {error ? (
+            <p className="text-sm text-destructive sm:col-span-3" role="alert">
+              {error}
+            </p>
+          ) : null}
+        </form>
+      </Panel>
+
+      <Panel
+        bodyClassName="p-0 sm:p-0"
+        className="mt-6"
+        description="Engineers see the projects they create, review or lead a visit on. Owners and administrators see every project."
+        title={`Members (${data.members.filter((m) => m.status === "active").length})`}
+      >
+        <ul className="divide-y divide-border/70">
+          {data.members.map((member) => {
+            const label =
+              member.name ??
+              member.email ??
+              (member.role === "owner" ? "Workspace owner" : "Team member");
+            const inactive = member.status === "inactive";
+            return (
+              <li
+                className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5 sm:px-6"
+                key={member._id}
+              >
+                <div className="flex min-w-0 items-center gap-3">
+                  <span className="grid size-9 shrink-0 place-items-center rounded-full bg-primary/10 text-xs font-semibold text-primary">
+                    {initials(label)}
                   </span>
-                </p>
-              </div>
-              {member.role !== "owner" ? (
-                <div className="flex items-center gap-2">
-                  <select
-                    aria-label={`Role for ${member.email ?? "team member"}`}
-                    className="h-9 rounded-lg border border-input bg-background px-2 text-xs"
-                    disabled={busy}
-                    onChange={async (event) => {
-                      setBusy(true);
-                      setError(null);
-                      try {
-                        await updateMember({
-                          firmId: workspace.firmId,
-                          membershipId: member._id as Id<"memberships">,
-                          role: event.target.value as "admin" | "engineer",
-                        });
-                      } catch {
-                        setError("We couldn’t update this person’s role.");
-                      } finally {
-                        setBusy(false);
-                      }
-                    }}
-                    value={member.role}
-                  >
-                    <option value="engineer">Engineer</option>
-                    {workspace.role === "owner" ? (
-                      <option value="admin">Administrator</option>
+                  <div className="min-w-0">
+                    <p
+                      className={`truncate text-sm font-medium ${inactive ? "text-muted-foreground line-through" : ""}`}
+                    >
+                      {label}
+                    </p>
+                    {member.name && member.email ? (
+                      <p className="truncate text-[13px] text-muted-foreground">
+                        {member.email}
+                      </p>
                     ) : null}
-                  </select>
-                  <Button
-                    className="h-9 px-3"
-                    disabled={busy || member.status === "inactive"}
-                    onClick={async () => {
-                      setBusy(true);
-                      setError(null);
-                      try {
-                        await updateMember({
-                          firmId: workspace.firmId,
-                          membershipId: member._id as Id<"memberships">,
-                          status: "inactive",
-                        });
-                      } catch {
-                        setError("We couldn’t remove this person’s access.");
-                      } finally {
-                        setBusy(false);
-                      }
-                    }}
-                    type="button"
-                  >
-                    Remove access
-                  </Button>
+                  </div>
                 </div>
-              ) : (
-                <span className="rounded-full bg-secondary px-3 py-1 text-xs">
-                  Owner
-                </span>
-              )}
-            </li>
-          ))}
+                {member.role === "owner" ? (
+                  <Pill tone="info">Owner</Pill>
+                ) : inactive ? (
+                  <Pill>No access</Pill>
+                ) : (
+                  <div className="flex items-center gap-2">
+                    <select
+                      aria-label={`Role for ${label}`}
+                      className="h-9 rounded-lg border border-input bg-background px-2 text-[13px]"
+                      disabled={busy}
+                      onChange={async (event) => {
+                        setBusy(true);
+                        setError(null);
+                        try {
+                          await updateMember({
+                            firmId: workspace.firmId,
+                            membershipId: member._id as Id<"memberships">,
+                            role: event.target.value as "admin" | "engineer",
+                          });
+                        } catch {
+                          setError("We couldn’t update this person’s role.");
+                        } finally {
+                          setBusy(false);
+                        }
+                      }}
+                      value={member.role}
+                    >
+                      <option value="engineer">{roleNames.engineer}</option>
+                      {workspace.role === "owner" ? (
+                        <option value="admin">{roleNames.admin}</option>
+                      ) : null}
+                    </select>
+                    {confirming === member._id ? (
+                      <>
+                        <Button
+                          className="h-9 px-3"
+                          disabled={busy}
+                          onClick={async () => {
+                            setBusy(true);
+                            setError(null);
+                            try {
+                              await updateMember({
+                                firmId: workspace.firmId,
+                                membershipId: member._id as Id<"memberships">,
+                                status: "inactive",
+                              });
+                              setConfirming(null);
+                            } catch {
+                              setError(
+                                "We couldn’t remove this person’s access.",
+                              );
+                            } finally {
+                              setBusy(false);
+                            }
+                          }}
+                          type="button"
+                          variant="destructive"
+                        >
+                          Confirm remove
+                        </Button>
+                        <Button
+                          className="h-9 px-3"
+                          onClick={() => setConfirming(null)}
+                          type="button"
+                          variant="ghost"
+                        >
+                          Keep
+                        </Button>
+                      </>
+                    ) : (
+                      <Button
+                        className="h-9 px-3 text-destructive hover:text-destructive"
+                        disabled={busy}
+                        onClick={() => setConfirming(member._id)}
+                        type="button"
+                        variant="outline"
+                      >
+                        Remove access
+                      </Button>
+                    )}
+                  </div>
+                )}
+              </li>
+            );
+          })}
         </ul>
-      </section>
+      </Panel>
 
       {data.invitations.length ? (
-        <section className="mt-8">
-          <h2 className="text-lg font-semibold">Pending invitations</h2>
-          <ul className="mt-3 divide-y divide-border rounded-xl border border-border">
+        <Panel
+          bodyClassName="p-0 sm:p-0"
+          className="mt-6"
+          title={`Pending invitations (${data.invitations.length})`}
+        >
+          <ul className="divide-y divide-border/70">
             {data.invitations.map((invitation) => (
               <li
-                className="flex items-center justify-between gap-3 p-4"
+                className="flex items-center justify-between gap-3 px-5 py-3.5 sm:px-6"
                 key={invitation._id}
               >
-                <div>
-                  <p className="text-sm font-medium">{invitation.email}</p>
-                  <p className="mt-1 text-xs capitalize text-muted-foreground">
-                    Invitation pending · {invitation.role}
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-medium">
+                    {invitation.email}
+                  </p>
+                  <p className="text-[13px] text-muted-foreground">
+                    Invited as{" "}
+                    {roleNames[invitation.role as keyof typeof roleNames] ??
+                      invitation.role}
                   </p>
                 </div>
                 <Button
@@ -302,7 +353,7 @@ function MembersContent() {
               </li>
             ))}
           </ul>
-        </section>
+        </Panel>
       ) : null}
     </PageShell>
   );

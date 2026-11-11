@@ -96,23 +96,22 @@ export function ProjectTimeline({
       ].sort((a, b) => a.time - b.time)
     : [];
 
-  const todayTime = asTime(today);
-  const times = [...markers.map((m) => m.time), todayTime];
-  const pad = 10 * DAY;
-  const start = Math.min(...times) - pad;
-  const end = Math.max(...times) + pad;
-  const pos = (time: number) => ((time - start) / (end - start)) * 100;
   const chosen = markers.find((m) => m.milestone?._id === selected)?.milestone;
 
   return (
     <section
       aria-label="Project timeline"
-      className="rounded-2xl border border-border bg-card p-5 shadow-[var(--shadow-1)]"
+      className="rounded-2xl border border-border bg-card p-5 shadow-[var(--shadow-1)] sm:px-6"
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-xs font-semibold tracking-[0.12em] text-muted-foreground uppercase">
-          Timeline
-        </h2>
+        <div>
+          <h2 className="text-[15px] font-semibold tracking-[-0.01em]">
+            Timeline
+          </h2>
+          <p className="mt-0.5 text-[13px] text-muted-foreground">
+            Milestones above the line, planned site visits below.
+          </p>
+        </div>
         {data?.canManage ? (
           <Button
             onClick={() => setEditing("new")}
@@ -140,122 +139,12 @@ export function ProjectTimeline({
           </p>
         </div>
       ) : (
-        <div className="mt-2 overflow-x-auto">
-          <ol
-            aria-label="Milestones and planned visits in date order"
-            className="relative mx-6 my-2 h-60 min-w-[640px]"
-          >
-            <li
-              aria-hidden="true"
-              className="absolute inset-x-0 top-1/2 h-0.5 -translate-y-1/2 rounded bg-border"
-            />
-            <li
-              aria-label={`Today, ${longDay(today)}`}
-              className="absolute top-0 bottom-0 w-px bg-primary/60"
-              style={{ left: `${pos(todayTime)}%` }}
-            >
-              <span className="absolute -top-0.5 left-1 text-xs font-semibold text-primary">
-                Today
-              </span>
-            </li>
-            {markers.map((marker, index) => {
-              // Labels take four slots (near above, near below, far above, far below)
-              // so neighbouring milestones do not print over each other.
-              const slot = index % 4;
-              const above = slot % 2 === 0;
-              const far = slot >= 2;
-              const active = marker.milestone?._id === selected;
-              const tone =
-                marker.state === "done"
-                  ? "border-emerald-600 bg-emerald-600 text-white"
-                  : marker.state === "missed"
-                    ? "border-destructive bg-card text-destructive"
-                    : "border-primary bg-card text-primary";
-              const body = (
-                <>
-                  <span
-                    className={cn(
-                      "grid size-5 place-items-center border-2",
-                      marker.type === "milestone"
-                        ? "rotate-45 rounded-[3px]"
-                        : "rounded-full",
-                      tone,
-                      active && "ring-2 ring-primary/40",
-                    )}
-                  >
-                    {marker.state === "done" ? (
-                      <Check
-                        aria-hidden="true"
-                        className={cn(
-                          "size-3",
-                          marker.type === "milestone" && "-rotate-45",
-                        )}
-                      />
-                    ) : null}
-                  </span>
-                  {far ? (
-                    <span
-                      aria-hidden="true"
-                      className={cn(
-                        "absolute left-1/2 h-10 w-px -translate-x-1/2 bg-border",
-                        above ? "bottom-full" : "top-full",
-                      )}
-                    />
-                  ) : null}
-                  <span
-                    className={cn(
-                      "pointer-events-none absolute w-32 -translate-x-1/2 text-center text-xs leading-tight",
-                      above
-                        ? far
-                          ? "bottom-full mb-12"
-                          : "bottom-full mb-2"
-                        : far
-                          ? "top-full mt-12"
-                          : "top-full mt-2",
-                      marker.state === "missed" && "text-destructive",
-                    )}
-                    style={{ left: "50%" }}
-                  >
-                    <span className="block font-medium">{marker.label}</span>
-                    <span className="block text-muted-foreground">
-                      {short(marker.date)}
-                      {marker.type === "visit" ? " · visit" : ""}
-                    </span>
-                  </span>
-                </>
-              );
-              const style = {
-                left: `${pos(marker.time)}%`,
-                top: "50%",
-              };
-              const common = "absolute -translate-x-1/2 -translate-y-1/2";
-              return marker.milestone ? (
-                <li key={marker.key} style={style} className={common}>
-                  <button
-                    aria-label={`${marker.label}, ${longDay(marker.date)}, ${marker.state === "missed" ? "date passed, not done" : marker.state}`}
-                    aria-pressed={active}
-                    className="relative block"
-                    onClick={() =>
-                      setSelected(active ? null : marker.milestone!._id)
-                    }
-                    type="button"
-                  >
-                    {body}
-                  </button>
-                </li>
-              ) : (
-                <li
-                  aria-label={`Site visit ${marker.label}, ${longDay(marker.date)}`}
-                  className={cn(common, "relative")}
-                  key={marker.key}
-                  style={style}
-                >
-                  {body}
-                </li>
-              );
-            })}
-          </ol>
-        </div>
+        <TimelineRail
+          markers={markers}
+          onSelect={(id) => setSelected(selected === id ? null : id)}
+          selected={selected}
+          today={today}
+        />
       )}
 
       {chosen ? (
@@ -276,6 +165,286 @@ export function ProjectTimeline({
         stages={stages}
       />
     </section>
+  );
+}
+
+const LANE = 44; // px per label lane
+const monthFormat = new Intl.DateTimeFormat(undefined, { month: "short" });
+
+/**
+ * Greedy lanes: each label covers an estimated pixel span (left of the marker
+ * when flipped near the right edge); a label that would touch the previous
+ * one in a lane moves to the next lane.
+ */
+function assignLanes(
+  items: { pos: number; label: string; extra?: number }[],
+  width: number,
+  maxLanes: number,
+) {
+  const ends: number[] = [];
+  return items.map((item) => {
+    const px = (item.pos / 100) * width;
+    const w = Math.min(224, item.label.length * 6.9 + 20) + (item.extra ?? 0);
+    const flip = item.pos > 82;
+    const from = flip ? px - w : px - 8;
+    const to = flip ? px + 8 : px + w;
+    let lane = ends.findIndex((end) => from >= end + 6);
+    if (lane === -1) lane = ends.length < maxLanes ? ends.length : 0;
+    ends[lane] = to;
+    return lane;
+  });
+}
+
+/**
+ * One date axis: elapsed time filled up to today, milestones above the line
+ * and planned visits below, month ticks underneath. Labels stack into lanes
+ * only when they would collide.
+ */
+function TimelineRail({
+  markers,
+  today,
+  selected,
+  onSelect,
+}: {
+  markers: Marker[];
+  today: string;
+  selected: Id<"projectMilestones"> | null;
+  onSelect: (id: Id<"projectMilestones">) => void;
+}) {
+  const railRef = useRef<HTMLOListElement>(null);
+  const [width, setWidth] = useState(900);
+  useEffect(() => {
+    const el = railRef.current;
+    if (!el) return;
+    const observer = new ResizeObserver(([entry]) =>
+      setWidth(entry.contentRect.width),
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+  const todayTime = asTime(today);
+  const times = [...markers.map((m) => m.time), todayTime];
+  const span = Math.max(...times) - Math.min(...times);
+  const pad = Math.max(7 * DAY, span * 0.06);
+  const start = Math.min(...times) - pad;
+  const end = Math.max(...times) + pad;
+  const pos = (time: number) => ((time - start) / (end - start)) * 100;
+
+  const milestones = markers
+    .filter((m) => m.type === "milestone")
+    .map((m) => ({ ...m, pos: pos(m.time) }));
+  const visits = markers
+    .filter((m) => m.type === "visit")
+    .map((m) => ({ ...m, pos: pos(m.time) }));
+  const upper = assignLanes(milestones, width, 3);
+  const lower = assignLanes(
+    visits.map((v) => ({ ...v, extra: 70 })),
+    width,
+    2,
+  );
+  const upperLanes = Math.max(1, ...upper.map((lane) => lane + 1));
+  const lowerLanes = visits.length
+    ? Math.max(...lower.map((lane) => lane + 1))
+    : 0;
+  const axis = upperLanes * LANE + 18;
+  const height = axis + 14 + lowerLanes * LANE + 28;
+
+  const months: { time: number; label: string }[] = [];
+  const cursor = new Date(start);
+  cursor.setUTCDate(1);
+  cursor.setUTCMonth(cursor.getUTCMonth() + 1);
+  while (cursor.getTime() < end) {
+    months.push({
+      time: cursor.getTime(),
+      label:
+        cursor.getUTCMonth() === 0
+          ? `${monthFormat.format(cursor)} ${cursor.getUTCFullYear()}`
+          : monthFormat.format(cursor),
+    });
+    cursor.setUTCMonth(cursor.getUTCMonth() + 1);
+  }
+  const todayPos = pos(todayTime);
+
+  return (
+    <div className="mt-4 overflow-x-auto pb-1">
+      <ol
+        aria-label="Milestones and planned visits in date order"
+        className="relative min-w-[680px]"
+        ref={railRef}
+        style={{ height }}
+      >
+        {/* month grid */}
+        {months.map((month) => (
+          <li
+            aria-hidden="true"
+            className="absolute top-0 bottom-0"
+            key={month.time}
+            style={{ left: `${pos(month.time)}%` }}
+          >
+            <span
+              className="absolute bottom-6 w-px bg-border/60"
+              style={{ top: axis + 10 }}
+            />
+            <span className="readout absolute bottom-0 -translate-x-1/2 text-xs whitespace-nowrap text-muted-foreground">
+              {month.label}
+            </span>
+          </li>
+        ))}
+        {/* axis with elapsed time filled */}
+        <li
+          aria-hidden="true"
+          className="absolute inset-x-0 h-1.5 -translate-y-1/2 rounded-full bg-secondary"
+          style={{ top: axis }}
+        >
+          <span
+            className="absolute inset-y-0 left-0 rounded-full bg-primary/25"
+            style={{ width: `${Math.min(100, Math.max(0, todayPos))}%` }}
+          />
+        </li>
+        <li
+          aria-label={`Today, ${longDay(today)}`}
+          className="absolute -translate-x-1/2"
+          style={{ left: `${todayPos}%`, top: axis - 9 }}
+        >
+          <span className="block size-[18px] rounded-full border-[3px] border-card bg-primary shadow-sm" />
+          <span className="absolute top-full left-1/2 mt-1 -translate-x-1/2 rounded-full bg-primary px-2 py-0.5 text-xs font-semibold whitespace-nowrap text-primary-foreground">
+            Today
+          </span>
+        </li>
+
+        {milestones.map((marker, index) => {
+          const lane = upper[index];
+          const labelTop = (upperLanes - 1 - lane) * LANE;
+          const flip = marker.pos > 82;
+          const active = marker.milestone?._id === selected;
+          const dot =
+            marker.state === "done"
+              ? "bg-emerald-600 border-emerald-600 text-white"
+              : marker.state === "missed"
+                ? "bg-card border-destructive"
+                : "bg-card border-primary";
+          return (
+            <li
+              className="absolute"
+              key={marker.key}
+              style={{ left: `${marker.pos}%`, top: 0, height: axis }}
+            >
+              <span
+                aria-hidden="true"
+                className="absolute left-0 w-px bg-border"
+                style={{ top: labelTop + 34, bottom: 0 }}
+              />
+              <button
+                aria-label={`${marker.label}, ${longDay(marker.date)}, ${marker.state === "missed" ? "date passed, not done" : marker.state}`}
+                aria-pressed={active}
+                className={cn(
+                  "group absolute flex w-max max-w-56 flex-col rounded-lg px-2 py-1 text-left transition-colors hover:bg-secondary",
+                  flip ? "right-0 items-end text-right" : "left-0",
+                  active && "bg-secondary",
+                )}
+                onClick={() => onSelect(marker.milestone!._id)}
+                title={marker.label}
+                style={{
+                  top: labelTop,
+                  marginLeft: flip ? 0 : -8,
+                  marginRight: flip ? -8 : 0,
+                }}
+                type="button"
+              >
+                <span
+                  className={cn(
+                    "block max-w-full truncate text-[13px] font-medium",
+                    marker.state === "missed" && "text-destructive",
+                    marker.state === "done" && "text-muted-foreground",
+                  )}
+                >
+                  {marker.label}
+                </span>
+                <span className="readout block text-xs text-muted-foreground">
+                  {short(marker.date)}
+                  {marker.state === "missed"
+                    ? " · overdue"
+                    : marker.state === "done"
+                      ? " · done"
+                      : ""}
+                </span>
+              </button>
+              <span
+                aria-hidden="true"
+                className={cn(
+                  "absolute bottom-0 grid size-3.5 -translate-x-1/2 translate-y-1/2 place-items-center rounded-full border-2",
+                  dot,
+                  active && "ring-4 ring-primary/20",
+                )}
+              >
+                {marker.state === "done" ? (
+                  <Check aria-hidden="true" className="size-2.5" />
+                ) : null}
+              </span>
+            </li>
+          );
+        })}
+
+        {visits.map((marker, index) => {
+          const lane = lower[index];
+          const flip = marker.pos > 82;
+          return (
+            <li
+              aria-label={`Site visit ${marker.label}, ${longDay(marker.date)}`}
+              className="absolute"
+              key={marker.key}
+              style={{
+                left: `${marker.pos}%`,
+                top: axis,
+                height: 24 + lane * LANE,
+              }}
+            >
+              <span
+                aria-hidden="true"
+                className="absolute top-0 left-0 w-px border-l border-dashed border-muted-foreground/40"
+                style={{ height: 22 + lane * LANE }}
+              />
+              <span
+                aria-hidden="true"
+                className="absolute top-0 size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-muted-foreground/60 bg-card"
+              />
+              <span
+                className={cn(
+                  "absolute flex max-w-72 items-center gap-1.5 text-[12px] whitespace-nowrap text-muted-foreground",
+                  flip ? "right-0" : "left-0",
+                )}
+                style={{ top: 22 + lane * LANE, marginLeft: flip ? 0 : -6 }}
+              >
+                <CalendarDays
+                  aria-hidden="true"
+                  className="size-3.5 shrink-0"
+                />
+                <span className="truncate">{marker.label}</span>
+                <span className="readout text-xs">{short(marker.date)}</span>
+              </span>
+            </li>
+          );
+        })}
+      </ol>
+      <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
+        <span className="inline-flex items-center gap-1.5">
+          <span className="size-2.5 rounded-full border-2 border-primary bg-card" />
+          Planned
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <span className="size-2.5 rounded-full bg-emerald-600" />
+          Done
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <span className="size-2.5 rounded-full border-2 border-destructive bg-card" />
+          Overdue
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <CalendarDays aria-hidden="true" className="size-3" />
+          Site visit
+        </span>
+      </div>
+    </div>
   );
 }
 

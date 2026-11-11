@@ -1,9 +1,14 @@
 "use client";
 
 import { useQuery } from "convex/react";
-import { ArrowRight } from "lucide-react";
 import Link from "next/link";
-import { localToday } from "@/components/ui/panel";
+import {
+  Panel,
+  PanelLink,
+  Pill,
+  Stat as KeyNumber,
+  localToday,
+} from "@/components/ui/panel";
 import type { FunctionReturnType } from "convex/server";
 import type { ReactNode } from "react";
 import { api } from "../../../../../../convex/_generated/api";
@@ -156,23 +161,27 @@ function HomeBody({ scope }: { scope: ProjectScope }) {
         />
       </section>
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        <StageReadiness base={base} readiness={data.readiness} />
-        <NeedsAttention
-          base={base}
-          deliverables={deliverables}
-          pending={pending}
-          readiness={data.readiness}
-          today={data.today}
-        />
-        <ComingUp
-          base={base}
-          deliverables={deliverables}
-          milestones={data.milestones}
-          today={data.today}
-        />
-        <RegisterCard base={base} equipment={data.equipment} />
-        <IssuesCard base={base} issues={data.issues} />
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+        <div className="grid min-w-0 grid-cols-1 gap-6">
+          <NeedsAttention
+            base={base}
+            deliverables={deliverables}
+            pending={pending}
+            readiness={data.readiness}
+            today={data.today}
+          />
+          <StageReadiness base={base} readiness={data.readiness} />
+        </div>
+        <div className="grid min-w-0 grid-cols-1 gap-6">
+          <ComingUp
+            base={base}
+            deliverables={deliverables}
+            milestones={data.milestones}
+            today={data.today}
+          />
+          <RegisterCard base={base} equipment={data.equipment} />
+          <IssuesCard base={base} issues={data.issues} />
+        </div>
       </div>
     </div>
   );
@@ -188,23 +197,15 @@ function Card({
   children: ReactNode;
 }) {
   return (
-    <section className="rounded-2xl border border-border bg-card p-5 shadow-[var(--shadow-1)]">
-      <div className="flex items-baseline justify-between gap-3">
-        <h2 className="text-xs font-semibold tracking-[0.12em] text-muted-foreground uppercase">
-          {title}
-        </h2>
-        {link ? (
-          <Link
-            className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
-            href={link.href}
-          >
-            {link.label}
-            <ArrowRight aria-hidden="true" className="size-3" />
-          </Link>
-        ) : null}
-      </div>
-      <div className="mt-3">{children}</div>
-    </section>
+    <Panel
+      action={
+        link ? <PanelLink href={link.href}>{link.label}</PanelLink> : undefined
+      }
+      className="h-full"
+      title={title}
+    >
+      {children}
+    </Panel>
   );
 }
 
@@ -230,24 +231,19 @@ function Stat({
   tone?: "attention" | "warning";
 }) {
   return (
-    <Link
-      className="rounded-2xl border border-border bg-card p-4 shadow-[var(--shadow-1)] transition hover:border-primary/40"
+    <KeyNumber
       href={href}
-    >
-      <p
-        className={cn(
-          "text-2xl font-semibold tabular-nums",
-          tone === "warning" && "text-amber-700 dark:text-amber-400",
-          tone === "attention" && "text-primary",
-        )}
-      >
-        {value ?? "–"}
-      </p>
-      <p className="mt-1 text-sm font-medium">{label}</p>
-      {detail ? (
-        <p className="mt-0.5 text-xs text-muted-foreground">{detail}</p>
-      ) : null}
-    </Link>
+      label={label}
+      note={detail}
+      tone={
+        tone === "warning"
+          ? "danger"
+          : tone === "attention"
+            ? "attention"
+            : "neutral"
+      }
+      value={value ?? "–"}
+    />
   );
 }
 
@@ -307,8 +303,18 @@ function StageReadiness({
                     </span>
                   </span>
                 </div>
+                {stage.requiredCount > 0 ? (
+                  <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-secondary">
+                    <div
+                      className="h-full rounded-full bg-emerald-500"
+                      style={{
+                        width: `${(stage.acceptedCount / stage.requiredCount) * 100}%`,
+                      }}
+                    />
+                  </div>
+                ) : null}
                 {reasons.length > 0 ? (
-                  <ul className="mt-1 space-y-0.5 text-xs text-muted-foreground">
+                  <ul className="mt-2 space-y-0.5 text-xs text-muted-foreground">
                     {reasons.map((reason) => (
                       <li key={reason}>{reason}</li>
                     ))}
@@ -325,6 +331,14 @@ function StageReadiness({
     </Card>
   );
 }
+
+const attentionKinds = {
+  review: { label: "Review", tone: "info", dot: "bg-primary" },
+  overdue: { label: "Overdue", tone: "danger", dot: "bg-destructive" },
+  returned: { label: "Returned", tone: "attention", dot: "bg-amber-500" },
+  soon: { label: "Due soon", tone: "neutral", dot: "bg-muted-foreground/50" },
+  blocker: { label: "Blocked", tone: "danger", dot: "bg-destructive" },
+} as const;
 
 function NeedsAttention({
   base,
@@ -351,25 +365,33 @@ function NeedsAttention({
     );
 
   const soon = addDays(today, DUE_SOON_DAYS);
-  const items: { key: string; text: string; href: string }[] = [];
+  const items: {
+    key: string;
+    text: string;
+    href: string;
+    kind: "review" | "overdue" | "returned" | "soon" | "blocker";
+  }[] = [];
   for (const change of pending)
     items.push({
       key: `change-${change._id}`,
-      text: `${change.equipment?.label ?? "Equipment"}: ${fieldLabel(change)} change waits for review`,
+      text: `${change.equipment?.label ?? "Equipment"} · ${fieldLabel(change)} change`,
       href: `${base}/changes`,
+      kind: "review",
     });
   for (const row of deliverables) {
     if (row.overdue)
       items.push({
         key: `overdue-${row._id}`,
-        text: `${row.title} is overdue (due ${formatDay(row.dueDate!)})`,
+        text: `${row.title} · due ${formatDay(row.dueDate!)}`,
         href: `${base}/delivery`,
+        kind: "overdue",
       });
     else if (row.workStatus === "returned")
       items.push({
         key: `returned-${row._id}`,
-        text: `${row.title} was returned by its reviewer`,
+        text: `${row.title} · returned by its reviewer`,
         href: `${base}/delivery`,
+        kind: "returned",
       });
     else if (
       row.dueDate &&
@@ -378,8 +400,9 @@ function NeedsAttention({
     )
       items.push({
         key: `soon-${row._id}`,
-        text: `${row.title} is due ${formatDay(row.dueDate)}`,
+        text: `${row.title} · due ${formatDay(row.dueDate)}`,
         href: `${base}/delivery`,
+        kind: "soon",
       });
   }
   for (const stage of readiness.stages)
@@ -390,6 +413,7 @@ function NeedsAttention({
             key: `blocker-${row.deliverableId}-${reason.text}`,
             text: `${row.title}: ${reason.text}`,
             href: `${base}/delivery`,
+            kind: "blocker",
           });
 
   return (
@@ -401,21 +425,44 @@ function NeedsAttention({
         </p>
       ) : (
         <>
-          <ul className="space-y-2">
-            {items.slice(0, MAX_ATTENTION).map((item) => (
-              <li key={item.key}>
-                <Link
-                  className="text-sm hover:text-primary hover:underline"
-                  href={item.href}
-                >
-                  {item.text}
-                </Link>
-              </li>
-            ))}
+          <ul className="-mx-5 -my-1 divide-y divide-border/70 sm:-mx-6">
+            {items.slice(0, MAX_ATTENTION).map((item) => {
+              const meta = attentionKinds[item.kind];
+              return (
+                <li key={item.key}>
+                  <Link
+                    className="group flex items-center gap-3 px-5 py-2.5 transition-colors hover:bg-secondary/60 sm:px-6"
+                    href={item.href}
+                  >
+                    <span
+                      className={cn("size-2 shrink-0 rounded-full", meta.dot)}
+                    />
+                    <span className="min-w-0 flex-1 truncate text-sm group-hover:text-primary">
+                      {item.text}
+                    </span>
+                    <Pill tone={meta.tone}>{meta.label}</Pill>
+                  </Link>
+                </li>
+              );
+            })}
           </ul>
           {items.length > MAX_ATTENTION ? (
             <p className="mt-3 text-xs text-muted-foreground">
-              And {items.length - MAX_ATTENTION} more.
+              And {items.length - MAX_ATTENTION} more on the{" "}
+              <Link
+                className="text-primary hover:underline"
+                href={`${base}/delivery`}
+              >
+                Deliverables
+              </Link>{" "}
+              and{" "}
+              <Link
+                className="text-primary hover:underline"
+                href={`${base}/changes`}
+              >
+                Changes
+              </Link>{" "}
+              tabs.
             </p>
           ) : null}
         </>
@@ -529,6 +576,7 @@ function RegisterCard({
     const key = row.discipline?.trim() || "No discipline";
     byDiscipline.set(key, (byDiscipline.get(key) ?? 0) + 1);
   }
+  const incomplete = (equipment ?? []).filter((row) => row.incomplete).length;
   return (
     <Card
       link={{ href: `${base}/equipment`, label: "Open equipment" }}
@@ -541,18 +589,53 @@ function RegisterCard({
           No equipment yet. Import a schedule or add items by hand.
         </p>
       ) : (
-        <p className="text-sm">
-          {[...byDiscipline.entries()]
-            .sort((a, b) => b[1] - a[1])
-            .map(([name, count]) => `${name} ${count}`)
-            .join(" · ")}
-        </p>
+        <>
+          <ul className="space-y-2.5">
+            {[...byDiscipline.entries()]
+              .sort((x, y) => y[1] - x[1])
+              .slice(0, 5)
+              .map(([name, count]) => (
+                <li key={name}>
+                  <div className="flex items-baseline justify-between gap-3 text-sm">
+                    <span
+                      className={cn(
+                        name === "No discipline" && "text-muted-foreground",
+                      )}
+                    >
+                      {name}
+                    </span>
+                    <span className="readout text-xs text-muted-foreground">
+                      {count}
+                    </span>
+                  </div>
+                  <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-secondary">
+                    <div
+                      className="h-full rounded-full bg-primary/60"
+                      style={{ width: `${(count / equipment.length) * 100}%` }}
+                    />
+                  </div>
+                </li>
+              ))}
+          </ul>
+          {incomplete > 0 ? (
+            <p className="mt-3 text-[13px] text-amber-700 dark:text-amber-300">
+              {incomplete} item{incomplete === 1 ? "" : "s"} missing a room,
+              system or discipline.
+            </p>
+          ) : null}
+        </>
       )}
-      <div className="mt-4 flex flex-wrap gap-3 text-sm">
-        <Link className="text-primary underline" href={`${base}/import`}>
+      <div className="mt-4 flex flex-wrap gap-2">
+        <Link
+          className="inline-flex h-8 items-center rounded-lg border border-border px-3 text-[13px] font-medium transition-colors hover:bg-secondary"
+          href={`${base}/import`}
+        >
           Import schedule
         </Link>
-        <Link className="text-primary underline" href={`${base}/equipment`}>
+        <Link
+          className="inline-flex h-8 items-center rounded-lg border border-border px-3 text-[13px] font-medium transition-colors hover:bg-secondary"
+          href={`${base}/equipment`}
+        >
           Search equipment
         </Link>
       </div>
