@@ -2,19 +2,12 @@
 
 import { useMutation, useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
-import { useParams } from "next/navigation";
 import Link from "next/link";
 import { useState, type ChangeEvent } from "react";
 import { api } from "../../../../../../../convex/_generated/api";
 import type { Id } from "../../../../../../../convex/_generated/dataModel";
 import { Button } from "@/components/ui/button";
-import {
-  NoWorkspace,
-  PageHeading,
-  SignedInOnly,
-  WorkspaceShell,
-} from "@/components/workspace-shell";
-import { ProjectTabs } from "../project-tabs";
+import { ProjectPage, secondaryLink } from "../project-page";
 
 type Scope = { firmId: Id<"firms">; projectId: Id<"projects"> };
 type Preview = FunctionReturnType<typeof api.projectImport.preview>;
@@ -154,83 +147,34 @@ function Badge({
 
 export function ProjectImport() {
   return (
-    <SignedInOnly>
-      <ImportContent />
-    </SignedInOnly>
+    <ProjectPage
+      actions={(scope) => (
+        <Link
+          className={secondaryLink}
+          href={`/projects/${scope.projectId}/equipment`}
+        >
+          Back to equipment
+        </Link>
+      )}
+    >
+      {(scope) => <ImportContent scope={scope} />}
+    </ProjectPage>
   );
 }
 
-function ImportContent() {
-  const { projectId: rawProjectId } = useParams<{ projectId: string }>();
-  const projectId = rawProjectId as Id<"projects">;
-  const workspace = useQuery(api.firms.getMyWorkspace, {});
-  const projects = useQuery(
-    api.preparation.listProjects,
-    workspace ? { firmId: workspace.firmId } : "skip",
-  );
-  const project = projects?.find((item) => item._id === projectId);
+function ImportContent({ scope }: { scope: Scope }) {
   const [selectedImport, setSelectedImport] =
     useState<Id<"projectImports"> | null>(null);
-
-  if (workspace === null) return <NoWorkspace />;
-
   return (
-    <WorkspaceShell
-      active="projects"
-      crumbs={[
-        { label: "Projects", href: "/projects" },
-        { label: project?.name ?? "Project", href: `/projects/${projectId}` },
-        { label: "Import schedule" },
-      ]}
-    >
-      <div className="max-w-6xl">
-        {!workspace || projects === undefined ? (
-          <p className="text-sm text-muted-foreground" role="status">
-            Loading your project…
-          </p>
-        ) : !project ? (
-          <section className="rounded-2xl border border-border bg-card p-6 shadow-[var(--shadow-1)]">
-            <h1 className="text-2xl font-semibold">Project not found</h1>
-            <p className="mt-2 text-sm text-muted-foreground">
-              This project may have been removed or you may not have access.
-            </p>
-            <Link
-              className="mt-4 inline-block text-sm text-primary underline"
-              href="/projects"
-            >
-              Back to projects
-            </Link>
-          </section>
-        ) : (
-          <>
-            <PageHeading
-              actions={
-                <Link
-                  className="inline-flex h-9 items-center rounded-lg border border-border px-3 text-sm font-medium hover:bg-muted"
-                  href={`/projects/${projectId}/equipment`}
-                >
-                  Back to equipment
-                </Link>
-              }
-              description="Bring in an equipment schedule. Nothing is saved until you confirm."
-              eyebrow={project.name}
-              title="Import equipment schedule"
-            />
-            <ProjectTabs projectId={projectId} />
-            <ImportWizard
-              scope={{ firmId: workspace.firmId, projectId }}
-              onImported={setSelectedImport}
-            />
-            <ImportHistory
-              scope={{ firmId: workspace.firmId, projectId }}
-              selected={selectedImport}
-              onSelect={setSelectedImport}
-            />
-            <VisitBridge scope={{ firmId: workspace.firmId, projectId }} />
-          </>
-        )}
-      </div>
-    </WorkspaceShell>
+    <>
+      <ImportWizard scope={scope} onImported={setSelectedImport} />
+      <ImportHistory
+        scope={scope}
+        selected={selectedImport}
+        onSelect={setSelectedImport}
+      />
+      <VisitBridge scope={scope} />
+    </>
   );
 }
 

@@ -61,11 +61,7 @@ function problem(cause: unknown) {
 }
 
 export function DeliverableDetail() {
-  return (
-    <ProjectPage crumb="Deliverables" title="Deliverables">
-      {(scope) => <Body scope={scope} />}
-    </ProjectPage>
-  );
+  return <ProjectPage>{(scope) => <Body scope={scope} />}</ProjectPage>;
 }
 
 function Body({ scope }: { scope: ProjectScope }) {

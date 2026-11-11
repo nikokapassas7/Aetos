@@ -20,9 +20,9 @@ const statusLabels = {
 const MAX_BANNER_BYTES = 5 * 1024 * 1024;
 
 /**
- * Top of the project home: name, number, short description, an optional
- * banner image (such as a rendering) and the phase the milestones put the
- * project in. Site visits are only a small button here.
+ * Top of every project screen: name, number, an optional banner image
+ * (such as a rendering) and the phase the milestones put the project in.
+ * It stays the same on every tab. Site visits are only a small button here.
  */
 export function ProjectHeader({ scope }: { scope: ProjectScope }) {
   const details = useQuery(api.projectDetails.get, scope);
@@ -31,9 +31,10 @@ export function ProjectHeader({ scope }: { scope: ProjectScope }) {
 
   if (details === undefined)
     return (
-      <p className="text-sm text-muted-foreground" role="status">
-        Loading project…
-      </p>
+      <header
+        aria-busy="true"
+        className="h-[118px] rounded-2xl border border-border bg-card shadow-[var(--shadow-1)]"
+      />
     );
 
   const phase = milestones ? currentPhase(milestones.milestones) : undefined;
@@ -59,7 +60,7 @@ export function ProjectHeader({ scope }: { scope: ProjectScope }) {
           <div className="absolute inset-0 bg-gradient-to-r from-black/75 via-black/50 to-black/20" />
         </>
       ) : null}
-      <div className="relative flex flex-col gap-4 p-5 sm:p-6 md:flex-row md:items-start md:justify-between">
+      <div className="relative flex min-h-[116px] flex-col gap-4 p-5 sm:px-6 md:flex-row md:items-center md:justify-between">
         <div className="min-w-0">
           <p
             className={cn(
@@ -70,20 +71,13 @@ export function ProjectHeader({ scope }: { scope: ProjectScope }) {
             {details.number ? `${details.number} · ` : ""}
             {details.siteName}
           </p>
-          <h1 className="mt-1 text-[2rem] leading-tight font-semibold tracking-[-0.04em] sm:text-[2.4rem]">
+          <h1
+            className="mt-0.5 truncate text-[1.6rem] leading-tight font-semibold tracking-[-0.035em] sm:text-[1.85rem]"
+            title={details.description}
+          >
             {details.name}
           </h1>
-          {details.description ? (
-            <p
-              className={cn(
-                "mt-2 max-w-2xl text-sm leading-6",
-                light ? "text-white/85" : "text-muted-foreground",
-              )}
-            >
-              {details.description}
-            </p>
-          ) : null}
-          <p className="mt-3 flex flex-wrap items-center gap-2 text-xs">
+          <p className="mt-2 flex flex-wrap items-center gap-2 text-xs">
             {phase ? (
               <span
                 className={cn(

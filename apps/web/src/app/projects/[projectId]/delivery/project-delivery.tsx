@@ -11,7 +11,13 @@ import { Button } from "@/components/ui/button";
 import { Modal, inputClass } from "@/components/ui/modal";
 import { EmptyState, Pill, formatDay, localToday } from "@/components/ui/panel";
 import { cn } from "@/lib/utils";
-import { errorMessage, ProjectPage, type ProjectScope } from "../project-page";
+import {
+  errorMessage,
+  ProjectActions,
+  ProjectPage,
+  secondaryLink,
+  type ProjectScope,
+} from "../project-page";
 
 export type Matrix = FunctionReturnType<typeof api.projectDelivery.matrix>;
 export type DeliverableRow = Matrix["unstaged"][number];
@@ -49,9 +55,7 @@ export function StageTag({ name }: { name?: string }) {
 
 export function ProjectDelivery() {
   return (
-    <ProjectPage crumb="Deliverables" title="Deliverables">
-      {(scope) => <DeliverableList scope={scope} />}
-    </ProjectPage>
+    <ProjectPage>{(scope) => <DeliverableList scope={scope} />}</ProjectPage>
   );
 }
 
@@ -110,7 +114,32 @@ function DeliverableList({ scope }: { scope: ProjectScope }) {
   ];
 
   return (
-    <div className="mt-6">
+    <div>
+      <ProjectActions>
+        <Link
+          className={secondaryLink}
+          href={`/projects/${scope.projectId}/issues`}
+        >
+          Issued packages
+        </Link>
+        <Button
+          className="h-9 px-3"
+          onClick={() => setManaging(true)}
+          type="button"
+          variant="outline"
+        >
+          <Settings2 aria-hidden="true" />
+          Stages
+        </Button>
+        <Button
+          className="h-9 px-3"
+          onClick={() => setAdding(true)}
+          type="button"
+        >
+          <Plus aria-hidden="true" />
+          Add deliverable
+        </Button>
+      </ProjectActions>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div
           aria-label="Filter by stage"
@@ -143,25 +172,6 @@ function DeliverableList({ scope }: { scope: ProjectScope }) {
               </span>
             </button>
           ))}
-        </div>
-        <div className="flex items-center gap-2">
-          <Button
-            className="h-9 px-3"
-            onClick={() => setManaging(true)}
-            type="button"
-            variant="outline"
-          >
-            <Settings2 aria-hidden="true" />
-            Stages
-          </Button>
-          <Button
-            className="h-9 px-3"
-            onClick={() => setAdding(true)}
-            type="button"
-          >
-            <Plus aria-hidden="true" />
-            Add deliverable
-          </Button>
         </div>
       </div>
 

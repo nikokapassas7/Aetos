@@ -18,7 +18,6 @@ import {
   Panel,
   PanelLink,
   Pill,
-  Stat,
   daysFrom,
   formatDay,
   localToday,
@@ -84,57 +83,24 @@ export function WorkspaceHome({
         <FirstProject />
       ) : (
         <>
-          <section
-            aria-label="Summary"
-            className="mt-8 grid gap-3 sm:grid-cols-3 sm:gap-4"
-          >
-            <Stat
-              label="Changes to review"
-              note={
-                reviews.length + ownReviews.length === 0
-                  ? "Nothing waiting on you"
-                  : "As a named project reviewer"
-              }
-              tone={reviews.length + ownReviews.length ? "attention" : "good"}
-              value={reviews.length + ownReviews.length}
-            />
-            <Stat
-              label="Your deliverables"
-              note={
-                overdue
-                  ? `${overdue} overdue`
-                  : deliverables.length
-                    ? "None overdue"
-                    : "Nothing assigned to you"
-              }
-              tone={overdue ? "danger" : "neutral"}
-              value={deliverables.length}
-            />
-            <Stat
-              href="/projects"
-              label="Active projects"
-              note={`${projects.length} in total`}
-              value={active.length}
-            />
-          </section>
-
-          <div className="mt-6 grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
-            <div className="grid min-w-0 grid-cols-1 content-start gap-5">
-              <Panel
-                description="Approve, edit or return proposed changes to the record."
-                title="Waiting on you"
-                bodyClassName="p-0 sm:p-0"
-              >
-                {waiting === 0 ? (
-                  <div className="px-5 py-6 sm:px-6">
-                    <p className="text-sm text-muted-foreground">
-                      You’re all caught up. New change proposals for projects
-                      you review will appear here.
-                    </p>
-                  </div>
-                ) : (
-                  <ul className="divide-y divide-border/70">
-                    {returned.map((item) => (
+          <div className="mt-8 grid grid-cols-1 gap-5 lg:grid-cols-2">
+            <Panel
+              description="Changes to approve, edit or return."
+              className="h-full"
+              title={waiting ? `Waiting on you (${waiting})` : "Waiting on you"}
+              bodyClassName="p-0 sm:p-0"
+            >
+              {waiting === 0 ? (
+                <div className="px-5 py-6 sm:px-6">
+                  <p className="text-sm text-muted-foreground">
+                    You’re all caught up. New change proposals for projects you
+                    review will appear here.
+                  </p>
+                </div>
+              ) : (
+                <ul className="divide-y divide-border/70">
+                  {[
+                    ...returned.map((item) => (
                       <WorkItem
                         href={`/projects/${item.projectId}/changes`}
                         icon={Undo2}
@@ -148,8 +114,8 @@ export function WorkspaceHome({
                             : undefined
                         }
                       />
-                    ))}
-                    {[...reviews, ...ownReviews].map((item) => (
+                    )),
+                    ...[...reviews, ...ownReviews].map((item) => (
                       <WorkItem
                         href={`/projects/${item.projectId}/changes`}
                         icon={UserCheck}
@@ -164,89 +130,123 @@ export function WorkspaceHome({
                         }
                         title={`${item.equipment} · ${item.field} → ${formatValue(item.value, item.unit)}`}
                       />
-                    ))}
-                  </ul>
-                )}
-              </Panel>
-
-              <Panel
-                description="Deliverables you own or review, overdue first."
-                title="Your deliverables"
-                bodyClassName="p-0 sm:p-0"
-              >
-                {deliverables.length === 0 ? (
-                  <div className="px-5 py-6 sm:px-6">
-                    <p className="text-sm text-muted-foreground">
-                      Nothing is assigned to you. Owners and reviewers are set
-                      on each project’s Deliverables tab.
-                    </p>
-                  </div>
-                ) : (
-                  <ul className="divide-y divide-border/70">
-                    {deliverables.slice(0, 12).map((item) => {
-                      const days = item.dueDate
-                        ? daysFrom(today, item.dueDate)
-                        : undefined;
-                      return (
-                        <WorkItem
-                          href={`/projects/${item.projectId}/delivery`}
-                          icon={
-                            item.roles.includes("reviewer") &&
-                            item.workStatus === "submitted"
-                              ? ClipboardCheck
-                              : CalendarClock
-                          }
-                          key={item.deliverableId}
-                          meta={`${item.projectName}${item.stageName ? ` · ${item.stageName}` : ""} · ${item.roles
-                            .map((role) =>
-                              role === "owner" ? "Owner" : "Reviewer",
-                            )
-                            .join(" and ")}`}
-                          tag={
-                            item.dueDate ? (
-                              <Pill
-                                tone={
-                                  item.overdue
-                                    ? "danger"
-                                    : days !== undefined && days <= 7
-                                      ? "attention"
-                                      : "neutral"
-                                }
-                              >
-                                {item.overdue
-                                  ? `Overdue · ${formatDay(item.dueDate)}`
-                                  : `Due ${formatDay(item.dueDate)}`}
-                              </Pill>
-                            ) : (
-                              <Pill>No due date</Pill>
-                            )
-                          }
-                          title={item.title}
-                        />
-                      );
-                    })}
-                  </ul>
-                )}
-              </Panel>
-            </div>
+                    )),
+                  ].slice(0, 6)}
+                  {waiting > 6 ? (
+                    <MoreRow
+                      text={`And ${waiting - 6} more on each project’s Changes tab`}
+                    />
+                  ) : null}
+                </ul>
+              )}
+            </Panel>
 
             <Panel
-              action={<PanelLink href="/projects">All projects</PanelLink>}
-              title="Projects"
+              description={
+                overdue
+                  ? `${overdue} overdue, shown first.`
+                  : "Ones you own or review."
+              }
+              className="h-full"
+              title={
+                deliverables.length
+                  ? `Your deliverables (${deliverables.length})`
+                  : "Your deliverables"
+              }
               bodyClassName="p-0 sm:p-0"
             >
-              <ul className="divide-y divide-border/70">
-                {projects.slice(0, 8).map((project) => (
-                  <li key={project._id}>
-                    <ProjectRow compact project={project} today={today} />
-                  </li>
-                ))}
-              </ul>
+              {deliverables.length === 0 ? (
+                <div className="px-5 py-6 sm:px-6">
+                  <p className="text-sm text-muted-foreground">
+                    Nothing is assigned to you. Owners and reviewers are set on
+                    each project’s Deliverables tab.
+                  </p>
+                </div>
+              ) : (
+                <ul className="divide-y divide-border/70">
+                  {deliverables.slice(0, 6).map((item) => {
+                    const days = item.dueDate
+                      ? daysFrom(today, item.dueDate)
+                      : undefined;
+                    return (
+                      <WorkItem
+                        href={`/projects/${item.projectId}/delivery/${item.deliverableId}`}
+                        icon={
+                          item.roles.includes("reviewer") &&
+                          item.workStatus === "submitted"
+                            ? ClipboardCheck
+                            : CalendarClock
+                        }
+                        key={item.deliverableId}
+                        meta={`${item.projectName}${item.stageName ? ` · ${item.stageName}` : ""} · ${item.roles
+                          .map((role) =>
+                            role === "owner" ? "Owner" : "Reviewer",
+                          )
+                          .join(" and ")}`}
+                        tag={
+                          item.dueDate ? (
+                            <Pill
+                              tone={
+                                item.overdue
+                                  ? "danger"
+                                  : days !== undefined && days <= 7
+                                    ? "attention"
+                                    : "neutral"
+                              }
+                            >
+                              {item.overdue
+                                ? `Overdue · ${formatDay(item.dueDate)}`
+                                : `Due ${formatDay(item.dueDate)}`}
+                            </Pill>
+                          ) : (
+                            <Pill>No due date</Pill>
+                          )
+                        }
+                        title={item.title}
+                      />
+                    );
+                  })}
+                  {deliverables.length > 6 ? (
+                    <MoreRow
+                      text={`And ${deliverables.length - 6} more on each project’s Deliverables tab`}
+                    />
+                  ) : null}
+                </ul>
+              )}
             </Panel>
           </div>
+
+          <Panel
+            action={
+              <PanelLink href="/projects">
+                {projects.length > 6
+                  ? `All ${projects.length} projects`
+                  : "All projects"}
+              </PanelLink>
+            }
+            bodyClassName="p-0 sm:p-0"
+            className="mt-5"
+            title={`Projects (${active.length} active)`}
+          >
+            <ul className="divide-y divide-border/70">
+              {projects.slice(0, 6).map((project) => (
+                <li key={project._id}>
+                  <ProjectRow project={project} today={today} />
+                </li>
+              ))}
+            </ul>
+          </Panel>
         </>
       )}
     </WorkspaceShell>
+  );
+}
+
+function MoreRow({ text }: { text: string }) {
+  return (
+    <li className="px-5 py-3 text-[13px] text-muted-foreground sm:px-6">
+      {text}
+    </li>
   );
 }
 

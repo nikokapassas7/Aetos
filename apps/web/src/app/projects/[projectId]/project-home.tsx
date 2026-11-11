@@ -2,13 +2,7 @@
 
 import { useQuery } from "convex/react";
 import Link from "next/link";
-import {
-  Panel,
-  PanelLink,
-  Pill,
-  Stat as KeyNumber,
-  localToday,
-} from "@/components/ui/panel";
+import { Panel, PanelLink, Pill, localToday } from "@/components/ui/panel";
 import type { FunctionReturnType } from "convex/server";
 import type { ReactNode } from "react";
 import { api } from "../../../../../../convex/_generated/api";
@@ -22,7 +16,6 @@ import {
   markerState,
   useMilestones,
 } from "./project-timeline";
-import { ProjectHeader } from "./project-header";
 
 // The project home summarises work owned by other screens. It never edits:
 // every item links to the screen where the work is done.
@@ -48,11 +41,7 @@ function formatDay(day: string) {
 }
 
 export function ProjectHome() {
-  return (
-    <ProjectPage header={(scope) => <ProjectHeader scope={scope} />}>
-      {(scope) => <HomeBody scope={scope} />}
-    </ProjectPage>
-  );
+  return <ProjectPage>{(scope) => <HomeBody scope={scope} />}</ProjectPage>;
 }
 
 function useHomeData(scope: ProjectScope) {
@@ -63,7 +52,6 @@ function useHomeData(scope: ProjectScope) {
     queue: useQuery(api.projectChanges.queue, scope),
     matrix: useQuery(api.projectDelivery.matrix, { ...scope, today }),
     readiness: useQuery(api.projectReview.readiness, { ...scope, today }),
-    impact: useQuery(api.projectImpact.summary, scope),
     issues: useQuery(api.projectTransmittals.packages, scope),
     milestones: useMilestones(scope),
   };
@@ -80,10 +68,9 @@ function HomeBody({ scope }: { scope: ProjectScope }) {
       ]
     : undefined;
   const pending = data.queue?.proposals.filter((p) => p.status === "pending");
-  const overdue = deliverables?.filter((d) => d.overdue);
 
   return (
-    <div className="mt-6 space-y-6">
+    <div className="space-y-6">
       <ProjectTimeline
         data={data.milestones}
         scope={scope}
@@ -92,77 +79,22 @@ function HomeBody({ scope }: { scope: ProjectScope }) {
         }
         today={data.today}
       />
-      <section
-        aria-label="Key numbers"
-        className="grid grid-cols-2 gap-3 lg:grid-cols-4"
-      >
-        <Stat
-          detail={
-            data.equipment
-              ? `${data.equipment.filter((row) => row.incomplete).length} with missing details`
-              : undefined
-          }
-          href={`${base}/equipment`}
-          label="Equipment items"
-          value={data.equipment?.length}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+        <NeedsAttention
+          base={base}
+          deliverables={deliverables}
+          pending={pending}
+          readiness={data.readiness}
+          today={data.today}
         />
-        <Stat
-          detail={
-            data.queue?.canReview
-              ? "You are a named reviewer"
-              : "Decided by a named reviewer"
-          }
-          href={`${base}/changes`}
-          label="Changes waiting for review"
-          tone={pending && pending.length > 0 ? "attention" : undefined}
-          value={pending?.length}
+        <ComingUp
+          base={base}
+          deliverables={deliverables}
+          milestones={data.milestones}
+          today={data.today}
         />
-        <Stat
-          detail={
-            deliverables
-              ? `${deliverables.length} deliverable${deliverables.length === 1 ? "" : "s"} tracked`
-              : undefined
-          }
-          href={`${base}/delivery`}
-          label="Deliverables overdue"
-          tone={overdue && overdue.length > 0 ? "warning" : undefined}
-          value={overdue?.length}
-        />
-        <Stat
-          detail={
-            data.impact
-              ? data.impact.allClear
-                ? "All linked impacts answered"
-                : "Owners still need to answer"
-              : undefined
-          }
-          href={`${base}/impact`}
-          label="Change impacts open"
-          tone={data.impact && !data.impact.allClear ? "attention" : undefined}
-          value={data.impact?.unresolved}
-        />
-      </section>
-
-      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
-        <div className="grid min-w-0 grid-cols-1 gap-6">
-          <NeedsAttention
-            base={base}
-            deliverables={deliverables}
-            pending={pending}
-            readiness={data.readiness}
-            today={data.today}
-          />
-        </div>
-        <div className="grid min-w-0 grid-cols-1 gap-6">
-          <ComingUp
-            base={base}
-            deliverables={deliverables}
-            milestones={data.milestones}
-            today={data.today}
-          />
-          <RegisterCard base={base} equipment={data.equipment} />
-          <IssuesCard base={base} issues={data.issues} />
-        </div>
+        <RegisterCard base={base} equipment={data.equipment} />
+        <IssuesCard base={base} issues={data.issues} />
       </div>
     </div>
   );
@@ -195,36 +127,6 @@ function Loading() {
     <p className="text-sm text-muted-foreground" role="status">
       Loading…
     </p>
-  );
-}
-
-function Stat({
-  label,
-  value,
-  detail,
-  href,
-  tone,
-}: {
-  label: string;
-  value: number | undefined;
-  detail?: string;
-  href: string;
-  tone?: "attention" | "warning";
-}) {
-  return (
-    <KeyNumber
-      href={href}
-      label={label}
-      note={detail}
-      tone={
-        tone === "warning"
-          ? "danger"
-          : tone === "attention"
-            ? "attention"
-            : "neutral"
-      }
-      value={value ?? "–"}
-    />
   );
 }
 
@@ -482,7 +384,9 @@ function RegisterCard({
   return (
     <Card
       link={{ href: `${base}/equipment`, label: "Open equipment" }}
-      title="Equipment"
+      title={
+        equipment?.length ? `Equipment (${equipment.length})` : "Equipment"
+      }
     >
       {equipment === undefined ? (
         <Loading />

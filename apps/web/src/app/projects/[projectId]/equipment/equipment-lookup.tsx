@@ -21,13 +21,7 @@ import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { api } from "../../../../../../../convex/_generated/api";
 import type { Id } from "../../../../../../../convex/_generated/dataModel";
 import { Button } from "@/components/ui/button";
-import {
-  NoWorkspace,
-  PageHeading,
-  SignedInOnly,
-  WorkspaceShell,
-} from "@/components/workspace-shell";
-import { ProjectTabs } from "../project-tabs";
+import { ProjectActions } from "../project-page";
 import { cn } from "@/lib/utils";
 import { AddEquipmentDialog, EquipmentDrawer } from "./equipment-drawer";
 
@@ -55,11 +49,7 @@ const inputClass =
   "h-9 w-full rounded-lg border border-input bg-background px-3 text-sm font-normal";
 
 export function EquipmentLookup() {
-  return (
-    <SignedInOnly>
-      <LookupContent />
-    </SignedInOnly>
-  );
+  return <LookupContent />;
 }
 
 function LookupContent() {
@@ -141,8 +131,6 @@ function LookupContent() {
   const openDetails = result?.groups
     .flatMap((group) => group.rows)
     .find((row) => row._id === openRow);
-
-  if (workspace === null) return <NoWorkspace />;
 
   const hasFilters =
     Boolean(q) || Object.values(filters).some(Boolean) || state !== "all";
@@ -374,60 +362,48 @@ function LookupContent() {
     );
 
   return (
-    <WorkspaceShell
-      active="projects"
-      crumbs={[
-        { label: "Projects", href: "/projects" },
-        { label: project?.name ?? "Project", href: `/projects/${projectId}` },
-        { label: "Equipment" },
-      ]}
-    >
-      <div className="max-w-6xl">
-        <PageHeading
-          actions={
-            project && workspace ? (
-              <div className="flex flex-wrap gap-2">
-                <Button
-                  aria-label="Open the compact lookup in a small window"
-                  className="h-9 px-3"
-                  onClick={() =>
-                    window.open(
-                      compactHref,
-                      "aetos-equipment-lookup",
-                      "popup,width=480,height=900",
-                    )
-                  }
-                  title="Open a small window you can keep beside drawings"
-                  type="button"
-                  variant="outline"
-                >
-                  <ExternalLink aria-hidden="true" />
-                  Pop out
-                </Button>
-                <Link
-                  className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border bg-background px-3 text-sm font-medium hover:bg-muted"
-                  href={`/projects/${projectId}/import`}
-                >
-                  <FileUp aria-hidden="true" className="size-4" />
-                  Import schedule
-                </Link>
-                <Button
-                  className="h-9 px-3"
-                  onClick={() => setAdding(true)}
-                  type="button"
-                >
-                  <Plus aria-hidden="true" />
-                  Add equipment
-                </Button>
-              </div>
-            ) : null
-          }
-          eyebrow={project?.name}
-          title="Equipment"
-        />
-        <ProjectTabs projectId={projectId} />
+    <>
+      {project && workspace ? (
+        <ProjectActions>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              aria-label="Open the compact lookup in a small window"
+              className="h-9 px-3"
+              onClick={() =>
+                window.open(
+                  compactHref,
+                  "aetos-equipment-lookup",
+                  "popup,width=480,height=900",
+                )
+              }
+              title="Open a small window you can keep beside drawings"
+              type="button"
+              variant="outline"
+            >
+              <ExternalLink aria-hidden="true" />
+              Pop out
+            </Button>
+            <Link
+              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border bg-background px-3 text-sm font-medium hover:bg-muted"
+              href={`/projects/${projectId}/import`}
+            >
+              <FileUp aria-hidden="true" className="size-4" />
+              Import schedule
+            </Link>
+            <Button
+              className="h-9 px-3"
+              onClick={() => setAdding(true)}
+              type="button"
+            >
+              <Plus aria-hidden="true" />
+              Add equipment
+            </Button>
+          </div>
+        </ProjectActions>
+      ) : null}
+      <div>
         {project ? (
-          <section className="mt-6 rounded-2xl border border-border bg-card p-4 shadow-[var(--shadow-1)]">
+          <section className="rounded-2xl border border-border bg-card p-4 shadow-[var(--shadow-1)]">
             <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
               <div className="flex-1">{searchBox}</div>
               {groupToggle}
@@ -504,7 +480,7 @@ function LookupContent() {
           row={openDetails}
         />
       ) : null}
-    </WorkspaceShell>
+    </>
   );
 }
 

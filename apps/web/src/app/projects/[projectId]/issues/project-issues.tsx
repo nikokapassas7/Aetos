@@ -1,6 +1,7 @@
 "use client";
 
 import { useMutation, useQuery } from "convex/react";
+import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { api } from "../../../../../../../convex/_generated/api";
 import type { Id } from "../../../../../../../convex/_generated/dataModel";
@@ -9,6 +10,7 @@ import {
   errorMessage,
   inputClass,
   ProjectPage,
+  secondaryLink,
   type ProjectScope,
 } from "../project-page";
 
@@ -24,9 +26,14 @@ function message(cause: unknown) {
 export function ProjectIssues() {
   return (
     <ProjectPage
-      crumb="Issue packages"
-      description="Record what you issued, and to whom."
-      title="Issue packages and transmittals"
+      actions={(scope) => (
+        <Link
+          className={secondaryLink}
+          href={`/projects/${scope.projectId}/delivery`}
+        >
+          Back to deliverables
+        </Link>
+      )}
     >
       {(scope) => <Issues scope={scope} />}
     </ProjectPage>

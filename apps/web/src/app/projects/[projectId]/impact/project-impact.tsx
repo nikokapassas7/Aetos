@@ -35,9 +35,6 @@ export function ProjectImpact() {
   const { projectId } = useParams<{ projectId: string }>();
   return (
     <ProjectPage
-      crumb="Change impact"
-      description="Deliverables an approved change may affect."
-      title="Change impact and timeline"
       actions={
         <Link
           className="inline-flex h-9 items-center rounded-lg border border-border px-3 text-sm font-medium hover:bg-muted"

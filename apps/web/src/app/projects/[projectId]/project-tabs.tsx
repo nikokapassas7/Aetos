@@ -8,8 +8,8 @@ type Tab = {
   key: string;
   label: string;
   path: string;
-  // Views that sit inside this tab, shown as a second row of links.
-  views?: { label: string; path: string }[];
+  // Other screens that belong to this tab, such as Import under Equipment.
+  includes?: string[];
 };
 
 const tabs: Tab[] = [
@@ -18,28 +18,14 @@ const tabs: Tab[] = [
     key: "equipment",
     label: "Equipment",
     path: "/equipment",
-    views: [
-      { label: "Find equipment", path: "/equipment" },
-      { label: "Import schedule", path: "/import" },
-    ],
+    includes: ["/import", "/register"],
   },
-  {
-    key: "changes",
-    label: "Changes",
-    path: "/changes",
-    views: [
-      { label: "Change review", path: "/changes" },
-      { label: "Deliverable impact", path: "/impact" },
-    ],
-  },
+  { key: "changes", label: "Changes", path: "/changes", includes: ["/impact"] },
   {
     key: "deliverables",
     label: "Deliverables",
     path: "/delivery",
-    views: [
-      { label: "Deliverables", path: "/delivery" },
-      { label: "Issued packages", path: "/issues" },
-    ],
+    includes: ["/issues"],
   },
   { key: "visits", label: "Site visits", path: "/visits" },
 ];
@@ -48,25 +34,41 @@ function matches(rest: string, path: string) {
   return rest === path || rest.startsWith(`${path}/`);
 }
 
-/** The project's own navigation, shown on every project screen. */
-export function ProjectTabs({ projectId }: { projectId: string }) {
-  const pathname = usePathname() ?? "";
+/** The tab a project path belongs to. */
+export function currentTab(projectId: string, pathname: string): Tab {
   const base = `/projects/${projectId}`;
   const rest = pathname.startsWith(base) ? pathname.slice(base.length) : "";
-  const current =
+  return (
     tabs.find((tab) =>
       tab.path === ""
         ? rest === "" || rest === "/"
-        : [tab.path, ...(tab.views ?? []).map((view) => view.path)].some(
-            (path) => matches(rest, path),
+        : [tab.path, ...(tab.includes ?? [])].some((path) =>
+            matches(rest, path),
           ),
-    ) ?? tabs[0];
+    ) ?? tabs[0]
+  );
+}
+
+/**
+ * The project's own navigation, the same on every project screen. The
+ * current tab's buttons sit at the right end, in the slot passed back.
+ */
+export function ProjectTabs({
+  projectId,
+  actionSlot,
+}: {
+  projectId: string;
+  actionSlot?: (element: HTMLElement | null) => void;
+}) {
+  const pathname = usePathname() ?? "";
+  const base = `/projects/${projectId}`;
+  const current = currentTab(projectId, pathname);
 
   return (
-    <>
+    <div className="mt-6 flex flex-col gap-3 border-b border-border lg:h-12 lg:flex-row lg:items-end lg:justify-between">
       <nav
         aria-label="Project sections"
-        className="mt-6 -mb-px flex gap-1 overflow-x-auto border-b border-border"
+        className="-mb-px flex gap-1 overflow-x-auto"
       >
         {tabs.map((tab) => {
           const active = tab.key === current.key;
@@ -87,31 +89,10 @@ export function ProjectTabs({ projectId }: { projectId: string }) {
           );
         })}
       </nav>
-      {current.views ? (
-        <nav
-          aria-label={`${current.label} views`}
-          className="mt-3 flex gap-1 overflow-x-auto"
-        >
-          {current.views.map((view) => {
-            const active = matches(rest, view.path);
-            return (
-              <Link
-                aria-current={active ? "page" : undefined}
-                className={cn(
-                  "h-8 shrink-0 rounded-full px-3 text-[13px] leading-8 font-medium whitespace-nowrap transition",
-                  active
-                    ? "bg-secondary text-foreground"
-                    : "text-muted-foreground hover:bg-secondary/60 hover:text-foreground",
-                )}
-                href={`${base}${view.path}`}
-                key={view.path}
-              >
-                {view.label}
-              </Link>
-            );
-          })}
-        </nav>
-      ) : null}
-    </>
+      <div
+        className="flex min-h-9 flex-wrap items-center gap-2 pb-3 empty:hidden lg:justify-end lg:self-center lg:pb-0 lg:empty:flex"
+        ref={actionSlot}
+      />
+    </div>
   );
 }

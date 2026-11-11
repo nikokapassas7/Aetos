@@ -2,97 +2,105 @@
 
 import { useQuery } from "convex/react";
 import Link from "next/link";
-import { useParams } from "next/navigation";
-import type { ReactNode } from "react";
+import { useParams, usePathname, useSearchParams } from "next/navigation";
+import {
+  createContext,
+  useContext,
+  useMemo,
+  useState,
+  type ReactNode,
+} from "react";
+import { createPortal } from "react-dom";
 import { api } from "../../../../../../convex/_generated/api";
 import type { Id } from "../../../../../../convex/_generated/dataModel";
 import {
   NoWorkspace,
-  PageHeading,
   SignedInOnly,
   WorkspaceShell,
 } from "@/components/workspace-shell";
-import { ProjectTabs } from "./project-tabs";
+import { ProjectHeader } from "./project-header";
+import { currentTab, ProjectTabs } from "./project-tabs";
 
 export type ProjectScope = { firmId: Id<"firms">; projectId: Id<"projects"> };
 
 export const inputClass =
   "mt-1 w-full rounded-lg border border-input bg-background px-3 py-2 text-sm font-normal";
 
-// Signed-in shell for a project sub-page: loads the workspace and project,
-// then renders the page body with the project scope.
-export function ProjectPage({
-  crumb,
-  title,
-  description,
-  actions,
-  header,
-  children,
-}: {
-  crumb?: string;
-  title?: string;
-  description?: ReactNode | ((scope: ProjectScope) => ReactNode);
-  actions?: ReactNode | ((scope: ProjectScope) => ReactNode);
-  header?: (scope: ProjectScope) => ReactNode;
-  children: (scope: ProjectScope) => ReactNode;
-}) {
+/** A quiet link styled like an outline button, for tab-bar actions. */
+export const secondaryLink =
+  "inline-flex h-9 items-center gap-1.5 rounded-lg border border-border bg-background px-3 text-sm font-medium hover:bg-muted";
+
+type FrameContext = {
+  scope: ProjectScope;
+  actionSlot: HTMLElement | null;
+};
+
+const ProjectFrameContext = createContext<FrameContext | null>(null);
+
+/** The project the current screen belongs to. Only valid inside the frame. */
+export function useProjectScope() {
+  const context = useContext(ProjectFrameContext);
+  if (!context) throw new Error("useProjectScope outside the project frame");
+  return context.scope;
+}
+
+/**
+ * The frame every project screen shares, rendered once by the project
+ * layout: breadcrumbs, the project header and the tab bar stay in the same
+ * place while the tab content below changes. Pages put their buttons into
+ * the tab bar with <ProjectActions>.
+ */
+export function ProjectFrame({ children }: { children: ReactNode }) {
+  const compact = useSearchParams().get("view") === "compact";
+  // The pop-out equipment lookup is a small standalone window.
+  if (compact) return <SignedInOnly>{children}</SignedInOnly>;
   return (
     <SignedInOnly>
-      <ProjectPageContent
-        actions={actions}
-        header={header}
-        crumb={crumb}
-        description={description}
-        title={title}
-      >
-        {children}
-      </ProjectPageContent>
+      <FrameContent>{children}</FrameContent>
     </SignedInOnly>
   );
 }
 
-function ProjectPageContent({
-  crumb,
-  title,
-  description,
-  actions,
-  header,
-  children,
-}: {
-  crumb?: string;
-  title?: string;
-  description?: ReactNode | ((scope: ProjectScope) => ReactNode);
-  actions?: ReactNode | ((scope: ProjectScope) => ReactNode);
-  header?: (scope: ProjectScope) => ReactNode;
-  children: (scope: ProjectScope) => ReactNode;
-}) {
+function FrameContent({ children }: { children: ReactNode }) {
   const { projectId: rawProjectId } = useParams<{ projectId: string }>();
   const projectId = rawProjectId as Id<"projects">;
+  const pathname = usePathname() ?? "";
   const workspace = useQuery(api.firms.getMyWorkspace, {});
   const projects = useQuery(
     api.preparation.listProjects,
     workspace ? { firmId: workspace.firmId } : "skip",
   );
+  const [actionSlot, setActionSlot] = useState<HTMLElement | null>(null);
+  const firmId = workspace?.firmId;
+  const scope = useMemo(
+    () => (firmId ? { firmId, projectId } : null),
+    [firmId, projectId],
+  );
+  const context = useMemo(
+    () => (scope ? { scope, actionSlot } : null),
+    [scope, actionSlot],
+  );
   const project = projects?.find((item) => item._id === projectId);
+  const tab = currentTab(projectId, pathname);
   if (workspace === null) return <NoWorkspace />;
   return (
     <WorkspaceShell
       active="projects"
       crumbs={[
         { label: "Projects", href: "/projects" },
-        ...(crumb
-          ? [
+        ...(tab.key === "overview"
+          ? [{ label: project?.name ?? "Project" }]
+          : [
               {
                 label: project?.name ?? "Project",
                 href: `/projects/${projectId}`,
               },
-              { label: crumb },
-            ]
-          : [{ label: project?.name ?? "Project" }]),
+              { label: tab.label },
+            ]),
       ]}
     >
       <div className="max-w-6xl">
-        {!workspace || projects === undefined ? (
+        {!context || projects === undefined ? (
           <p className="text-sm text-muted-foreground" role="status">
             Loading your project…
           </p>
@@ -110,31 +118,44 @@ function ProjectPageContent({
             </Link>
           </section>
         ) : (
-          <>
-            {header ? (
-              header({ firmId: workspace.firmId, projectId })
-            ) : (
-              <PageHeading
-                actions={
-                  typeof actions === "function"
-                    ? actions({ firmId: workspace.firmId, projectId })
-                    : actions
-                }
-                description={
-                  typeof description === "function"
-                    ? description({ firmId: workspace.firmId, projectId })
-                    : description
-                }
-                eyebrow={title ? project.name : project.siteName}
-                title={title ?? project.name}
-              />
-            )}
-            <ProjectTabs projectId={projectId} />
-            {children({ firmId: workspace.firmId, projectId })}
-          </>
+          <ProjectFrameContext.Provider value={context}>
+            <ProjectHeader scope={context.scope} />
+            <ProjectTabs actionSlot={setActionSlot} projectId={projectId} />
+            <div className="mt-6">{children}</div>
+          </ProjectFrameContext.Provider>
         )}
       </div>
     </WorkspaceShell>
+  );
+}
+
+/** Buttons for the current tab, shown at the right of the tab bar. */
+export function ProjectActions({ children }: { children: ReactNode }) {
+  const slot = useContext(ProjectFrameContext)?.actionSlot;
+  return slot ? createPortal(children, slot) : null;
+}
+
+/**
+ * A project tab's content. The shared frame (header and tabs) comes from the
+ * project layout; this adds the tab's buttons and passes the project scope.
+ */
+export function ProjectPage({
+  actions,
+  children,
+}: {
+  actions?: ReactNode | ((scope: ProjectScope) => ReactNode);
+  children: (scope: ProjectScope) => ReactNode;
+}) {
+  const scope = useProjectScope();
+  return (
+    <>
+      {actions ? (
+        <ProjectActions>
+          {typeof actions === "function" ? actions(scope) : actions}
+        </ProjectActions>
+      ) : null}
+      {children(scope)}
+    </>
   );
 }
 

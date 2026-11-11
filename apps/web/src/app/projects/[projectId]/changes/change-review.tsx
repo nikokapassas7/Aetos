@@ -4,20 +4,13 @@ import { revLabel } from "@/lib/utils";
 
 import { useMutation, useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
-import { useParams } from "next/navigation";
 import Link from "next/link";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { api } from "../../../../../../../convex/_generated/api";
 import type { Id } from "../../../../../../../convex/_generated/dataModel";
 import { Button } from "@/components/ui/button";
 import { ImpactPanel } from "./impact-panel";
-import {
-  NoWorkspace,
-  PageHeading,
-  SignedInOnly,
-  WorkspaceShell,
-} from "@/components/workspace-shell";
-import { ProjectTabs } from "../project-tabs";
+import { ProjectPage, secondaryLink } from "../project-page";
 
 type Scope = { firmId: Id<"firms">; projectId: Id<"projects"> };
 type Queue = FunctionReturnType<typeof api.projectChanges.queue>;
@@ -203,63 +196,18 @@ function Badge({
 
 export function ChangeReview() {
   return (
-    <SignedInOnly>
-      <ChangeReviewContent />
-    </SignedInOnly>
-  );
-}
-
-function ChangeReviewContent() {
-  const { projectId: rawProjectId } = useParams<{ projectId: string }>();
-  const projectId = rawProjectId as Id<"projects">;
-  const workspace = useQuery(api.firms.getMyWorkspace, {});
-  const projects = useQuery(
-    api.preparation.listProjects,
-    workspace ? { firmId: workspace.firmId } : "skip",
-  );
-  const project = projects?.find((item) => item._id === projectId);
-  if (workspace === null) return <NoWorkspace />;
-
-  return (
-    <WorkspaceShell
-      active="projects"
-      crumbs={[
-        { label: "Projects", href: "/projects" },
-        { label: project?.name ?? "Project", href: `/projects/${projectId}` },
-        { label: "Changes" },
-      ]}
+    <ProjectPage
+      actions={(scope) => (
+        <Link
+          className={secondaryLink}
+          href={`/projects/${scope.projectId}/impact`}
+        >
+          Deliverable impact
+        </Link>
+      )}
     >
-      <div className="max-w-6xl">
-        {!workspace || projects === undefined ? (
-          <p className="text-sm text-muted-foreground" role="status">
-            Loading your project…
-          </p>
-        ) : !project ? (
-          <section className="rounded-2xl border border-border bg-card p-6 shadow-[var(--shadow-1)]">
-            <h1 className="text-2xl font-semibold">Project not found</h1>
-            <p className="mt-2 text-sm text-muted-foreground">
-              This project may have been removed or you may not have access.
-            </p>
-            <Link
-              className="mt-4 inline-block text-sm text-primary underline"
-              href="/projects"
-            >
-              Back to projects
-            </Link>
-          </section>
-        ) : (
-          <>
-            <PageHeading
-              description="Proposed changes waiting for a reviewer. The current value stays until one is approved."
-              eyebrow={project.name}
-              title="Changes"
-            />
-            <ProjectTabs projectId={projectId} />
-            <ReviewWorkspace scope={{ firmId: workspace.firmId, projectId }} />
-          </>
-        )}
-      </div>
-    </WorkspaceShell>
+      {(scope) => <ReviewWorkspace scope={scope} />}
+    </ProjectPage>
   );
 }
 
