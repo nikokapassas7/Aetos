@@ -13,7 +13,9 @@ import {
   PageHeading,
   SignedInOnly,
   WorkspaceShell,
+  roleLabels,
 } from "@/components/workspace-shell";
+import { SegmentsPanel, SegmentPicker } from "./segments-panel";
 
 export function MembersWorkspace() {
   return (
@@ -31,11 +33,15 @@ function PageShell({ children }: { children: React.ReactNode }) {
   );
 }
 
-const roleNames = {
-  owner: "Owner",
-  admin: "Administrator",
-  engineer: "Engineer",
-};
+type Role = keyof typeof roleLabels;
+type InviteRole = Exclude<Role, "owner">;
+// Order shown in pickers; Enterprise only for the owner.
+const pickable: InviteRole[] = [
+  "engineer",
+  "lead_engineer",
+  "segment_lead",
+  "admin",
+];
 
 function initials(text: string) {
   const parts = text
@@ -52,9 +58,14 @@ function MembersContent() {
     api.firms.listMembers,
     workspace && canManage ? { firmId: workspace.firmId } : "skip",
   );
+  const segmentData = useQuery(
+    api.segments.list,
+    workspace && canManage ? { firmId: workspace.firmId } : "skip",
+  );
   const updateMember = useMutation(api.firms.updateMember);
   const [email, setEmail] = useState("");
-  const [role, setRole] = useState<"engineer" | "admin">("engineer");
+  const [role, setRole] = useState<InviteRole>("engineer");
+  const [inviteSegment, setInviteSegment] = useState("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -70,7 +81,12 @@ function MembersContent() {
       const response = await fetch("/api/firm-invitations", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ firmId: workspace.firmId, email, role }),
+        body: JSON.stringify({
+          firmId: workspace.firmId,
+          email,
+          role,
+          segmentIds: inviteSegment ? [inviteSegment] : [],
+        }),
       });
       const result = (await response.json()) as { error?: string };
       if (!response.ok)
@@ -105,7 +121,7 @@ function MembersContent() {
     return (
       <PageShell>
         <PageHeading
-          description="Ask your firm owner or an administrator to invite people or change roles."
+          description="Ask someone with Enterprise access to invite people, change roles or set segments."
           title="Team"
         />
       </PageShell>
@@ -114,7 +130,7 @@ function MembersContent() {
   return (
     <PageShell>
       <PageHeading
-        description="Invite people and set their role. Who approves engineering values is set per project, on its Changes tab."
+        description="Invite people, set their role and the segments they work in. Who approves engineering values is set per project, on its Changes tab."
         eyebrow={workspace.name}
         title="Team"
       />
@@ -125,7 +141,7 @@ function MembersContent() {
         title="Invite someone"
       >
         <form
-          className="grid gap-3 sm:grid-cols-[1fr_180px_auto] sm:items-end"
+          className="grid gap-3 sm:grid-cols-[1fr_190px_150px_auto] sm:items-end"
           onSubmit={invite}
         >
           <label className="text-sm font-medium" htmlFor="member-email">
@@ -146,15 +162,34 @@ function MembersContent() {
             <select
               className={inputClass}
               id="member-role"
-              onChange={(event) =>
-                setRole(event.target.value as "engineer" | "admin")
-              }
+              onChange={(event) => setRole(event.target.value as InviteRole)}
               value={role}
             >
-              <option value="engineer">Engineer</option>
-              {workspace.role === "owner" ? (
-                <option value="admin">Administrator</option>
-              ) : null}
+              {pickable
+                .filter((r) => r !== "admin" || workspace.role === "owner")
+                .map((r) => (
+                  <option key={r} value={r}>
+                    {roleLabels[r]}
+                  </option>
+                ))}
+            </select>
+          </label>
+          <label className="text-sm font-medium" htmlFor="member-segment">
+            Segment
+            <select
+              className={inputClass}
+              id="member-segment"
+              onChange={(event) => setInviteSegment(event.target.value)}
+              value={inviteSegment}
+            >
+              <option value="">None yet</option>
+              {segmentData?.segments
+                .filter((segment) => !segment.archived)
+                .map((segment) => (
+                  <option key={segment._id} value={segment._id}>
+                    {segment.name}
+                  </option>
+                ))}
             </select>
           </label>
           <Button className="h-10 gap-2 px-4" disabled={busy} type="submit">
@@ -163,14 +198,14 @@ function MembersContent() {
           </Button>
           {message ? (
             <p
-              className="text-sm text-emerald-700 sm:col-span-3 dark:text-emerald-300"
+              className="text-sm text-emerald-700 sm:col-span-4 dark:text-emerald-300"
               role="status"
             >
               {message}
             </p>
           ) : null}
           {error ? (
-            <p className="text-sm text-destructive sm:col-span-3" role="alert">
+            <p className="text-sm text-destructive sm:col-span-4" role="alert">
               {error}
             </p>
           ) : null}
@@ -180,7 +215,7 @@ function MembersContent() {
       <Panel
         bodyClassName="p-0 sm:p-0"
         className="mt-6"
-        description="Engineers see the projects they create, review or lead a visit on. Owners and administrators see every project."
+        description="Enterprise sees every project and edits the ones they are on. Segment Leads edit their segments and staff projects. Lead Engineers and Engineers / Designers edit projects they are on and read the rest of their segments."
         title={`Members (${data.members.filter((m) => m.status === "active").length})`}
       >
         <ul className="divide-y divide-border/70">
@@ -212,93 +247,135 @@ function MembersContent() {
                     ) : null}
                   </div>
                 </div>
-                {member.role === "owner" ? (
-                  <Pill tone="info">Owner</Pill>
-                ) : inactive ? (
-                  <Pill>No access</Pill>
-                ) : (
-                  <div className="flex items-center gap-2">
-                    <select
-                      aria-label={`Role for ${label}`}
-                      className="h-9 rounded-lg border border-input bg-background px-2 text-[13px]"
+                <div className="flex flex-wrap items-center gap-2">
+                  {!inactive && segmentData ? (
+                    <SegmentPicker
                       disabled={busy}
-                      onChange={async (event) => {
+                      label={label}
+                      onChange={async (segmentIds) => {
                         setBusy(true);
                         setError(null);
                         try {
                           await updateMember({
                             firmId: workspace.firmId,
                             membershipId: member._id as Id<"memberships">,
-                            role: event.target.value as "admin" | "engineer",
+                            segmentIds,
                           });
                         } catch {
-                          setError("We couldn’t update this person’s role.");
+                          setError(
+                            "We couldn’t update this person’s segments.",
+                          );
                         } finally {
                           setBusy(false);
                         }
                       }}
-                      value={member.role}
-                    >
-                      <option value="engineer">{roleNames.engineer}</option>
-                      {workspace.role === "owner" ? (
-                        <option value="admin">{roleNames.admin}</option>
-                      ) : null}
-                    </select>
-                    {confirming === member._id ? (
-                      <>
-                        <Button
-                          className="h-9 px-3"
-                          disabled={busy}
-                          onClick={async () => {
-                            setBusy(true);
-                            setError(null);
-                            try {
-                              await updateMember({
-                                firmId: workspace.firmId,
-                                membershipId: member._id as Id<"memberships">,
-                                status: "inactive",
-                              });
-                              setConfirming(null);
-                            } catch {
-                              setError(
-                                "We couldn’t remove this person’s access.",
-                              );
-                            } finally {
-                              setBusy(false);
-                            }
-                          }}
-                          type="button"
-                          variant="destructive"
-                        >
-                          Confirm remove
-                        </Button>
-                        <Button
-                          className="h-9 px-3"
-                          onClick={() => setConfirming(null)}
-                          type="button"
-                          variant="ghost"
-                        >
-                          Keep
-                        </Button>
-                      </>
-                    ) : (
-                      <Button
-                        className="h-9 px-3 text-destructive hover:text-destructive"
+                      segments={segmentData.segments}
+                      value={member.segmentIds as Id<"segments">[]}
+                    />
+                  ) : null}
+                  {member.role === "owner" ? (
+                    <Pill tone="info">{roleLabels.owner}</Pill>
+                  ) : inactive ? (
+                    <Pill>No access</Pill>
+                  ) : (
+                    <div className="flex items-center gap-2">
+                      <select
+                        aria-label={`Role for ${label}`}
+                        className="h-9 rounded-lg border border-input bg-background px-2 text-[13px]"
                         disabled={busy}
-                        onClick={() => setConfirming(member._id)}
-                        type="button"
-                        variant="outline"
+                        onChange={async (event) => {
+                          setBusy(true);
+                          setError(null);
+                          try {
+                            await updateMember({
+                              firmId: workspace.firmId,
+                              membershipId: member._id as Id<"memberships">,
+                              role: event.target.value as InviteRole,
+                            });
+                          } catch {
+                            setError("We couldn’t update this person’s role.");
+                          } finally {
+                            setBusy(false);
+                          }
+                        }}
+                        value={member.role}
                       >
-                        Remove access
-                      </Button>
-                    )}
-                  </div>
-                )}
+                        {pickable
+                          .filter(
+                            (r) =>
+                              r !== "admin" ||
+                              workspace.role === "owner" ||
+                              member.role === "admin",
+                          )
+                          .map((r) => (
+                            <option key={r} value={r}>
+                              {roleLabels[r]}
+                            </option>
+                          ))}
+                      </select>
+                      {confirming === member._id ? (
+                        <>
+                          <Button
+                            className="h-9 px-3"
+                            disabled={busy}
+                            onClick={async () => {
+                              setBusy(true);
+                              setError(null);
+                              try {
+                                await updateMember({
+                                  firmId: workspace.firmId,
+                                  membershipId: member._id as Id<"memberships">,
+                                  status: "inactive",
+                                });
+                                setConfirming(null);
+                              } catch {
+                                setError(
+                                  "We couldn’t remove this person’s access.",
+                                );
+                              } finally {
+                                setBusy(false);
+                              }
+                            }}
+                            type="button"
+                            variant="destructive"
+                          >
+                            Confirm remove
+                          </Button>
+                          <Button
+                            className="h-9 px-3"
+                            onClick={() => setConfirming(null)}
+                            type="button"
+                            variant="ghost"
+                          >
+                            Keep
+                          </Button>
+                        </>
+                      ) : (
+                        <Button
+                          className="h-9 px-3 text-destructive hover:text-destructive"
+                          disabled={busy}
+                          onClick={() => setConfirming(member._id)}
+                          type="button"
+                          variant="outline"
+                        >
+                          Remove access
+                        </Button>
+                      )}
+                    </div>
+                  )}
+                </div>
               </li>
             );
           })}
         </ul>
       </Panel>
+
+      {segmentData ? (
+        <SegmentsPanel
+          firmId={workspace.firmId}
+          segments={segmentData.segments}
+        />
+      ) : null}
 
       {data.invitations.length ? (
         <Panel
@@ -318,8 +395,7 @@ function MembersContent() {
                   </p>
                   <p className="text-[13px] text-muted-foreground">
                     Invited as{" "}
-                    {roleNames[invitation.role as keyof typeof roleNames] ??
-                      invitation.role}
+                    {roleLabels[invitation.role as Role] ?? invitation.role}
                   </p>
                 </div>
                 <Button

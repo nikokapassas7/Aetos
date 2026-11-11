@@ -32,12 +32,15 @@ async function requireLeader(
 export const get = query({
   args: projectScope,
   handler: async (ctx, args) => {
-    const { project, manager } = await requireProjectAccess(
+    const { project, manager, level } = await requireProjectAccess(
       ctx,
       args.firmId,
       args.projectId,
       "view",
     );
+    const segment = project.segmentId
+      ? await ctx.db.get(project.segmentId)
+      : null;
     return {
       name: project.name,
       siteName: project.siteName,
@@ -49,6 +52,9 @@ export const get = query({
         : null,
       customMilestoneTypes: project.customMilestoneTypes ?? [],
       canManage: manager,
+      // False for people who can read this project but are not on it.
+      canEdit: level === "edit",
+      segment: segment?.name ?? null,
     };
   },
 });

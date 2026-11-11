@@ -44,6 +44,7 @@ function ProjectsContent() {
   const [creating, setCreating] = useState(params.get("new") === "1");
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<"active" | "all">("active");
+  const [segment, setSegment] = useState("");
 
   const projects = overview?.projects;
   const visible = useMemo(() => {
@@ -51,15 +52,24 @@ function ProjectsContent() {
     return (projects ?? []).filter(
       (project) =>
         (filter === "all" || project.status === "active") &&
+        (!segment || (project.segmentId ?? "none") === segment) &&
         (!text ||
           `${project.name} ${project.siteName} ${project.number ?? ""}`
             .toLowerCase()
             .includes(text)),
     );
-  }, [filter, projects, query]);
+  }, [filter, projects, query, segment]);
+  const segmentOptions = useMemo(() => {
+    const seen = new Map<string, string>();
+    for (const project of projects ?? [])
+      if (project.segmentId && project.segment)
+        seen.set(project.segmentId, project.segment);
+    return [...seen].sort((a, b) => a[1].localeCompare(b[1]));
+  }, [projects]);
 
   if (workspace === null) return <NoWorkspace />;
-  const canCreate = Boolean(workspace);
+  // Engineers / Designers do not start projects (decision 2026-11-11).
+  const canCreate = Boolean(workspace) && workspace?.role !== "engineer";
 
   return (
     <WorkspaceShell active="projects" crumbs={[{ label: "Projects" }]}>
@@ -84,14 +94,16 @@ function ProjectsContent() {
         <div className="mt-8">
           <EmptyState
             action={
-              <Button className="h-10 px-4" onClick={() => setCreating(true)}>
-                <Plus aria-hidden="true" />
-                Create your first project
-              </Button>
+              canCreate ? (
+                <Button className="h-10 px-4" onClick={() => setCreating(true)}>
+                  <Plus aria-hidden="true" />
+                  Create your first project
+                </Button>
+              ) : undefined
             }
             title="No projects yet"
           >
-            Projects you create, review or lead a site visit on appear here.
+            Projects in your segment, and projects you are on, appear here.
           </EmptyState>
         </div>
       ) : (
@@ -131,6 +143,22 @@ function ProjectsContent() {
                   </button>
                 ))}
               </span>
+              {segmentOptions.length ? (
+                <select
+                  aria-label="Segment"
+                  className="h-9 rounded-lg border border-input bg-background px-2 text-[13px] font-normal"
+                  onChange={(event) => setSegment(event.target.value)}
+                  value={segment}
+                >
+                  <option value="">All segments</option>
+                  {segmentOptions.map(([id, name]) => (
+                    <option key={id} value={id}>
+                      {name}
+                    </option>
+                  ))}
+                  <option value="none">No segment</option>
+                </select>
+              ) : null}
             </span>
           }
         >
@@ -149,9 +177,11 @@ function ProjectsContent() {
           )}
         </Panel>
       )}
-      {workspace ? (
+      {workspace && canCreate ? (
         <NewProjectDialog
+          enterprise={workspace.role === "owner" || workspace.role === "admin"}
           firmId={workspace.firmId}
+          mySegments={workspace.segmentIds}
           onClose={() => setCreating(false)}
           onCreated={(projectId) => router.push(`/projects/${projectId}`)}
           open={creating}
@@ -163,16 +193,25 @@ function ProjectsContent() {
 
 function NewProjectDialog({
   firmId,
+  enterprise,
+  mySegments,
   open,
   onClose,
   onCreated,
 }: {
   firmId: Id<"firms">;
+  enterprise: boolean;
+  mySegments: Id<"segments">[];
   open: boolean;
   onClose: () => void;
   onCreated: (projectId: Id<"projects">) => void;
 }) {
   const createProject = useMutation(api.preparation.createProject);
+  const segmentData = useQuery(api.segments.list, open ? { firmId } : "skip");
+  const segments = (segmentData?.segments ?? []).filter(
+    (segment) =>
+      !segment.archived && (enterprise || mySegments.includes(segment._id)),
+  );
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -189,6 +228,7 @@ function NewProjectDialog({
         siteName: text("site"),
         number: text("number") || undefined,
         description: text("description") || undefined,
+        segmentId: (text("segment") || undefined) as Id<"segments"> | undefined,
       });
       onClose();
       onCreated(projectId);
@@ -235,6 +275,24 @@ function NewProjectDialog({
           <span className="text-muted-foreground">(optional)</span>
           <input className={inputClass} maxLength={40} name="number" />
         </label>
+        {segments.length ? (
+          <label className="text-sm font-medium sm:col-span-2">
+            Segment
+            <select
+              className={inputClass}
+              defaultValue={segments.length === 1 ? segments[0]._id : ""}
+              name="segment"
+              required={!enterprise}
+            >
+              {enterprise ? <option value="">None yet</option> : null}
+              {segments.map((segment) => (
+                <option key={segment._id} value={segment._id}>
+                  {segment.name}
+                </option>
+              ))}
+            </select>
+          </label>
+        ) : null}
         <label className="text-sm font-medium sm:col-span-2">
           Brief description{" "}
           <span className="text-muted-foreground">(optional)</span>

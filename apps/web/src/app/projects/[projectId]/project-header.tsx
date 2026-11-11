@@ -78,6 +78,31 @@ export function ProjectHeader({ scope }: { scope: ProjectScope }) {
             {details.name}
           </h1>
           <p className="mt-2 flex flex-wrap items-center gap-2 text-xs">
+            {!details.canEdit ? (
+              <span
+                className={cn(
+                  "rounded-full border px-2.5 py-1 font-semibold",
+                  light
+                    ? "border-white/40 bg-white/15"
+                    : "border-amber-500/40 bg-amber-500/10 text-amber-800 dark:text-amber-200",
+                )}
+                title="You can read this project. A Segment Lead can put you on it so you can make changes."
+              >
+                View only
+              </span>
+            ) : null}
+            {details.segment ? (
+              <span
+                className={cn(
+                  "rounded-full border px-2.5 py-1 font-semibold",
+                  light
+                    ? "border-white/40 bg-white/15"
+                    : "border-border bg-muted text-muted-foreground",
+                )}
+              >
+                {details.segment}
+              </span>
+            ) : null}
             {phase ? (
               <span
                 className={cn(
@@ -112,7 +137,7 @@ export function ProjectHeader({ scope }: { scope: ProjectScope }) {
           </p>
         </div>
         <div className="flex shrink-0 flex-wrap gap-2">
-          <SiteVisitButton scope={scope} />
+          {details.canEdit ? <SiteVisitButton scope={scope} /> : null}
           {details.canManage ? (
             <Button
               onClick={() => setEditing(true)}

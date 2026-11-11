@@ -1,6 +1,7 @@
 "use client";
 
 import { useQuery } from "convex/react";
+import { ProjectPeople } from "./project-people";
 import Link from "next/link";
 import { Panel, PanelLink, Pill, localToday } from "@/components/ui/panel";
 import type { FunctionReturnType } from "convex/server";
@@ -95,6 +96,7 @@ function HomeBody({ scope }: { scope: ProjectScope }) {
         />
         <RegisterCard base={base} equipment={data.equipment} />
         <IssuesCard base={base} issues={data.issues} />
+        <ProjectPeople scope={scope} />
       </div>
     </div>
   );

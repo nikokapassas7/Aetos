@@ -8,7 +8,11 @@ type InvitationRequest = {
   firmId?: unknown;
   email?: unknown;
   role?: unknown;
+  segmentIds?: unknown;
 };
+
+const ROLES = ["admin", "segment_lead", "lead_engineer", "engineer"] as const;
+type InviteRole = (typeof ROLES)[number];
 
 export async function POST(request: Request) {
   const { userId, getToken } = await auth();
@@ -24,7 +28,11 @@ export async function POST(request: Request) {
   if (
     typeof body?.firmId !== "string" ||
     typeof body.email !== "string" ||
-    (body.role !== "engineer" && body.role !== "admin")
+    !ROLES.includes(body.role as InviteRole) ||
+    (body.segmentIds !== undefined &&
+      (!Array.isArray(body.segmentIds) ||
+        body.segmentIds.length > 20 ||
+        body.segmentIds.some((id) => typeof id !== "string")))
   ) {
     return Response.json(
       { error: "Check the email address and role." },
@@ -49,7 +57,8 @@ export async function POST(request: Request) {
     invitationId = await convex.mutation(api.firms.createInvitation, {
       firmId: body.firmId as Id<"firms">,
       email: body.email,
-      role: body.role,
+      role: body.role as InviteRole,
+      segmentIds: body.segmentIds as Id<"segments">[] | undefined,
       token,
     });
   } catch {

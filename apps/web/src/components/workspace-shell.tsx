@@ -24,10 +24,14 @@ import { ThemeToggle } from "@/components/theme-toggle";
 export type WorkspaceSection = "home" | "projects" | "team";
 export type Crumb = { label: string; href?: string };
 
+// The four roles from the RBAC sheet. Owner and admin are both Enterprise;
+// the owner founded the firm.
 export const roleLabels = {
-  owner: "Owner",
-  admin: "Administrator",
-  engineer: "Engineer",
+  owner: "Enterprise (owner)",
+  admin: "Enterprise",
+  segment_lead: "Segment Lead",
+  lead_engineer: "Lead Engineer",
+  engineer: "Engineer / Designer",
 } as const;
 
 /**

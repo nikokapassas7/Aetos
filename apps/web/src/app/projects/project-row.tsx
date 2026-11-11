@@ -49,6 +49,7 @@ export function ProjectRow({
           {project.status !== "active" ? (
             <Pill>{statusLabels[project.status] ?? project.status}</Pill>
           ) : null}
+          {!project.canEdit ? <Pill>View only</Pill> : null}
         </span>
         <span className="mt-1 flex items-center gap-1.5 truncate text-[13px] text-muted-foreground">
           {project.number ? (
@@ -57,6 +58,12 @@ export function ProjectRow({
           {project.number ? <span aria-hidden="true">·</span> : null}
           <MapPin aria-hidden="true" className="size-3.5 shrink-0" />
           <span className="truncate">{project.siteName}</span>
+          {project.segment ? (
+            <>
+              <span aria-hidden="true">·</span>
+              <span className="shrink-0">{project.segment}</span>
+            </>
+          ) : null}
         </span>
         {compact ? (
           <span className="mt-2 flex flex-wrap gap-1.5">

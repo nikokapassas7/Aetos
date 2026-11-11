@@ -8,26 +8,26 @@ Aetos Flow gives each MEP project a live, source-linked equipment and specificat
 
 ## Where the detail lives
 
-| Need | Document |
-|---|---|
-| Requirements (FR-P0-001 … FR-P4-002) | [Requirements index](site-visit-workflow/requirements-package/requirements/00-index.md) |
-| Prioritised capabilities | [Prioritized feature list](site-visit-workflow/requirements-package/requirements/03-prioritized-feature-list.md) |
-| Design | [Rebaseline design index](site-visit-workflow/solutions-package/design/rebaseline/00-index.md) |
-| Build order and status | [Rebaseline implementation package](../.framework-output/implementation/site-visit-workflow/rebaseline/implementation-package.md), [increment status](../.framework-output/implementation/site-visit-workflow/rebaseline/increment-status.md) |
-| Discussion concept | [MEP project delivery concept](mep-project-delivery-concept.md) |
+| Need                                 | Document                                                                                                                                                                                                                                      |
+| ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Requirements (FR-P0-001 … FR-P4-002) | [Requirements index](site-visit-workflow/requirements-package/requirements/00-index.md)                                                                                                                                                       |
+| Prioritised capabilities             | [Prioritized feature list](site-visit-workflow/requirements-package/requirements/03-prioritized-feature-list.md)                                                                                                                              |
+| Design                               | [Rebaseline design index](site-visit-workflow/solutions-package/design/rebaseline/00-index.md)                                                                                                                                                |
+| Build order and status               | [Rebaseline implementation package](../.framework-output/implementation/site-visit-workflow/rebaseline/implementation-package.md), [increment status](../.framework-output/implementation/site-visit-workflow/rebaseline/increment-status.md) |
+| Discussion concept                   | [MEP project delivery concept](mep-project-delivery-concept.md)                                                                                                                                                                               |
 
 ## Capability areas
 
-| Code | Area | Priority |
-|---|---|---|
-| A | Live equipment and specification record | P0 |
-| B | Find and use the record (room/system lookup) | P0 |
-| C | Bring data in (schedule import, visit bridge) | P0 |
-| D | Changes and deliverable impact | P1 |
-| F | Engineering coordination by stage and deliverable | P2 |
-| E | Site visits as supporting evidence intake | P3 |
-| G | Issue packages and transmittals | P4 |
-| H | Firm workspace, access and trust | Foundation |
+| Code | Area                                              | Priority   |
+| ---- | ------------------------------------------------- | ---------- |
+| A    | Live equipment and specification record           | P0         |
+| B    | Find and use the record (room/system lookup)      | P0         |
+| C    | Bring data in (schedule import, visit bridge)     | P0         |
+| D    | Changes and deliverable impact                    | P1         |
+| F    | Engineering coordination by stage and deliverable | P2         |
+| E    | Site visits as supporting evidence intake         | P3         |
+| G    | Issue packages and transmittals                   | P4         |
+| H    | Firm workspace, access and trust                  | Foundation |
 
 ## Archived documents
 
@@ -53,9 +53,11 @@ Three requirement ID schemes exist. Use the rebaseline IDs (`FR-P0-001` style) f
 10. **AI suggestion screens hidden (2026-11-11, default).** The visit suggestion review is unreachable until AI processing exists; the code is kept.
 11. **Brand descriptor (2026-11-11, default).** "MEP project record" with the line "The current answer, with its source." The survey-led lines are retired.
 12. **Value types (2026-11-11, accepted by the product owner).** Specification values can be text, number (with units), yes/no or date (YYYY-MM-DD). Instead of a fixed pick-list, forms suggest field names and text values already used in the project, and a known field name fills in its usual type and units.
-14. **Direct edits to draft items (2026-11-11, accepted by the product owner).** An equipment item with no approved value and no proposal in review is a draft: anyone who can edit the project can change its details (tag, type, room, system and so on) directly, logged as a `draft_edited` event with before and after. Once a proposal is waiting or anything is approved, details change only through change review. Specification values always go through review.
-13. **Hardening (2026-11-11).** Security headers on every response; a production build without sign-in keys serves only the home and sign-in pages and refuses API routes; member display names come from sign-in, not email.
+13. **Direct edits to draft items (2026-11-11, accepted by the product owner).** An equipment item with no approved value and no proposal in review is a draft: anyone who can edit the project can change its details (tag, type, room, system and so on) directly, logged as a `draft_edited` event with before and after. Once a proposal is waiting or anything is approved, details change only through change review. Specification values always go through review.
+14. **Hardening (2026-11-11).** Security headers on every response; a production build without sign-in keys serves only the home and sign-in pages and refuses API routes; member display names come from sign-in, not email.
 15. **Simpler deliverables (2026-11-11, asked for by the product owner).** The Deliverables tab is one list with stage tags (filter chips per stage, a search box and an Add button), like issues tagged to an epic. Each deliverable opens its own page with details, files and revisions (upload a file up to 100 MB or give a document number or link; the named reviewer accepts or sends it back), comments and a change log. Stage readiness no longer has its own card on the Overview. Blockers and dependencies stay in the backend but have no screen for now. File download links come from Convex storage and are hard to guess but not signed per user; acceptable for synthetic pilot data, to revisit before real customer files (H7).
+
+16. **Segments and four roles (2026-11-11, from the product owner's RBAC sheet; defaults shown to him while he reviews).** Company > segments > projects. Roles: Enterprise (the owner and administrators; reads every project, manages the team and segments, edits only projects they are on), Segment Lead (edits every project in their segments, reads the rest of the firm, puts people on projects and names reviewers there), Lead Engineer (edits projects they are on, reads the rest of their segments; recommended over the sheet's "whole segment", one switch in `convex/access.ts`), Engineer / Designer (edits projects they are on, reads the rest of their segments). A person can be in several segments; a project is in at most one. Projects with no segment are seen by Enterprise, Segment Leads and the people on them. Read-only members can run no project change at all. Named project reviewers stay separate from role and still cannot approve their own changes. Engineers / Designers do not start projects. Existing owners and administrators became Enterprise, engineers became Engineer / Designer. Screens that offer edit buttons still show them to read-only members; the server refuses the change and says why.
 
 ## Open decisions
 

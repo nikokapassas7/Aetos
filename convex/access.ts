@@ -213,7 +213,8 @@ export async function subjectHasProjectAccess(
   const project = await ctx.db.get(projectId);
   if (!project || project.firmId !== firmId) return false;
   const rights = await projectAccessFor(ctx, membership, project);
-  return rights.level !== "none";
+  // Work goes only to people who can change the project.
+  return rights.level === "edit";
 }
 
 /**

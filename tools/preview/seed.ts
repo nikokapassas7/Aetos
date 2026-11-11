@@ -14,7 +14,7 @@ export const PEOPLE = [
     subject: "preview-lead",
     email: "lead@example.test",
     name: "Priya Shah",
-    role: "engineer",
+    role: "lead_engineer",
   },
   {
     subject: "preview-reviewer",
@@ -26,7 +26,13 @@ export const PEOPLE = [
     subject: "preview-admin",
     email: "admin@example.test",
     name: "Jordan Lee",
-    role: "admin",
+    role: "segment_lead",
+  },
+  {
+    subject: "preview-electrical",
+    email: "electrical@example.test",
+    name: "Dana Ruiz",
+    role: "engineer",
   },
 ] as const;
 
@@ -42,6 +48,19 @@ export async function seedPreview(t: TestConvex<typeof schema>) {
       ownerSubject: "preview-owner",
       createdAt: Date.now(),
     });
+    // Company > segments > projects (RBAC sheet, 2026-11-11).
+    const mechanical = await ctx.db.insert("segments", {
+      firmId,
+      name: "Mechanical",
+      createdBy: "preview-owner",
+      createdAt: Date.now(),
+    });
+    const electrical = await ctx.db.insert("segments", {
+      firmId,
+      name: "Electrical",
+      createdBy: "preview-owner",
+      createdAt: Date.now(),
+    });
     for (const person of PEOPLE)
       await ctx.db.insert("memberships", {
         firmId,
@@ -49,6 +68,12 @@ export async function seedPreview(t: TestConvex<typeof schema>) {
         email: person.email,
         name: person.name,
         role: person.role,
+        segmentIds:
+          person.role === "owner"
+            ? []
+            : person.subject === "preview-electrical"
+              ? [electrical]
+              : [mechanical],
         status: "active",
         createdAt: Date.now(),
       });
@@ -70,6 +95,21 @@ export async function seedPreview(t: TestConvex<typeof schema>) {
   });
   const projectId = seeded.projectId;
   const scope = { firmId, projectId };
+  // The project sits in Mechanical; Alex (Enterprise) is on it.
+  await t.run(async (ctx) => {
+    const mechanical = (await ctx.db.query("segments").collect()).find(
+      (segment) => segment.name === "Mechanical",
+    );
+    await ctx.db.patch(projectId, { segmentId: mechanical?._id });
+    await ctx.db.insert("projectMembers", {
+      firmId,
+      projectId,
+      subject: "preview-owner",
+      active: true,
+      addedBy: "preview-owner",
+      addedAt: Date.now(),
+    });
+  });
   await owner.mutation(api.projectDetails.update, {
     ...scope,
     name: "DC-1 Data Centre Fit-out",
@@ -185,11 +225,26 @@ export async function seedPreview(t: TestConvex<typeof schema>) {
       ),
     );
 
-  await owner.mutation(api.preparation.createProject, {
+  const electrical = await t.run(async (ctx) =>
+    (await ctx.db.query("segments").collect()).find(
+      (segment) => segment.name === "Electrical",
+    ),
+  );
+  const { projectId: clinic } = await owner.mutation(
+    api.preparation.createProject,
+    {
+      firmId,
+      name: "Harbour Clinic Power Upgrade",
+      siteName: "12 Wharf Road",
+      number: "NL-2057",
+      segmentId: electrical?._id,
+    },
+  );
+  await owner.mutation(api.segments.setProjectMember, {
     firmId,
-    name: "Harbour Clinic HVAC Upgrade",
-    siteName: "12 Wharf Road",
-    number: "NL-2057",
+    projectId: clinic,
+    subject: "preview-electrical",
+    active: true,
   });
   return PEOPLE.map(({ subject, email, name, role }) => ({
     subject,

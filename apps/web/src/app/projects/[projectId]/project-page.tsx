@@ -167,6 +167,8 @@ export function errorMessage(cause: unknown) {
     return "Impacts can be answered once the change is approved.";
   if (value.includes("INVALID_DETAILS"))
     return "Fill in the required fields (a reason is required) within the length limits.";
+  if (value.includes("FORBIDDEN_READ_ONLY"))
+    return "You can view this project but not change it. A Segment Lead can put you on the project.";
   if (value.includes("FORBIDDEN"))
     return "Your account cannot perform this action for this project.";
   if (value.includes("CONFLICT"))
