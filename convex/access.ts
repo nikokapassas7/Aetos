@@ -1,7 +1,37 @@
-import type { Id } from "./_generated/dataModel.js";
+import type { Doc, Id } from "./_generated/dataModel.js";
 import type { QueryCtx } from "./_generated/server.js";
 
 type AccessContext = Pick<QueryCtx, "auth" | "db">;
+
+/**
+ * Firm roles (decision 2026-11-11, from the RBAC and segment sheet):
+ * - owner / admin = Enterprise: sees every project read-only, manages the
+ *   team and segments, edits only projects they are on. The owner founded
+ *   the firm and is the only one who can name or remove other Enterprise
+ *   members.
+ * - segment_lead: edits every project in their segments, reads the rest of
+ *   the firm, puts people on projects in their segments.
+ * - lead_engineer: edits projects they are on, reads the rest of their
+ *   segments, assigns work items on projects they edit.
+ * - engineer (Engineer / Designer): edits projects they are on, reads the rest
+ *   of their segments.
+ */
+export type FirmRole = Doc<"memberships">["role"];
+export const ALL_ROLES: FirmRole[] = [
+  "owner",
+  "admin",
+  "segment_lead",
+  "lead_engineer",
+  "engineer",
+];
+
+// The sheet gave Lead Engineers write access to their whole segment; the
+// recommended default limits it to projects they are on. One switch.
+export const LEAD_ENGINEER_EDITS_WHOLE_SEGMENT = false;
+
+export function isEnterprise(role: FirmRole) {
+  return role === "owner" || role === "admin";
+}
 
 /** How a firm member is shown to others: name, else email, else fallback. */
 export function memberLabel(
@@ -42,7 +72,7 @@ export async function requireFirmMembership(
 export async function requireFirmRole(
   ctx: AccessContext,
   firmId: Id<"firms">,
-  roles: Array<"owner" | "admin" | "engineer">,
+  roles: FirmRole[],
 ) {
   const access = await requireFirmMembership(ctx, firmId);
   if (!roles.includes(access.membership.role)) {
@@ -66,48 +96,107 @@ export async function isProjectReviewer(
   return Boolean(row?.active);
 }
 
+/**
+ * Whether someone is "on" a project: put on it by a Segment Lead or
+ * Enterprise, its creator, a named reviewer, or the lead of one of its visits.
+ */
+export async function isOnProject(
+  ctx: AccessContext,
+  project: Doc<"projects">,
+  subject: string,
+) {
+  if (project.createdBy === subject) return true;
+  const member = await ctx.db
+    .query("projectMembers")
+    .withIndex("by_project_and_subject", (q) =>
+      q.eq("projectId", project._id).eq("subject", subject),
+    )
+    .first();
+  if (member?.active) return true;
+  if (await isProjectReviewer(ctx, project._id, subject)) return true;
+  const ledVisit = await ctx.db
+    .query("siteVisits")
+    .withIndex("by_project_and_lead", (q) =>
+      q.eq("projectId", project._id).eq("leadSubject", subject),
+    )
+    .first();
+  return Boolean(ledVisit);
+}
+
+export type ProjectLevel = "none" | "view" | "edit";
+
+/** Pure rule: what a role may do on a project, given its ties to it. */
+export function levelFor(
+  role: FirmRole,
+  onProject: boolean,
+  inSegment: boolean,
+  hasSegment: boolean,
+): ProjectLevel {
+  if (isEnterprise(role)) return onProject ? "edit" : "view";
+  if (role === "segment_lead")
+    return inSegment || !hasSegment || onProject ? "edit" : "view";
+  if (onProject) return "edit";
+  if (role === "lead_engineer" && inSegment)
+    return LEAD_ENGINEER_EDITS_WHOLE_SEGMENT ? "edit" : "view";
+  return inSegment ? "view" : "none";
+}
+
+export async function projectAccessFor(
+  ctx: AccessContext,
+  membership: Doc<"memberships">,
+  project: Doc<"projects">,
+) {
+  const subject = membership.subject;
+  const reviewer = await isProjectReviewer(ctx, project._id, subject);
+  const onProject = reviewer || (await isOnProject(ctx, project, subject));
+  const inSegment = Boolean(
+    project.segmentId && membership.segmentIds?.includes(project.segmentId),
+  );
+  const level = levelFor(
+    membership.role,
+    onProject,
+    inSegment,
+    Boolean(project.segmentId),
+  );
+  return {
+    level,
+    reviewer,
+    onProject,
+    inSegment,
+    // Leads a project: milestones, details, work assignment, issuing.
+    manager: level === "edit" && membership.role !== "engineer",
+    // Puts people on the project and names its reviewers.
+    canAssignPeople:
+      isEnterprise(membership.role) ||
+      (membership.role === "segment_lead" && level === "edit"),
+  };
+}
+
 // "review" means technical approval authority: only a named project reviewer
-// (decision 2026-10-28), whatever their firm role. Owners and administrators
-// name reviewers, and can name themselves.
+// (decision 2026-10-28), whatever their firm role. A read-only member can run
+// no mutation on the project, whatever permission the caller asked for.
 export async function requireProjectAccess(
   ctx: AccessContext,
   firmId: Id<"firms">,
   projectId: Id<"projects">,
   permission: "view" | "edit" | "review",
 ) {
-  const access = await requireFirmRole(ctx, firmId, [
-    "engineer",
-    "admin",
-    "owner",
-  ]);
+  const access = await requireFirmMembership(ctx, firmId);
   const project = await ctx.db.get(projectId);
   if (!project || project.firmId !== firmId) throw new Error("FORBIDDEN");
-  const reviewer = await isProjectReviewer(
-    ctx,
-    projectId,
-    access.identity.subject,
-  );
-  if (
-    access.membership.role === "engineer" &&
-    project.createdBy !== access.identity.subject &&
-    !reviewer
-  ) {
-    const ledVisit = await ctx.db
-      .query("siteVisits")
-      .withIndex("by_project_and_lead", (q) =>
-        q.eq("projectId", projectId).eq("leadSubject", access.identity.subject),
-      )
-      .first();
-    if (!ledVisit) throw new Error("FORBIDDEN");
-  }
-  if (permission === "review" && !reviewer) throw new Error("FORBIDDEN");
+  const rights = await projectAccessFor(ctx, access.membership, project);
+  if (rights.level === "none") throw new Error("FORBIDDEN");
+  const writing = typeof (ctx.db as { insert?: unknown }).insert === "function";
+  if ((permission !== "view" || writing) && rights.level !== "edit")
+    throw new Error("FORBIDDEN_READ_ONLY");
+  if (permission === "review" && !rights.reviewer) throw new Error("FORBIDDEN");
   if (permission !== "view" && permission !== "edit" && permission !== "review")
     throw new Error("FORBIDDEN");
-  return { ...access, project, reviewer };
+  return { ...access, project, ...rights };
 }
 
-// Whether a firm member could open this project, ignoring the action asked
-// for. Used before naming someone as an owner or reviewer of project work.
+// Whether a firm member could edit this project. Used before naming someone
+// as an owner or reviewer of project work.
 export async function subjectHasProjectAccess(
   ctx: AccessContext,
   firmId: Id<"firms">,
@@ -121,16 +210,50 @@ export async function subjectHasProjectAccess(
     )
     .unique();
   if (!membership || membership.status !== "active") return false;
-  if (membership.role !== "engineer") return true;
   const project = await ctx.db.get(projectId);
   if (!project || project.firmId !== firmId) return false;
-  if (project.createdBy === subject) return true;
-  if (await isProjectReviewer(ctx, projectId, subject)) return true;
-  const ledVisit = await ctx.db
-    .query("siteVisits")
-    .withIndex("by_project_and_lead", (q) =>
-      q.eq("projectId", projectId).eq("leadSubject", subject),
-    )
-    .first();
-  return Boolean(ledVisit);
+  const rights = await projectAccessFor(ctx, membership, project);
+  return rights.level !== "none";
+}
+
+/**
+ * Visit screens: the visit lead, or anyone who can open its project. Changes
+ * (any mutation) need edit rights on the project unless you lead the visit.
+ */
+export async function canOpenVisit(
+  ctx: AccessContext,
+  membership: Doc<"memberships">,
+  visit: Doc<"siteVisits">,
+) {
+  if (visit.leadSubject === membership.subject) return true;
+  const project = await ctx.db.get(visit.projectId);
+  if (!project || project.firmId !== membership.firmId) return false;
+  const { level } = await projectAccessFor(ctx, membership, project);
+  const writing = typeof (ctx.db as { insert?: unknown }).insert === "function";
+  return writing ? level === "edit" : level !== "none";
+}
+
+/**
+ * Who can start a project (decision 2026-11-11): Enterprise in any segment;
+ * Segment Leads and Lead Engineers in one of their segments. Engineers and
+ * Designers cannot. The creator is on the project from the start.
+ */
+export async function requireProjectCreator(
+  ctx: AccessContext,
+  firmId: Id<"firms">,
+  segmentId: Id<"segments"> | undefined,
+) {
+  const access = await requireFirmMembership(ctx, firmId);
+  const { role, segmentIds = [] } = access.membership;
+  if (role === "engineer") throw new Error("FORBIDDEN");
+  if (segmentId) {
+    const segment = await ctx.db.get(segmentId);
+    if (!segment || segment.firmId !== firmId || segment.archived)
+      throw new Error("SEGMENT_NOT_FOUND");
+    if (!isEnterprise(role) && !segmentIds.includes(segmentId))
+      throw new Error("FORBIDDEN");
+  } else if (!isEnterprise(role) && segmentIds.length > 0) {
+    throw new Error("SEGMENT_REQUIRED");
+  }
+  return access;
 }

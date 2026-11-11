@@ -1,7 +1,7 @@
 import { v } from "convex/values";
 import type { Doc, Id } from "./_generated/dataModel";
 import { query, type QueryCtx } from "./_generated/server";
-import { requireFirmRole } from "./access";
+import { projectAccessFor, requireFirmMembership } from "./access";
 
 /**
  * Firm-level reads for the signed-in Home and the Projects list. Read-only:
@@ -26,57 +26,45 @@ function label(equipment: Doc<"projectEquipment"> | null) {
 async function visibleProjects(
   ctx: QueryCtx,
   firmId: Id<"firms">,
-  subject: string,
-  role: "owner" | "admin" | "engineer",
+  membership: Doc<"memberships">,
 ) {
-  const projects = await ctx.db
+  const all = await ctx.db
     .query("projects")
     .withIndex("by_firm", (q) => q.eq("firmId", firmId))
     .take(MAX_PROJECTS);
-  const reviewerOf = new Set(
-    (
-      await ctx.db
-        .query("projectReviewers")
-        .withIndex("by_firm_and_subject", (q) =>
-          q.eq("firmId", firmId).eq("subject", subject),
-        )
-        .take(MAX_PROJECTS)
-    )
-      .filter((row) => row.active)
-      .map((row) => row.projectId),
-  );
-  if (role !== "engineer") return { projects, reviewerOf };
-  const visible = [];
-  for (const project of projects) {
-    if (project.createdBy === subject || reviewerOf.has(project._id)) {
-      visible.push(project);
-      continue;
-    }
-    const led = await ctx.db
-      .query("siteVisits")
-      .withIndex("by_project_and_lead", (q) =>
-        q.eq("projectId", project._id).eq("leadSubject", subject),
-      )
-      .first();
-    if (led) visible.push(project);
+  const projects = [];
+  const reviewerOf = new Set<Id<"projects">>();
+  const access = new Map<Id<"projects">, "view" | "edit">();
+  for (const project of all) {
+    const rights = await projectAccessFor(ctx, membership, project);
+    if (rights.level === "none") continue;
+    projects.push(project);
+    access.set(project._id, rights.level);
+    if (rights.reviewer) reviewerOf.add(project._id);
   }
-  return { projects: visible, reviewerOf };
+  return { projects, reviewerOf, access };
 }
 
 export const overview = query({
   args: { firmId: v.id("firms"), today: v.string() },
   handler: async (ctx, args) => {
-    const { identity, membership } = await requireFirmRole(ctx, args.firmId, [
-      "owner",
-      "admin",
-      "engineer",
-    ]);
-    if (!DATE.test(args.today)) throw new Error("INVALID_DATE");
-    const { projects, reviewerOf } = await visibleProjects(
+    const { identity, membership } = await requireFirmMembership(
       ctx,
       args.firmId,
-      identity.subject,
-      membership.role,
+    );
+    if (!DATE.test(args.today)) throw new Error("INVALID_DATE");
+    const { projects, reviewerOf, access } = await visibleProjects(
+      ctx,
+      args.firmId,
+      membership,
+    );
+    const segmentNames = new Map(
+      (
+        await ctx.db
+          .query("segments")
+          .withIndex("by_firm", (q) => q.eq("firmId", args.firmId))
+          .take(100)
+      ).map((segment) => [segment._id, segment.name]),
     );
 
     const rows = [];
@@ -128,6 +116,11 @@ export const overview = query({
         overdueDeliverables: overdue.length,
         openDeliverables: open.length,
         isReviewer: reviewerOf.has(project._id),
+        segmentId: project.segmentId ?? null,
+        segment: project.segmentId
+          ? (segmentNames.get(project.segmentId) ?? null)
+          : null,
+        canEdit: access.get(project._id) === "edit",
         nextMilestone: next
           ? {
               title: next.title,

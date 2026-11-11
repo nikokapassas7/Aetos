@@ -730,7 +730,7 @@ export const equipmentLineage = query({
 export const listVisitEquipment = query({
   args: { firmId: v.id("firms"), projectId: v.id("projects") },
   handler: async (ctx, { firmId, projectId }) => {
-    const { identity, membership } = await requireProjectAccess(
+    const { identity, manager } = await requireProjectAccess(
       ctx,
       firmId,
       projectId,
@@ -744,8 +744,7 @@ export const listVisitEquipment = query({
     ).filter(
       (visit) =>
         visit.firmId === firmId &&
-        (membership.role !== "engineer" ||
-          visit.leadSubject === identity.subject),
+        (manager || visit.leadSubject === identity.subject),
     );
     const existing = await ctx.db
       .query("projectEquipment")
@@ -799,7 +798,7 @@ export const linkVisitEquipment = mutation({
     equipmentId: v.id("projectEquipment"),
   },
   handler: async (ctx, args) => {
-    const { identity, membership } = await requireProjectAccess(
+    const { identity, manager } = await requireProjectAccess(
       ctx,
       args.firmId,
       args.projectId,
@@ -812,7 +811,7 @@ export const linkVisitEquipment = mutation({
       !visit ||
       visit.firmId !== args.firmId ||
       visit.projectId !== args.projectId ||
-      (membership.role === "engineer" && visit.leadSubject !== identity.subject)
+      (!manager && visit.leadSubject !== identity.subject)
     )
       throw new Error("FORBIDDEN");
     const target = await ctx.db.get(args.equipmentId);

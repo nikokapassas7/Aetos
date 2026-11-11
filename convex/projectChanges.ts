@@ -2,7 +2,12 @@ import { v } from "convex/values";
 import type { Doc, Id } from "./_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
 import { mutation, query } from "./_generated/server";
-import { memberLabel, requireFirmRole, requireProjectAccess } from "./access";
+import {
+  memberLabel,
+  projectAccessFor,
+  requireFirmMembership,
+  requireProjectAccess,
+} from "./access";
 import { MAX_LENGTHS } from "./projectRegister";
 import { matchesValueType, valueTypeValidator, type ValueType } from "./values";
 
@@ -600,12 +605,15 @@ export const setReviewer = mutation({
   args: { ...projectScope, subject: v.string(), active: v.boolean() },
   returns: v.null(),
   handler: async (ctx, args) => {
-    const { identity } = await requireFirmRole(ctx, args.firmId, [
-      "owner",
-      "admin",
-    ]);
+    const { identity, membership } = await requireFirmMembership(
+      ctx,
+      args.firmId,
+    );
     const project = await ctx.db.get(args.projectId);
     if (!project || project.firmId !== args.firmId)
+      throw new Error("FORBIDDEN");
+    // Enterprise, or the Segment Lead over this project, names reviewers.
+    if (!(await projectAccessFor(ctx, membership, project)).canAssignPeople)
       throw new Error("FORBIDDEN");
     const member = await ctx.db
       .query("memberships")
@@ -713,7 +721,7 @@ export const queue = query({
     equipmentId: v.optional(v.id("projectEquipment")),
   },
   handler: async (ctx, args) => {
-    const { identity, membership, reviewer } = await requireProjectAccess(
+    const { identity, canAssignPeople, reviewer } = await requireProjectAccess(
       ctx,
       args.firmId,
       args.projectId,
@@ -863,7 +871,7 @@ export const queue = query({
       .take(50);
     return {
       canReview: reviewer,
-      canManageReviewers: membership.role !== "engineer",
+      canManageReviewers: canAssignPeople,
       viewer: identity.subject,
       reviewers: await Promise.all(
         reviewerRows

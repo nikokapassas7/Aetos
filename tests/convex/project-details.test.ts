@@ -62,18 +62,15 @@ test("a banner must be an allowed image type and is removable", async () => {
 
 test("a new project can start with a number, description and milestone types", async () => {
   const f = await fixture();
-  const { projectId } = await f.engineer.mutation(
-    api.preparation.createProject,
-    {
-      firmId: f.firmId,
-      name: "Harbour Clinic HVAC",
-      siteName: "12 Wharf Rd",
-      number: "P-3010",
-      description: "Synthetic HVAC replacement.",
-      customMilestoneTypes: ["Fire review"],
-    },
-  );
-  const details = await f.engineer.query(api.projectDetails.get, {
+  const { projectId } = await f.owner.mutation(api.preparation.createProject, {
+    firmId: f.firmId,
+    name: "Harbour Clinic HVAC",
+    siteName: "12 Wharf Rd",
+    number: "P-3010",
+    description: "Synthetic HVAC replacement.",
+    customMilestoneTypes: ["Fire review"],
+  });
+  const details = await f.owner.query(api.projectDetails.get, {
     firmId: f.firmId,
     projectId,
   });
@@ -82,7 +79,7 @@ test("a new project can start with a number, description and milestone types", a
     customMilestoneTypes: ["Fire review"],
   });
   await expect(
-    f.engineer.mutation(api.preparation.createProject, {
+    f.owner.mutation(api.preparation.createProject, {
       firmId: f.firmId,
       name: "Bad",
       siteName: "Site",

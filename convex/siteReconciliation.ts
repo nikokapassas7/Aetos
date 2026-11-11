@@ -2,7 +2,7 @@ import { v } from "convex/values";
 import type { Doc, Id } from "./_generated/dataModel";
 import type { QueryCtx } from "./_generated/server";
 import { mutation, query } from "./_generated/server";
-import { requireFirmRole } from "./access";
+import { canOpenVisit, requireFirmMembership } from "./access";
 import { createProposal, equipmentIn, snapshot } from "./projectChanges";
 import { MAX_LENGTHS } from "./projectRegister";
 import { valueTypeValidator } from "./values";
@@ -36,17 +36,12 @@ async function visitAccess(
   firmId: Id<"firms">,
   visitId: Id<"siteVisits">,
 ) {
-  const access = await requireFirmRole(ctx, firmId, [
-    "owner",
-    "admin",
-    "engineer",
-  ]);
+  const access = await requireFirmMembership(ctx, firmId);
   const visit = await ctx.db.get(visitId);
   if (
     !visit ||
     visit.firmId !== firmId ||
-    (access.membership.role === "engineer" &&
-      visit.leadSubject !== access.identity.subject)
+    !(await canOpenVisit(ctx, access.membership, visit))
   )
     throw new Error("FORBIDDEN");
   return { ...access, visit };

@@ -3,6 +3,7 @@ import type { Doc, Id } from "./_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
 import { mutation, query } from "./_generated/server";
 import {
+  type FirmRole,
   requireFirmMembership,
   requireFirmRole,
   requireProjectAccess,
@@ -163,7 +164,7 @@ export const templates = query({
   handler: async (ctx, args) => {
     const { membership } = await requireFirmMembership(ctx, args.firmId);
     return {
-      canSave: membership.role !== "engineer",
+      canSave: canSaveTemplates(membership.role),
       templates: [...STARTERS, ...(await firmTemplates(ctx, args.firmId))],
     };
   },
@@ -171,6 +172,11 @@ export const templates = query({
 
 // Saves a firm template. Saving under an existing name adds a new version;
 // earlier versions, and projects built from them, are unchanged.
+// Firm-wide stage templates: Enterprise and Segment Leads.
+function canSaveTemplates(role: FirmRole) {
+  return role === "owner" || role === "admin" || role === "segment_lead";
+}
+
 export const saveTemplate = mutation({
   args: { firmId: v.id("firms"), name: v.string(), stages: stagesValidator },
   returns: v.id("projectStageTemplates"),
@@ -178,6 +184,7 @@ export const saveTemplate = mutation({
     const { identity } = await requireFirmRole(ctx, args.firmId, [
       "owner",
       "admin",
+      "segment_lead",
     ]);
     const name = text(args.name, 100, true)!;
     const key = name.toLowerCase().replace(/\s+/g, " ");
@@ -444,18 +451,14 @@ export const setWorkStatus = mutation({
   },
   returns: v.null(),
   handler: async (ctx, args) => {
-    const { identity, membership, reviewer } = await requireProjectAccess(
+    const { identity, manager, reviewer } = await requireProjectAccess(
       ctx,
       args.firmId,
       args.projectId,
       "view",
     );
     const deliverable = await deliverableIn(ctx, args, args.deliverableId);
-    if (
-      deliverable.ownerSubject !== identity.subject &&
-      !reviewer &&
-      membership.role === "engineer"
-    )
+    if (deliverable.ownerSubject !== identity.subject && !reviewer && !manager)
       throw new Error("FORBIDDEN");
     const from = deliverable.workStatus ?? "not_started";
     if (from !== "not_started" && from !== "in_progress" && from !== "returned")

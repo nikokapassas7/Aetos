@@ -23,8 +23,10 @@ async function fixture() {
       createdAt: 1,
     });
     for (const [subject, role] of [
-      ["engineer", "engineer"],
-      ["other", "engineer"],
+      // Engineers and Designers cannot start projects (2026-11-11), so the
+      // people starting projects here are Lead Engineers.
+      ["engineer", "lead_engineer"],
+      ["other", "lead_engineer"],
       ["admin", "admin"],
     ] as const) {
       await ctx.db.insert("memberships", {
@@ -174,7 +176,17 @@ test("administrator can create and manage engineer workflows across their firm",
   await expect(
     admin.query(api.preparation.getVisit, { firmId, visitId: engineerVisit }),
   ).resolves.toMatchObject({ leadSubject: "engineer" });
-  await admin.mutation(api.preparation.importEquipmentCsv, {
+  // Enterprise reads every project but edits only projects they are on.
+  await expect(
+    admin.mutation(api.preparation.importEquipmentCsv, {
+      firmId,
+      visitId: engineerVisit,
+      csv: "Tag,Location\nAHU-1,Roof",
+      tagColumn: "Tag",
+      locationColumn: "Location",
+    }),
+  ).rejects.toThrow("FORBIDDEN");
+  await engineer.mutation(api.preparation.importEquipmentCsv, {
     firmId,
     visitId: engineerVisit,
     csv: "Tag,Location\nAHU-1,Roof",

@@ -4,7 +4,7 @@ import { api } from "../../convex/_generated/api";
 import schema from "../../convex/schema";
 const modules = import.meta.glob("../../convex/**/*.{ts,js}");
 
-// Synthetic firm: an owner, an admin, two engineers and a named reviewer who
+// Synthetic firm: an owner and an admin (Enterprise, both on the project), two engineers and a named reviewer who
 // is an engineer with no other tie to the project.
 export async function fixture() {
   const t = convexTest(schema, modules);
@@ -58,6 +58,18 @@ export async function fixture() {
       createdAt: 1,
       updatedAt: 1,
     });
+    // Enterprise members edit only projects they are on (2026-11-11). The
+    // owner and admin here are on this project; read-only cases are covered
+    // in segments.test.ts.
+    for (const subject of ["owner", "admin"])
+      await ctx.db.insert("projectMembers", {
+        firmId,
+        projectId,
+        subject,
+        active: true,
+        addedBy: "owner",
+        addedAt: 1,
+      });
     return { firmId, projectId, equipmentId };
   });
   const f = {

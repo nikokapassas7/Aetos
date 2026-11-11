@@ -2,7 +2,13 @@ import { v } from "convex/values";
 import type { Id } from "./_generated/dataModel";
 import type { QueryCtx } from "./_generated/server";
 import { mutation, query } from "./_generated/server";
-import { requireFirmRole } from "./access";
+import {
+  canOpenVisit,
+  projectAccessFor,
+  requireFirmMembership,
+  requireProjectAccess,
+  requireProjectCreator,
+} from "./access";
 import { parseCsv } from "./csv";
 import { cleanTypes } from "./projectMilestones";
 
@@ -60,17 +66,12 @@ async function requireVisitAccess(
   firmId: Id<"firms">,
   visitId: Id<"siteVisits">,
 ) {
-  const access = await requireFirmRole(ctx, firmId, [
-    "engineer",
-    "admin",
-    "owner",
-  ]);
+  const access = await requireFirmMembership(ctx, firmId);
   const visit = await ctx.db.get(visitId);
   if (
     !visit ||
     visit.firmId !== firmId ||
-    (access.membership.role === "engineer" &&
-      visit.leadSubject !== access.identity.subject)
+    !(await canOpenVisit(ctx, access.membership, visit))
   )
     throw new Error("FORBIDDEN");
   return { ...access, visit };
@@ -79,49 +80,33 @@ async function requireVisitAccess(
 export const listProjects = query({
   args: { firmId: v.id("firms") },
   handler: async (ctx, { firmId }) => {
-    const { identity, membership } = await requireFirmRole(ctx, firmId, [
-      "engineer",
-      "admin",
-      "owner",
-    ]);
+    const { identity, membership } = await requireFirmMembership(ctx, firmId);
     const visits = await ctx.db
       .query("siteVisits")
       .withIndex("by_firm", (q) => q.eq("firmId", firmId))
       .collect();
-    const owned = new Set(
-      visits
-        .filter((visit) => visit.leadSubject === identity.subject)
-        .map((visit) => visit.projectId),
-    );
-    // Named reviewers can open a project (requireProjectAccess), so list it.
-    for (const row of await ctx.db
-      .query("projectReviewers")
-      .withIndex("by_firm_and_subject", (q) =>
-        q.eq("firmId", firmId).eq("subject", identity.subject),
-      )
-      .take(200))
-      if (row.active) owned.add(row.projectId);
-    return (
-      await ctx.db
-        .query("projects")
-        .withIndex("by_firm", (q) => q.eq("firmId", firmId))
-        .collect()
-    )
-      .filter(
-        (project) =>
-          membership.role !== "engineer" ||
-          owned.has(project._id) ||
-          project.createdBy === identity.subject,
-      )
-      .map((project) => ({
+    const projects = await ctx.db
+      .query("projects")
+      .withIndex("by_firm", (q) => q.eq("firmId", firmId))
+      .collect();
+    const rows = [];
+    for (const project of projects) {
+      const rights = await projectAccessFor(ctx, membership, project);
+      const mine = visits.filter(
+        (visit) =>
+          visit.projectId === project._id &&
+          visit.leadSubject === identity.subject,
+      );
+      if (rights.level === "none" && !mine.length) continue;
+      rows.push({
         ...project,
-        visits: visits.filter(
-          (visit) =>
-            visit.projectId === project._id &&
-            (membership.role !== "engineer" ||
-              visit.leadSubject === identity.subject),
-        ),
-      }));
+        visits:
+          rights.level === "none"
+            ? mine
+            : visits.filter((visit) => visit.projectId === project._id),
+      });
+    }
+    return rows;
   },
 });
 
@@ -133,16 +118,21 @@ export const createProject = mutation({
     number: v.optional(v.string()),
     description: v.optional(v.string()),
     customMilestoneTypes: v.optional(v.array(v.string())),
+    segmentId: v.optional(v.id("segments")),
   },
   handler: async (
     ctx,
-    { firmId, name, siteName, number, description, customMilestoneTypes },
+    {
+      firmId,
+      name,
+      siteName,
+      number,
+      description,
+      customMilestoneTypes,
+      segmentId,
+    },
   ) => {
-    const { identity } = await requireFirmRole(ctx, firmId, [
-      "engineer",
-      "admin",
-      "owner",
-    ]);
+    const { identity } = await requireProjectCreator(ctx, firmId, segmentId);
     const cleanName = name.trim();
     const cleanSite = siteName.trim();
     if (
@@ -168,6 +158,7 @@ export const createProject = mutation({
         number: cleanNumber,
         description: cleanDescription,
         customMilestoneTypes: types.length ? types : undefined,
+        segmentId,
         createdBy: identity.subject,
         createdAt: Date.now(),
       }),
@@ -181,13 +172,10 @@ export const createProjectWithVisit = mutation({
     name: v.string(),
     siteName: v.string(),
     title: v.string(),
+    segmentId: v.optional(v.id("segments")),
   },
-  handler: async (ctx, { firmId, name, siteName, title }) => {
-    const { identity } = await requireFirmRole(ctx, firmId, [
-      "engineer",
-      "admin",
-      "owner",
-    ]);
+  handler: async (ctx, { firmId, name, siteName, title, segmentId }) => {
+    const { identity } = await requireProjectCreator(ctx, firmId, segmentId);
     const cleanName = name.trim();
     const cleanSite = siteName.trim();
     const cleanTitle = title.trim();
@@ -207,6 +195,7 @@ export const createProjectWithVisit = mutation({
       firmId,
       name: cleanName,
       siteName: cleanSite,
+      segmentId,
       createdBy: identity.subject,
       createdAt,
     });
@@ -229,14 +218,12 @@ export const createVisit = mutation({
     title: v.string(),
   },
   handler: async (ctx, { firmId, projectId, title }) => {
-    const { identity } = await requireFirmRole(ctx, firmId, [
-      "engineer",
-      "admin",
-      "owner",
-    ]);
+    const { identity } = await requireFirmMembership(ctx, firmId);
     const project = await ctx.db.get(projectId);
     if (!project || project.firmId !== firmId)
       throw new Error("PROJECT_NOT_FOUND");
+    // Starting a visit puts you on the project, so it needs edit rights.
+    await requireProjectAccess(ctx, firmId, projectId, "edit");
     const cleanTitle = title.trim();
     if (!cleanTitle || cleanTitle.length > 120)
       throw new Error("INVALID_VISIT_TITLE");

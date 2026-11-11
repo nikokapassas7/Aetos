@@ -6,7 +6,7 @@ import {
   query,
 } from "./_generated/server";
 import type { Id } from "./_generated/dataModel";
-import { requireFirmRole } from "./access";
+import { requireFirmRole, requireFirmMembership, canOpenVisit } from "./access";
 
 export const MAX_EVIDENCE_BYTES = 20 * 1024 * 1024;
 const ALLOWED_TYPES = [
@@ -24,17 +24,12 @@ async function requireVisitAccess(
   firmId: Id<"firms">,
   visitId: Id<"siteVisits">,
 ) {
-  const access = await requireFirmRole(ctx, firmId, [
-    "owner",
-    "admin",
-    "engineer",
-  ]);
+  const access = await requireFirmMembership(ctx, firmId);
   const visit = await ctx.db.get(visitId);
   if (
     !visit ||
     visit.firmId !== firmId ||
-    (access.membership.role === "engineer" &&
-      visit.leadSubject !== access.identity.subject)
+    !(await canOpenVisit(ctx, access.membership, visit))
   )
     throw new Error("FORBIDDEN");
   return { ...access, visit };
@@ -295,8 +290,7 @@ export const authorizeDownload = internalQuery({
       visit.firmId !== evidence.firmId
     )
       return null;
-    if (membership.role === "engineer" && visit.leadSubject !== subject)
-      return null;
+    if (!(await canOpenVisit(ctx, membership, visit))) return null;
     return {
       storageId: evidence.storageId,
       contentType: evidence.contentType,

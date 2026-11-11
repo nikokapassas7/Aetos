@@ -75,7 +75,7 @@ async function actorFor(
     scope.projectId,
     "view",
   );
-  const authority = access.reviewer || access.membership.role !== "engineer";
+  const authority = access.reviewer || access.manager;
   return {
     ...access,
     isOwner: deliverable.ownerSubject === access.identity.subject,

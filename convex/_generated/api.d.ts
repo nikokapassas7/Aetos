@@ -30,6 +30,7 @@ import type * as projectRegister from "../projectRegister.js";
 import type * as projectReview from "../projectReview.js";
 import type * as projectSpecifications from "../projectSpecifications.js";
 import type * as projectTransmittals from "../projectTransmittals.js";
+import type * as segments from "../segments.js";
 import type * as siteReconciliation from "../siteReconciliation.js";
 import type * as suggestions from "../suggestions.js";
 import type * as values from "../values.js";
@@ -64,6 +65,7 @@ declare const fullApi: ApiFromModules<{
   projectReview: typeof projectReview;
   projectSpecifications: typeof projectSpecifications;
   projectTransmittals: typeof projectTransmittals;
+  segments: typeof segments;
   siteReconciliation: typeof siteReconciliation;
   suggestions: typeof suggestions;
   values: typeof values;

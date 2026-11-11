@@ -25,7 +25,7 @@ async function authority(ctx: QueryCtx, scope: Scope) {
   );
   return {
     ...access,
-    canIssue: access.reviewer || access.membership.role !== "engineer",
+    canIssue: access.reviewer || access.manager,
   };
 }
 

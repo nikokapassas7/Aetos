@@ -286,7 +286,7 @@ export async function impactStatus(ctx: QueryCtx, projectId: Id<"projects">) {
 export const deliverables = query({
   args: projectScope,
   handler: async (ctx, args) => {
-    const { membership, reviewer } = await requireProjectAccess(
+    const { manager, reviewer } = await requireProjectAccess(
       ctx,
       args.firmId,
       args.projectId,
@@ -302,7 +302,7 @@ export const deliverables = query({
       .withIndex("by_project", (q) => q.eq("projectId", args.projectId))
       .take(MAX_LISTED);
     return {
-      canWaive: reviewer || membership.role !== "engineer",
+      canWaive: reviewer || manager,
       unresolved: status.unresolved,
       deliverables: rows.map((row) => ({
         ...row,
@@ -449,7 +449,7 @@ export const recordDisposition = mutation({
   },
   returns: v.null(),
   handler: async (ctx, args) => {
-    const { identity, membership, reviewer } = await requireProjectAccess(
+    const { identity, manager, reviewer } = await requireProjectAccess(
       ctx,
       args.firmId,
       args.projectId,
@@ -461,7 +461,7 @@ export const recordDisposition = mutation({
     const deliverable = await deliverableIn(ctx, args, link.deliverableId);
     const reason = text(args.reason, 500, true)!;
     const isOwner = deliverable.ownerSubject === identity.subject;
-    const isAuthority = reviewer || membership.role !== "engineer";
+    const isAuthority = reviewer || manager;
     // The assigned owner answers for their output; a waiver, which closes the
     // item without anyone checking the output, needs an authority.
     if (args.disposition === "waived" ? !isAuthority : !isOwner && !isAuthority)
@@ -535,7 +535,7 @@ async function linkViews(ctx: QueryCtx, links: Doc<"projectImpactLinks">[]) {
 export const forChange = query({
   args: { ...projectScope, proposalId: v.id("projectChangeProposals") },
   handler: async (ctx, args) => {
-    const { identity, membership, reviewer } = await requireProjectAccess(
+    const { identity, manager, reviewer } = await requireProjectAccess(
       ctx,
       args.firmId,
       args.projectId,
@@ -548,7 +548,7 @@ export const forChange = query({
       .take(MAX_LISTED);
     return {
       viewer: identity.subject,
-      canWaive: reviewer || membership.role !== "engineer",
+      canWaive: reviewer || manager,
       approved: proposal.status === "approved",
       notice:
         "Potentially affected deliverables only. This list is not an exhaustive check of every drawing or calculation.",

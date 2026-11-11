@@ -25,14 +25,14 @@ async function requireLeader(
     scope.projectId,
     "edit",
   );
-  if (access.membership.role === "engineer") throw new Error("FORBIDDEN");
+  if (!access.manager) throw new Error("FORBIDDEN");
   return access;
 }
 
 export const get = query({
   args: projectScope,
   handler: async (ctx, args) => {
-    const { project, membership } = await requireProjectAccess(
+    const { project, manager } = await requireProjectAccess(
       ctx,
       args.firmId,
       args.projectId,
@@ -48,7 +48,7 @@ export const get = query({
         ? await ctx.storage.getUrl(project.bannerStorageId)
         : null,
       customMilestoneTypes: project.customMilestoneTypes ?? [],
-      canManage: membership.role !== "engineer",
+      canManage: manager,
     };
   },
 });

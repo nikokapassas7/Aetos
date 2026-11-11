@@ -1,7 +1,7 @@
 import { v } from "convex/values";
 import type { Id } from "./_generated/dataModel";
 import { internalMutation, mutation, query } from "./_generated/server";
-import { requireFirmRole } from "./access";
+import { requireFirmRole, requireFirmMembership, canOpenVisit } from "./access";
 
 const fieldValidator = v.union(
   v.literal("equipmentTag"),
@@ -28,9 +28,7 @@ async function requireLeadVisit(
   firmId: Id<"firms">,
   visitId: Id<"siteVisits">,
 ) {
-  const { identity, membership } = await requireFirmRole(ctx, firmId, [
-    "engineer",
-  ]);
+  const { identity, membership } = await requireFirmMembership(ctx, firmId);
   const visit = await ctx.db.get(visitId);
   if (
     !visit ||
@@ -47,16 +45,12 @@ async function requireSuggestionReadAccess(
   firmId: Id<"firms">,
   visitId: Id<"siteVisits">,
 ) {
-  const { identity, membership } = await requireFirmRole(ctx, firmId, [
-    "owner",
-    "admin",
-    "engineer",
-  ]);
+  const { identity, membership } = await requireFirmMembership(ctx, firmId);
   const visit = await ctx.db.get(visitId);
   if (
     !visit ||
     visit.firmId !== firmId ||
-    (membership.role === "engineer" && visit.leadSubject !== identity.subject)
+    !(await canOpenVisit(ctx, membership, visit))
   )
     throw new Error("FORBIDDEN");
   return { identity, membership, visit };

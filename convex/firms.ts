@@ -1,6 +1,8 @@
 import { v } from "convex/values";
-import { mutation, query } from "./_generated/server";
-import { requireFirmRole, requireIdentity } from "./access";
+import type { Id } from "./_generated/dataModel";
+import { mutation, query, type QueryCtx } from "./_generated/server";
+import { isEnterprise, requireFirmRole, requireIdentity } from "./access";
+import { inviteRoleValidator, roleValidator } from "./schema";
 
 export const getMyWorkspace = query({
   args: {},
@@ -22,6 +24,7 @@ export const getMyWorkspace = query({
       firmId: firm._id,
       name: firm.name,
       role: membership.role,
+      segmentIds: membership.segmentIds ?? [],
     };
   },
 });
@@ -79,26 +82,39 @@ export const listMembers = query({
     ]);
     return {
       members: members.map(
-        ({ _id, subject, email, name, role, status, createdAt }) => ({
+        ({
           _id,
           subject,
           email,
           name,
           role,
+          segmentIds,
+          status,
+          createdAt,
+        }) => ({
+          _id,
+          subject,
+          email,
+          name,
+          role,
+          segmentIds: segmentIds ?? [],
           status,
           createdAt,
         }),
       ),
       invitations: invitations
         .filter((invitation) => invitation.status === "pending")
-        .map(({ _id, email, role, status, createdAt, expiresAt }) => ({
-          _id,
-          email,
-          role,
-          status,
-          createdAt,
-          expiresAt,
-        })),
+        .map(
+          ({ _id, email, role, segmentIds, status, createdAt, expiresAt }) => ({
+            _id,
+            email,
+            role,
+            segmentIds: segmentIds ?? [],
+            status,
+            createdAt,
+            expiresAt,
+          }),
+        ),
     };
   },
 });
@@ -107,10 +123,11 @@ export const createInvitation = mutation({
   args: {
     firmId: v.id("firms"),
     email: v.string(),
-    role: v.union(v.literal("admin"), v.literal("engineer")),
+    role: inviteRoleValidator,
+    segmentIds: v.optional(v.array(v.id("segments"))),
     token: v.string(),
   },
-  handler: async (ctx, { firmId, email, role, token }) => {
+  handler: async (ctx, { firmId, email, role, segmentIds, token }) => {
     const { identity, membership } = await requireFirmRole(ctx, firmId, [
       "owner",
       "admin",
@@ -133,12 +150,14 @@ export const createInvitation = mutation({
       .filter((filter) => filter.eq(filter.field("status"), "pending"))
       .first();
     if (duplicate) throw new Error("INVITATION_ALREADY_PENDING");
+    const segments = await cleanSegments(ctx, firmId, segmentIds);
 
     const createdAt = Date.now();
     return await ctx.db.insert("invitations", {
       firmId,
       email: normalizedEmail,
       role,
+      segmentIds: segments.length ? segments : undefined,
       token,
       status: "pending",
       createdBy: identity.subject,
@@ -216,6 +235,7 @@ export const acceptInvitation = mutation({
       email: invitation.email,
       name: cleanName(identity.name),
       role: invitation.role,
+      segmentIds: invitation.segmentIds,
       status: "active",
       createdAt: acceptedAt,
     });
@@ -232,17 +252,16 @@ export const updateMember = mutation({
   args: {
     firmId: v.id("firms"),
     membershipId: v.id("memberships"),
-    role: v.optional(
-      v.union(v.literal("owner"), v.literal("admin"), v.literal("engineer")),
-    ),
+    role: v.optional(roleValidator),
+    segmentIds: v.optional(v.array(v.id("segments"))),
     status: v.optional(v.union(v.literal("active"), v.literal("inactive"))),
   },
-  handler: async (ctx, { firmId, membershipId, role, status }) => {
+  handler: async (ctx, { firmId, membershipId, role, segmentIds, status }) => {
     const { identity, membership: actor } = await requireFirmRole(ctx, firmId, [
       "owner",
       "admin",
     ]);
-    if (role === undefined && status === undefined)
+    if (role === undefined && status === undefined && segmentIds === undefined)
       throw new Error("NO_MEMBER_CHANGES");
     const target = await ctx.db.get(membershipId);
     if (!target || target.firmId !== firmId)
@@ -251,7 +270,7 @@ export const updateMember = mutation({
     if (!firm) throw new Error("FIRM_NOT_FOUND");
     if (
       actor.role !== "owner" &&
-      (target.role !== "engineer" || role === "owner" || role === "admin")
+      (isEnterprise(target.role) || (role !== undefined && isEnterprise(role)))
     ) {
       throw new Error("FORBIDDEN");
     }
@@ -271,12 +290,33 @@ export const updateMember = mutation({
     if (target.subject === identity.subject && status === "inactive") {
       throw new Error("CANNOT_DEACTIVATE_SELF");
     }
+    const segments =
+      segmentIds === undefined
+        ? undefined
+        : await cleanSegments(ctx, firmId, segmentIds);
     await ctx.db.patch(membershipId, {
       ...(role === undefined ? {} : { role }),
+      ...(segments === undefined ? {} : { segmentIds: segments }),
       ...(status === undefined ? {} : { status }),
     });
   },
 });
+
+// Segment ids must belong to this firm and be live; duplicates dropped.
+async function cleanSegments(
+  ctx: QueryCtx,
+  firmId: Id<"firms">,
+  segmentIds: Id<"segments">[] | undefined,
+) {
+  const unique = [...new Set(segmentIds ?? [])];
+  if (unique.length > 20) throw new Error("TOO_MANY_SEGMENTS");
+  for (const id of unique) {
+    const segment = await ctx.db.get(id);
+    if (!segment || segment.firmId !== firmId || segment.archived)
+      throw new Error("SEGMENT_NOT_FOUND");
+  }
+  return unique;
+}
 
 function cleanName(name: string | undefined) {
   const value = name?.trim();

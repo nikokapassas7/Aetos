@@ -68,6 +68,17 @@ async function fixture() {
       createdBy: "engineer",
       createdAt: 1,
     });
+    // Enterprise members edit only projects they are on (2026-11-11).
+    for (const project of await ctx.db.query("projects").collect())
+      for (const subject of ["owner", "admin"])
+        await ctx.db.insert("projectMembers", {
+          firmId: project.firmId,
+          projectId: project._id,
+          subject,
+          active: true,
+          addedBy: "owner",
+          addedAt: 1,
+        });
     return { firmId, otherFirmId, projectId, otherProjectId };
   });
   return {

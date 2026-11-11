@@ -51,7 +51,7 @@ async function requireLeader(ctx: QueryCtx, scope: Scope) {
     scope.projectId,
     "edit",
   );
-  if (access.membership.role === "engineer") throw new Error("FORBIDDEN");
+  if (!access.manager) throw new Error("FORBIDDEN");
   return access;
 }
 
@@ -303,7 +303,7 @@ export const setVisitDate = mutation({
 export const list = query({
   args: projectScope,
   handler: async (ctx, args) => {
-    const { membership, project } = await requireProjectAccess(
+    const { manager, project } = await requireProjectAccess(
       ctx,
       args.firmId,
       args.projectId,
@@ -350,7 +350,7 @@ export const list = query({
     return {
       milestones,
       visits,
-      canManage: membership.role !== "engineer",
+      canManage: manager,
       customTypes: project.customMilestoneTypes ?? [],
     };
   },

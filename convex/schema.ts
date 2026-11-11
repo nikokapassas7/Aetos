@@ -2,6 +2,20 @@ import { defineSchema, defineTable } from "convex/server";
 import { v } from "convex/values";
 import { valueTypeValidator } from "./values";
 
+export const roleValidator = v.union(
+  v.literal("owner"),
+  v.literal("admin"),
+  v.literal("segment_lead"),
+  v.literal("lead_engineer"),
+  v.literal("engineer"),
+);
+export const inviteRoleValidator = v.union(
+  v.literal("admin"),
+  v.literal("segment_lead"),
+  v.literal("lead_engineer"),
+  v.literal("engineer"),
+);
+
 export default defineSchema({
   firms: defineTable({
     name: v.string(),
@@ -14,11 +28,11 @@ export default defineSchema({
     email: v.optional(v.string()),
     // Display name from the sign-in provider, refreshed by firms.syncProfile.
     name: v.optional(v.string()),
-    role: v.union(
-      v.literal("owner"),
-      v.literal("admin"),
-      v.literal("engineer"),
-    ),
+    // Roles from the RBAC sheet (decision 2026-11-11): owner and admin are
+    // Enterprise; see convex/access.ts for what each role may do.
+    role: roleValidator,
+    // Segments the person belongs to. A person can be in several.
+    segmentIds: v.optional(v.array(v.id("segments"))),
     status: v.union(v.literal("active"), v.literal("inactive")),
     createdAt: v.number(),
   })
@@ -27,7 +41,8 @@ export default defineSchema({
   invitations: defineTable({
     firmId: v.id("firms"),
     email: v.string(),
-    role: v.union(v.literal("admin"), v.literal("engineer")),
+    role: inviteRoleValidator,
+    segmentIds: v.optional(v.array(v.id("segments"))),
     token: v.string(),
     status: v.union(
       v.literal("pending"),
@@ -57,9 +72,38 @@ export default defineSchema({
     bannerStorageId: v.optional(v.id("_storage")),
     // INC-012: project-specific milestone types added to the built-in ones.
     customMilestoneTypes: v.optional(v.array(v.string())),
+    // A project belongs to at most one segment. Unset on projects made before
+    // segments existed: Enterprise, Segment Leads and people on it see those.
+    segmentId: v.optional(v.id("segments")),
+    createdBy: v.string(),
+    createdAt: v.number(),
+  })
+    .index("by_firm", ["firmId"])
+    .index("by_segment", ["segmentId"]),
+  // Company > segments > projects (decision 2026-11-11). Enterprise members
+  // create and rename segments. Archived segments keep their projects.
+  segments: defineTable({
+    firmId: v.id("firms"),
+    name: v.string(),
+    archived: v.optional(v.boolean()),
     createdBy: v.string(),
     createdAt: v.number(),
   }).index("by_firm", ["firmId"]),
+  // People put on a project by a Segment Lead or Enterprise. Removal is
+  // recorded, never deleted.
+  projectMembers: defineTable({
+    firmId: v.id("firms"),
+    projectId: v.id("projects"),
+    subject: v.string(),
+    active: v.boolean(),
+    addedBy: v.string(),
+    addedAt: v.number(),
+    removedBy: v.optional(v.string()),
+    removedAt: v.optional(v.number()),
+  })
+    .index("by_project", ["projectId"])
+    .index("by_project_and_subject", ["projectId", "subject"])
+    .index("by_firm_and_subject", ["firmId", "subject"]),
   siteVisits: defineTable({
     firmId: v.id("firms"),
     projectId: v.id("projects"),
