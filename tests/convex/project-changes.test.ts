@@ -474,3 +474,81 @@ test("matched import rows become register proposals, applied only on approval", 
     actor: "checker",
   });
 });
+
+test("a never-approved item's details are edited directly until review starts", async () => {
+  const f = await fixture();
+  const where = { ...scope(f), equipmentId: f.equipmentId };
+  expect(
+    await f.engineer.query(api.projectRegister.editState, where),
+  ).toMatchObject({ editable: true, canEdit: true, reason: "draft" });
+
+  const edit = (room: string) =>
+    f.engineer.mutation(api.projectRegister.editDraft, {
+      ...where,
+      equipmentTag: "CRAC-1",
+      equipmentType: "CRAC",
+      room,
+      system: "Cooling",
+    });
+  expect(await edit("Data Hall 2")).toEqual({ changed: 2 });
+  const record = await f.t.run((ctx) => ctx.db.get(f.equipmentId));
+  expect(record).toMatchObject({ room: "Data Hall 2", system: "Cooling" });
+  const events = await f.t.run((ctx) =>
+    ctx.db.query("projectEquipmentEvents").collect(),
+  );
+  expect(events.at(-1)).toMatchObject({
+    action: "draft_edited",
+    actor: "engineer",
+    changes: [
+      { field: "room", before: "Data Hall 1", after: "Data Hall 2" },
+      { field: "system", after: "Cooling" },
+    ],
+  });
+
+  // Another firm cannot edit or read it.
+  await expect(
+    f.foreign.mutation(api.projectRegister.editDraft, {
+      ...where,
+      equipmentType: "CRAC",
+    }),
+  ).rejects.toThrow();
+
+  // Once a proposal is waiting, the details change only through review.
+  const sourceId = await verifiedSource(f);
+  const proposalId = await proposeCapacity(f, 20, sourceId, "draft-lock");
+  expect(
+    await f.engineer.query(api.projectRegister.editState, where),
+  ).toMatchObject({ editable: false, reason: "in_review" });
+  await expect(edit("Data Hall 3")).rejects.toThrow("REVIEW_REQUIRED");
+
+  // And after approval it stays locked.
+  await decide(f, proposalId, "approve");
+  expect(
+    await f.engineer.query(api.projectRegister.editState, where),
+  ).toMatchObject({ editable: false, reason: "approved" });
+  await expect(edit("Data Hall 3")).rejects.toThrow("REVIEW_REQUIRED");
+});
+
+test("vocabulary suggests field names and text values used in the project", async () => {
+  const f = await fixture();
+  await f.engineer.mutation(api.projectSpecifications.createDraft, {
+    ...scope(f),
+    equipmentId: f.equipmentId,
+    field: "Redundancy",
+    value: "N+1",
+    valueType: "text",
+    reason: "Basis of design",
+  });
+  const sourceId = await verifiedSource(f);
+  await proposeCapacity(f, 20, sourceId, "vocab");
+  const vocabulary = await f.engineer.query(
+    api.projectSpecifications.vocabulary,
+    scope(f),
+  );
+  expect(vocabulary).toEqual([
+    { field: "redundancy", valueType: "text", values: ["N+1"] },
+  ]);
+  await expect(
+    f.foreign.query(api.projectSpecifications.vocabulary, scope(f)),
+  ).rejects.toThrow();
+});

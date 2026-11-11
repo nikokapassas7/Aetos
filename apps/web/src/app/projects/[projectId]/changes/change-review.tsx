@@ -113,6 +113,53 @@ export function parseValue(
   return { value: raw };
 }
 
+/**
+ * Suggests field names and values already used in this project. Typing a
+ * known field name also fills in its usual value type and units.
+ */
+export function useSpecVocabulary(scope: {
+  firmId: Id<"firms">;
+  projectId: Id<"projects">;
+}) {
+  const vocabulary = useQuery(api.projectSpecifications.vocabulary, {
+    firmId: scope.firmId,
+    projectId: scope.projectId,
+  });
+  const [field, setField] = useState("");
+  const entry = vocabulary?.find(
+    (item) => item.field === field.trim().toLowerCase(),
+  );
+  function onFieldInput(event: FormEvent<HTMLInputElement>) {
+    const input = event.currentTarget;
+    setField(input.value);
+    const match = vocabulary?.find(
+      (item) => item.field === input.value.trim().toLowerCase(),
+    );
+    const form = input.form;
+    if (!match || !form) return;
+    const type = form.elements.namedItem("valueType");
+    if (type instanceof HTMLSelectElement) type.value = match.valueType;
+    const unit = form.elements.namedItem("unit");
+    if (unit instanceof HTMLInputElement && !unit.value && match.unit)
+      unit.value = match.unit;
+  }
+  const lists = (
+    <>
+      <datalist id="spec-field-options">
+        {(vocabulary ?? []).map((item) => (
+          <option key={item.field} value={item.field} />
+        ))}
+      </datalist>
+      <datalist id="spec-value-options">
+        {(entry?.values ?? []).map((value) => (
+          <option key={value} value={value} />
+        ))}
+      </datalist>
+    </>
+  );
+  return { onFieldInput, lists };
+}
+
 export function newKey() {
   return typeof crypto !== "undefined" && "randomUUID" in crypto
     ? crypto.randomUUID()
@@ -449,6 +496,7 @@ function ProposeChange({ queue, scope }: { queue: Queue; scope: Scope }) {
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
   const [key, setKey] = useState(newKey);
+  const vocabulary = useSpecVocabulary(scope);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -548,8 +596,10 @@ function ProposeChange({ queue, scope }: { queue: Queue; scope: Scope }) {
                 Specification name
                 <input
                   className={inputClass}
+                  list="spec-field-options"
                   maxLength={100}
                   name="field"
+                  onInput={vocabulary.onFieldInput}
                   required
                 />
               </label>
@@ -572,10 +622,12 @@ function ProposeChange({ queue, scope }: { queue: Queue; scope: Scope }) {
             Proposed value
             <input
               className={inputClass}
+              list={kind === "specification" ? "spec-value-options" : undefined}
               maxLength={2000}
               name="value"
               required
             />
+            {kind === "specification" ? vocabulary.lists : null}
           </label>
           <label className="text-sm font-medium">
             Cited source

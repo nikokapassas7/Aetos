@@ -1,4 +1,6 @@
 import { v } from "convex/values";
+import type { Id } from "./_generated/dataModel";
+import type { QueryCtx } from "./_generated/server";
 import { mutation, query } from "./_generated/server";
 import { requireProjectAccess } from "./access";
 
@@ -115,5 +117,124 @@ export const create = mutation({
       incomplete: missingFields.length > 0,
       missingFields,
     };
+  },
+});
+
+/**
+ * An equipment item is a draft until anything about it has been approved or
+ * sent for review. A draft's register details (tag, room, system...) can be
+ * edited directly; after that they change only through change review.
+ * Specification values always go through review, draft or not.
+ */
+async function draftState(ctx: QueryCtx, equipmentId: Id<"projectEquipment">) {
+  const approval = await ctx.db
+    .query("projectSpecApprovals")
+    .withIndex("by_equipment", (q) => q.eq("equipmentId", equipmentId))
+    .first();
+  if (approval) return { editable: false, reason: "approved" as const };
+  const proposals = await ctx.db
+    .query("projectChangeProposals")
+    .withIndex("by_equipment", (q) => q.eq("equipmentId", equipmentId))
+    .take(200);
+  if (proposals.some((proposal) => proposal.status === "approved"))
+    return { editable: false, reason: "approved" as const };
+  if (
+    proposals.some(
+      (proposal) =>
+        proposal.status === "pending" || proposal.status === "returned",
+    )
+  )
+    return { editable: false, reason: "in_review" as const };
+  return { editable: true, reason: "draft" as const };
+}
+
+async function equipmentInProject(
+  ctx: QueryCtx,
+  firmId: Id<"firms">,
+  projectId: Id<"projects">,
+  equipmentId: Id<"projectEquipment">,
+) {
+  const record = await ctx.db.get(equipmentId);
+  if (!record || record.firmId !== firmId || record.projectId !== projectId)
+    throw new Error("NOT_FOUND");
+  return record;
+}
+
+export const editState = query({
+  args: {
+    firmId: v.id("firms"),
+    projectId: v.id("projects"),
+    equipmentId: v.id("projectEquipment"),
+  },
+  returns: v.object({
+    editable: v.boolean(),
+    canEdit: v.boolean(),
+    reason: v.union(
+      v.literal("draft"),
+      v.literal("approved"),
+      v.literal("in_review"),
+    ),
+  }),
+  handler: async (ctx, args) => {
+    await requireProjectAccess(ctx, args.firmId, args.projectId, "view");
+    await equipmentInProject(
+      ctx,
+      args.firmId,
+      args.projectId,
+      args.equipmentId,
+    );
+    let canEdit = true;
+    try {
+      await requireProjectAccess(ctx, args.firmId, args.projectId, "edit");
+    } catch {
+      canEdit = false;
+    }
+    return { ...(await draftState(ctx, args.equipmentId)), canEdit };
+  },
+});
+
+export const editDraft = mutation({
+  args: { ...equipmentArgs, equipmentId: v.id("projectEquipment") },
+  handler: async (ctx, args) => {
+    const { identity } = await requireProjectAccess(
+      ctx,
+      args.firmId,
+      args.projectId,
+      "edit",
+    );
+    const record = await equipmentInProject(
+      ctx,
+      args.firmId,
+      args.projectId,
+      args.equipmentId,
+    );
+    const state = await draftState(ctx, args.equipmentId);
+    if (!state.editable) throw new Error("REVIEW_REQUIRED");
+    const fields = normalizeEquipmentFields(args);
+    const changes: { field: string; before?: string; after?: string }[] = [];
+    const patch: Record<string, string | undefined> = {};
+    for (const field of Object.keys(
+      MAX_LENGTHS,
+    ) as (keyof typeof MAX_LENGTHS)[]) {
+      const before = record[field];
+      const after = fields[field];
+      if ((before ?? "") !== (after ?? "")) {
+        changes.push({ field, before, after });
+        patch[field] = after;
+      }
+    }
+    if (changes.length === 0) return { changed: 0 };
+    const now = Date.now();
+    await ctx.db.patch(args.equipmentId, { ...patch, updatedAt: now });
+    await ctx.db.insert("projectEquipmentEvents", {
+      firmId: args.firmId,
+      projectId: args.projectId,
+      equipmentId: args.equipmentId,
+      action: "draft_edited",
+      changes,
+      actor: identity.subject,
+      occurredAt: now,
+    });
+    return { changed: changes.length };
   },
 });

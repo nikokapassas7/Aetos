@@ -3,7 +3,7 @@ import type { Doc, Id } from "./_generated/dataModel";
 import type { QueryCtx } from "./_generated/server";
 import { mutation, query } from "./_generated/server";
 import { requireProjectAccess } from "./access";
-import { matchesValueType, valueTypeValidator } from "./values";
+import { matchesValueType, valueTypeValidator, type ValueType } from "./values";
 import schema from "./schema";
 
 const projectScope = { firmId: v.id("firms"), projectId: v.id("projects") };
@@ -342,5 +342,60 @@ export const get = query({
       revisions: items,
       current: items.filter((r) => r.status === "current"),
     };
+  },
+});
+
+/**
+ * Field names and values already used in this project, so people pick an
+ * existing name ("cooling capacity") or value ("N+1") instead of retyping a
+ * near-duplicate. Suggestions only; any value can still be entered.
+ */
+export const vocabulary = query({
+  args: { firmId: v.id("firms"), projectId: v.id("projects") },
+  returns: v.array(
+    v.object({
+      field: v.string(),
+      valueType: valueTypeValidator,
+      unit: v.optional(v.string()),
+      values: v.array(v.string()),
+    }),
+  ),
+  handler: async (ctx, args) => {
+    await requireProjectAccess(ctx, args.firmId, args.projectId, "view");
+    const revisions = await ctx.db
+      .query("projectSpecRevisions")
+      .withIndex("by_project", (q) => q.eq("projectId", args.projectId))
+      .order("desc")
+      .take(2000);
+    const byField = new Map<
+      string,
+      { valueType: ValueType; unit?: string; values: Set<string> }
+    >();
+    for (const revision of revisions) {
+      if (revision.firmId !== args.firmId) continue;
+      let entry = byField.get(revision.field);
+      if (!entry) {
+        entry = {
+          valueType: revision.valueType,
+          unit: revision.unit,
+          values: new Set(),
+        };
+        byField.set(revision.field, entry);
+      }
+      if (
+        (revision.valueType === "text" || revision.valueType === "date") &&
+        entry.values.size < 25
+      )
+        entry.values.add(String(revision.value));
+    }
+    return [...byField.entries()]
+      .sort(([a], [b]) => a.localeCompare(b))
+      .slice(0, 200)
+      .map(([field, entry]) => ({
+        field,
+        valueType: entry.valueType,
+        unit: entry.unit,
+        values: [...entry.values].sort(),
+      }));
   },
 });

@@ -1,8 +1,8 @@
 "use client";
 
-import { useMutation } from "convex/react";
+import { useMutation, useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
-import { MapPin, X } from "lucide-react";
+import { MapPin, Pencil, X } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { api } from "../../../../../../../convex/_generated/api";
 import type { Id } from "../../../../../../../convex/_generated/dataModel";
@@ -87,6 +87,12 @@ export function EquipmentDrawer({
           </button>
         </header>
         <div className="flex-1 overflow-y-auto px-6 pb-8">
+          <DraftDetails
+            equipmentId={equipmentId}
+            firmId={firmId}
+            projectId={projectId}
+            row={row}
+          />
           <EquipmentSpecifications
             equipmentId={equipmentId}
             firmId={firmId}
@@ -140,6 +146,142 @@ const fields = [
     wide: true,
   },
 ] as const;
+
+/**
+ * Direct edits for an item nobody has approved or sent for review yet. After
+ * that, the item's details change only through change review.
+ */
+function DraftDetails({
+  firmId,
+  projectId,
+  equipmentId,
+  row,
+}: {
+  firmId: Id<"firms">;
+  projectId: Id<"projects">;
+  equipmentId: Id<"projectEquipment">;
+  row?: Row;
+}) {
+  const state = useQuery(api.projectRegister.editState, {
+    firmId,
+    projectId,
+    equipmentId,
+  });
+  const editDraft = useMutation(api.projectRegister.editDraft);
+  const [editing, setEditing] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  if (!state || !row) return null;
+  if (!state.editable)
+    return (
+      <p className="mt-4 rounded-lg bg-secondary/60 px-3 py-2 text-[13px] text-muted-foreground">
+        {state.reason === "in_review"
+          ? "A change to this item is in review, so its details change through the Changes tab."
+          : "This item has approved values, so its details change through a proposal on the Changes tab."}
+      </p>
+    );
+  if (!state.canEdit) return null;
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const data = new FormData(event.currentTarget);
+    const value = (name: string) => String(data.get(name) ?? "").trim();
+    setSaving(true);
+    setError(null);
+    try {
+      await editDraft({
+        firmId,
+        projectId,
+        equipmentId,
+        equipmentTag: value("equipmentTag"),
+        discipline: value("discipline"),
+        equipmentType: value("equipmentType"),
+        description: value("description"),
+        buildingArea: value("buildingArea"),
+        room: value("room"),
+        system: value("system"),
+        location: value("location"),
+      });
+      setEditing(false);
+    } catch (cause) {
+      const reason = cause instanceof Error ? cause.message : "";
+      setError(
+        reason.includes("REVIEW_REQUIRED")
+          ? "Someone started a review on this item, so its details now change through the Changes tab."
+          : reason.includes("EQUIPMENT_DETAILS_REQUIRED")
+            ? "Keep a type or description."
+            : "We couldn’t save these details. Check them and try again.",
+      );
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  if (!editing)
+    return (
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-dashed border-border px-3 py-2">
+        <p className="text-[13px] text-muted-foreground">
+          Draft item: nothing approved yet, so you can edit its details
+          directly.
+        </p>
+        <Button
+          className="h-8 px-3"
+          onClick={() => setEditing(true)}
+          type="button"
+          variant="outline"
+        >
+          <Pencil aria-hidden="true" />
+          Edit details
+        </Button>
+      </div>
+    );
+
+  return (
+    <form
+      className="mt-4 grid gap-3 rounded-xl border border-border p-4 sm:grid-cols-2"
+      onSubmit={handleSubmit}
+    >
+      {fields.map((field) => (
+        <label
+          className={`text-sm font-medium ${"wide" in field && field.wide ? "sm:col-span-2" : ""}`}
+          key={field.name}
+        >
+          {field.label}
+          <input
+            className={inputClass}
+            defaultValue={row[field.name] ?? ""}
+            maxLength={field.max}
+            name={field.name}
+            placeholder={field.placeholder}
+          />
+        </label>
+      ))}
+      <div className="flex flex-wrap items-center justify-between gap-3 sm:col-span-2">
+        <p aria-live="polite" className="text-[13px]">
+          {error ? (
+            <span className="text-destructive" role="alert">
+              {error}
+            </span>
+          ) : null}
+        </p>
+        <div className="flex gap-2">
+          <Button
+            className="h-9 px-3"
+            onClick={() => setEditing(false)}
+            type="button"
+            variant="outline"
+          >
+            Cancel
+          </Button>
+          <Button className="h-9 px-3" disabled={saving} type="submit">
+            {saving ? "Saving…" : "Save details"}
+          </Button>
+        </div>
+      </div>
+    </form>
+  );
+}
 
 /** Adds one register item. Values are added afterwards from its panel. */
 export function AddEquipmentDialog({

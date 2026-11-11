@@ -52,10 +52,10 @@ Three requirement ID schemes exist. Use the rebaseline IDs (`FR-P0-001` style) f
 9. **Simpler navigation (2026-11-11, default while the product owner reviews).** The sidebar is Home, Projects and Team. Home shows what needs the signed-in person across projects (reviews, returned proposals, their deliverables); the separate My work page folds into it. A project has five tabs: Overview, Equipment (register, lookup and import in one list with a side drawer), Changes (review queue and deliverable impact), Deliverables (stages, deliverables and issue packages) and Site visits. Old addresses redirect.
 10. **AI suggestion screens hidden (2026-11-11, default).** The visit suggestion review is unreachable until AI processing exists; the code is kept.
 11. **Brand descriptor (2026-11-11, default).** "MEP project record" with the line "The current answer, with its source." The survey-led lines are retired.
-12. **Value types (2026-11-11, default).** Specification values can be text, number (with units), yes/no or date (YYYY-MM-DD). A pick-list type is not built; it needs a per-field option list the product owner has not defined.
+12. **Value types (2026-11-11, accepted by the product owner).** Specification values can be text, number (with units), yes/no or date (YYYY-MM-DD). Instead of a fixed pick-list, forms suggest field names and text values already used in the project, and a known field name fills in its usual type and units.
+14. **Direct edits to draft items (2026-11-11, accepted by the product owner).** An equipment item with no approved value and no proposal in review is a draft: anyone who can edit the project can change its details (tag, type, room, system and so on) directly, logged as a `draft_edited` event with before and after. Once a proposal is waiting or anything is approved, details change only through change review. Specification values always go through review.
 13. **Hardening (2026-11-11).** Security headers on every response; a production build without sign-in keys serves only the home and sign-in pages and refuses API routes; member display names come from sign-in, not email.
 
 ## Open decisions
 
-1. **Direct edits to never-approved items.** Proposed default: an equipment item nobody has approved yet can be edited directly, with change review starting at first approval. Not built; waiting for the product owner's answer.
-2. **Visit-first leftovers.** Deliverable package UI, CSV/DOCX export, AI extraction, coverage check, voice notes and the mobile field app are on hold until INC-009 unless re-prioritised.
+1. **Visit-first leftovers.** Deliverable package UI, CSV/DOCX export, AI extraction, coverage check, voice notes and the mobile field app are on hold until INC-009 unless re-prioritised.

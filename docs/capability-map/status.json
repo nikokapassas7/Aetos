@@ -50,7 +50,7 @@
           "id": "A5",
           "name": "Typed spec values with units, each citing a source",
           "status": "built",
-          "evidence": "<code>projectSpecRevisions</code>. Text, number (with units), yes/no and date since 11 Nov (<code>convex/values.ts</code>). Pick-list not built. INC-002 human review passed 28 Oct.",
+          "evidence": "<code>projectSpecRevisions</code>. Text, number (with units), yes/no and date since 11 Nov (<code>convex/values.ts</code>); forms suggest names and values already used (<code>projectSpecifications.vocabulary</code>). INC-002 human review passed 28 Oct.",
           "traces": "FR-P0-003",
           "inc": "INC-002"
         },
@@ -74,7 +74,7 @@
           "id": "A8",
           "name": "Edit, retire or merge an equipment record with audit trail",
           "status": "unclear",
-          "evidence": "Register fields (room, system, tag, type, etc.) can now change only through an approved INC-005 proposal, logged as a <code>change_approved</code> event with before/after kept on the proposal. Retire and merge are still undefined.",
+          "evidence": "Draft items (nothing approved or in review) are edited directly via <code>projectRegister.editDraft</code>, logged as <code>draft_edited</code> (11 Nov). After that, register fields change only through an approved INC-005 proposal. Retire and merge are still undefined.",
           "traces": "none",
           "inc": "INC-005"
         },
@@ -552,6 +552,10 @@
     }
   ],
   "history": [
+    {
+      "date": "2026-11-11",
+      "text": "Niko said proceed: direct edits for draft equipment and suggested field names and values built."
+    },
     {
       "date": "2026-11-11",
       "text": "Audit and reshape: navigation cut to Home, Projects, Team; Equipment, Changes and Deliverables tabs simplified; brand fonts loaded; date values; security headers and fail-closed sign-in gate. Waiting on Niko's answers and a combined walkthrough of INC-006 to INC-014."

@@ -154,6 +154,17 @@ export default defineSchema({
       v.literal("import_row_linked"),
       v.literal("visit_equipment_linked"),
       v.literal("change_approved"),
+      v.literal("draft_edited"),
+    ),
+    // For draft_edited: the register fields that changed, before and after.
+    changes: v.optional(
+      v.array(
+        v.object({
+          field: v.string(),
+          before: v.optional(v.string()),
+          after: v.optional(v.string()),
+        }),
+      ),
     ),
     importRowId: v.optional(v.id("projectImportRows")),
     proposalId: v.optional(v.id("projectChangeProposals")),

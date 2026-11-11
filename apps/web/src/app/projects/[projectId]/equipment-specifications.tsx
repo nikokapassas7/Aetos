@@ -11,6 +11,7 @@ import {
   changeErrorMessage,
   newKey,
   parseValue,
+  useSpecVocabulary,
 } from "./changes/change-review";
 
 type Scope = {
@@ -53,6 +54,7 @@ export function EquipmentSpecifications(scope: Scope) {
   const approve = useMutation(api.projectSpecifications.approve);
   const changes = useQuery(api.projectChanges.queue, scope);
   const [proposalKey, setProposalKey] = useState(newKey);
+  const vocabulary = useSpecVocabulary(scope);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
@@ -253,10 +255,13 @@ export function EquipmentSpecifications(scope: Scope) {
         >
           <Field
             label="Specification name"
+            list="spec-field-options"
             name="field"
+            onInput={vocabulary.onFieldInput}
             required
             maxLength={100}
           />
+          {vocabulary.lists}
           <label className="text-sm font-medium">
             Value type
             <select name="valueType" className={inputClass}>
@@ -268,6 +273,7 @@ export function EquipmentSpecifications(scope: Scope) {
           </label>
           <Field
             label="Specification value"
+            list="spec-value-options"
             name="value"
             required
             maxLength={2000}
@@ -506,12 +512,16 @@ function Field({
   type = "text",
   required = false,
   maxLength,
+  list,
+  onInput,
 }: {
   label: string;
   name: string;
   type?: string;
   required?: boolean;
   maxLength?: number;
+  list?: string;
+  onInput?: (event: FormEvent<HTMLInputElement>) => void;
 }) {
   return (
     <label className="text-sm font-medium">
@@ -522,6 +532,8 @@ function Field({
         type={type}
         required={required}
         maxLength={maxLength}
+        list={list}
+        onInput={onInput}
       />
     </label>
   );
