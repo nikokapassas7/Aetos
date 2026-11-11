@@ -105,7 +105,7 @@ test("the access matrix from the sheet", () => {
   expect(levelFor("segment_lead", false, true, true)).toBe("edit");
   expect(levelFor("segment_lead", false, false, true)).toBe("view");
   expect(levelFor("segment_lead", false, false, false)).toBe("edit");
-  expect(levelFor("lead_engineer", false, true, true)).toBe("view");
+  expect(levelFor("lead_engineer", false, true, true)).toBe("edit");
   expect(levelFor("lead_engineer", true, true, true)).toBe("edit");
   expect(levelFor("lead_engineer", false, false, true)).toBe("none");
   expect(levelFor("engineer", false, true, true)).toBe("view");
@@ -185,12 +185,10 @@ test("a Segment Lead edits their segment, reads the rest, and staffs projects", 
   expect(rows[0]).toMatchObject({ active: false, removedBy: "lead" });
 });
 
-test("Lead Engineers and Engineers see only their segment; only leads start projects", async () => {
+test("Lead Engineers edit their segment, Engineers read it; neither sees others; only leads start projects", async () => {
   const f = await fixture();
-  await readRegister(f.le, f.firmId, f.p1);
-  await expect(addEquipment(f.le, f.firmId, f.p1)).rejects.toThrow(
-    "FORBIDDEN_READ_ONLY",
-  );
+  // Lead Engineers edit their whole segment (product owner's choice).
+  await addEquipment(f.le, f.firmId, f.p1);
   for (const client of [f.le, f.eng]) {
     await expect(readRegister(client, f.firmId, f.p2)).rejects.toThrow(
       "FORBIDDEN",

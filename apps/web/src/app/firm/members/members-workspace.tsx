@@ -215,7 +215,7 @@ function MembersContent() {
       <Panel
         bodyClassName="p-0 sm:p-0"
         className="mt-6"
-        description="Enterprise sees every project and edits the ones they are on. Segment Leads edit their segments and staff projects. Lead Engineers and Engineers / Designers edit projects they are on and read the rest of their segments."
+        description="Enterprise sees every project and edits the ones they are on. Segment Leads edit their segments and staff projects. Lead Engineers edit their segments. Engineers / Designers edit projects they are on and read the rest of their segments."
         title={`Members (${data.members.filter((m) => m.status === "active").length})`}
       >
         <ul className="divide-y divide-border/70">

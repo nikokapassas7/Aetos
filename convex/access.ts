@@ -11,8 +11,8 @@ type AccessContext = Pick<QueryCtx, "auth" | "db">;
  *   members.
  * - segment_lead: edits every project in their segments, reads the rest of
  *   the firm, puts people on projects in their segments.
- * - lead_engineer: edits projects they are on, reads the rest of their
- *   segments, assigns work items on projects they edit.
+ * - lead_engineer: edits every project in their segments (and any project
+ *   they are on), assigns work items on projects they edit.
  * - engineer (Engineer / Designer): edits projects they are on, reads the rest
  *   of their segments.
  */
@@ -25,9 +25,10 @@ export const ALL_ROLES: FirmRole[] = [
   "engineer",
 ];
 
-// The sheet gave Lead Engineers write access to their whole segment; the
-// recommended default limits it to projects they are on. One switch.
-export const LEAD_ENGINEER_EDITS_WHOLE_SEGMENT = false;
+// Lead Engineers edit every project in their segments, as in the RBAC sheet
+// (product owner's choice, 2026-11-11). False limits them to projects they
+// are on.
+export const LEAD_ENGINEER_EDITS_WHOLE_SEGMENT = true;
 
 export function isEnterprise(role: FirmRole) {
   return role === "owner" || role === "admin";
