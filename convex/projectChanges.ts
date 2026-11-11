@@ -2,7 +2,7 @@ import { v } from "convex/values";
 import type { Doc, Id } from "./_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
 import { mutation, query } from "./_generated/server";
-import { requireFirmRole, requireProjectAccess } from "./access";
+import { memberLabel, requireFirmRole, requireProjectAccess } from "./access";
 import { MAX_LENGTHS } from "./projectRegister";
 
 // Change review (INC-005). An engineer proposes a source-backed change to an
@@ -635,8 +635,8 @@ export const setReviewer = mutation({
     const now = Date.now();
     const label =
       member.subject === identity.subject
-        ? labelOf(identity, member.email || "Firm member")
-        : member.email || "Firm member";
+        ? labelOf(identity, memberLabel(member))
+        : memberLabel(member);
     if (!existing) {
       if (!args.active) return null;
       await ctx.db.insert("projectReviewers", {
@@ -876,9 +876,22 @@ export const queue = query({
       canReview: reviewer,
       canManageReviewers: membership.role !== "engineer",
       viewer: identity.subject,
-      reviewers: reviewerRows
-        .filter((row) => row.active)
-        .map((row) => ({ subject: row.subject, label: row.label })),
+      reviewers: await Promise.all(
+        reviewerRows
+          .filter((row) => row.active)
+          .map(async (row) => {
+            const member = await ctx.db
+              .query("memberships")
+              .withIndex("by_firm_and_subject", (q) =>
+                q.eq("firmId", args.firmId).eq("subject", row.subject),
+              )
+              .unique();
+            return {
+              subject: row.subject,
+              label: member?.name || row.label,
+            };
+          }),
+      ),
       proposals: items,
       signals,
       sources: sources.map((source) => ({

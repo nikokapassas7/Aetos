@@ -2,7 +2,11 @@ import { v } from "convex/values";
 import type { Doc, Id } from "./_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
 import { mutation, query } from "./_generated/server";
-import { requireProjectAccess, subjectHasProjectAccess } from "./access";
+import {
+  memberLabel,
+  requireProjectAccess,
+  subjectHasProjectAccess,
+} from "./access";
 
 // Potential deliverable impact (INC-006). An approved change is linked to the
 // deliverables it may affect, by matching context or by a person's choice. A
@@ -119,7 +123,7 @@ export async function ownerChecked(
       q.eq("firmId", scope.firmId).eq("subject", subject),
     )
     .unique();
-  return { subject, label: member?.email || "Project member" };
+  return { subject, label: memberLabel(member, "Project member") };
 }
 
 async function recordEvent(

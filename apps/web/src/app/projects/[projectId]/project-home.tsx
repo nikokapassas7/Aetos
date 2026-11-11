@@ -3,6 +3,7 @@
 import { useQuery } from "convex/react";
 import { ArrowRight } from "lucide-react";
 import Link from "next/link";
+import { localToday } from "@/components/ui/panel";
 import type { FunctionReturnType } from "convex/server";
 import type { ReactNode } from "react";
 import { api } from "../../../../../../convex/_generated/api";
@@ -44,8 +45,9 @@ const stateStyles = {
 
 const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "medium" });
 
+// Local calendar date, so evening users west of UTC don't see tomorrow.
 function todayString() {
-  return new Date().toISOString().slice(0, 10);
+  return localToday();
 }
 
 function addDays(day: string, days: number) {

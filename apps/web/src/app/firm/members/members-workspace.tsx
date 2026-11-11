@@ -182,13 +182,17 @@ function MembersContent() {
             >
               <div>
                 <p className="text-sm font-medium">
-                  {member.email ??
+                  {member.name ??
+                    member.email ??
                     (member.role === "owner"
                       ? "Workspace owner"
                       : "Team member")}
                 </p>
-                <p className="mt-1 text-xs capitalize text-muted-foreground">
-                  {member.status} · {member.role}
+                <p className="mt-1 text-xs text-muted-foreground">
+                  {member.name && member.email ? `${member.email} · ` : ""}
+                  <span className="capitalize">
+                    {member.status} · {member.role}
+                  </span>
                 </p>
               </div>
               {member.role !== "owner" ? (

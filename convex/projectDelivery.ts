@@ -7,6 +7,7 @@ import {
   requireFirmRole,
   requireProjectAccess,
   subjectHasProjectAccess,
+  memberLabel,
 } from "./access";
 import {
   dateChecked,
@@ -559,7 +560,7 @@ export const matrix = query({
       )
         people.push({
           subject: member.subject,
-          label: member.email || "Member",
+          label: memberLabel(member, "Member"),
         });
     }
     return {

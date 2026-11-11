@@ -16,6 +16,21 @@ export default function proxy(request: NextRequest, event: NextFetchEvent) {
     !process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY ||
     !process.env.CLERK_SECRET_KEY
   ) {
+    // Without sign-in keys a production build fails closed: only the home
+    // and sign-in pages (which explain the missing configuration) are
+    // served, every other page goes to sign-in and API routes refuse.
+    if (
+      process.env.NODE_ENV === "production" &&
+      request.nextUrl.pathname !== "/" &&
+      !isPublicRoute(request)
+    ) {
+      if (request.nextUrl.pathname.startsWith("/api/"))
+        return NextResponse.json(
+          { error: "Sign-in is not configured." },
+          { status: 503 },
+        );
+      return NextResponse.redirect(new URL("/sign-in", request.url));
+    }
     return NextResponse.next();
   }
 

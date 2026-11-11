@@ -5,6 +5,7 @@ import {
   Authenticated,
   AuthLoading,
   Unauthenticated,
+  useMutation,
   useQuery,
 } from "convex/react";
 import {
@@ -15,7 +16,7 @@ import {
   UsersRound,
 } from "lucide-react";
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import { api } from "../../../../convex/_generated/api";
 import { BrandLockup } from "@/components/brand-mark";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -109,6 +110,11 @@ export function WorkspaceShell({
   children: ReactNode;
 }) {
   const workspace = useQuery(api.firms.getMyWorkspace, {});
+  const syncProfile = useMutation(api.firms.syncProfile);
+  // Once per page load: keep the name colleagues see in step with sign-in.
+  useEffect(() => {
+    if (workspace) void syncProfile({}).catch(() => undefined);
+  }, [workspace?.firmId]); // eslint-disable-line react-hooks/exhaustive-deps
   const projects = useQuery(
     api.preparation.listProjects,
     workspace ? { firmId: workspace.firmId } : "skip",

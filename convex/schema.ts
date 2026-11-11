@@ -11,6 +11,8 @@ export default defineSchema({
     firmId: v.id("firms"),
     subject: v.string(),
     email: v.optional(v.string()),
+    // Display name from the sign-in provider, refreshed by firms.syncProfile.
+    name: v.optional(v.string()),
     role: v.union(
       v.literal("owner"),
       v.literal("admin"),

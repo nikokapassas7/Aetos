@@ -5,6 +5,7 @@ import { useState, type FormEvent } from "react";
 import { api } from "../../../../../../../convex/_generated/api";
 import type { Id } from "../../../../../../../convex/_generated/dataModel";
 import { Button } from "@/components/ui/button";
+import { localToday } from "@/components/ui/panel";
 import { errorMessage, inputClass, type ProjectScope } from "../project-page";
 
 const reviewErrors: Record<string, string> = {
@@ -366,44 +367,74 @@ const stateLabels = {
 } as const;
 
 export function Readiness({ scope }: { scope: ProjectScope }) {
-  const today = new Date().toISOString().slice(0, 10);
+  const today = localToday();
   const data = useQuery(api.projectReview.readiness, { ...scope, today });
   if (!data || data.stages.length === 0) return null;
   return (
-    <section
-      aria-label="Stage readiness"
-      className="mt-6 rounded-2xl border border-border bg-card p-5 shadow-[var(--shadow-1)]"
-    >
-      <h2 className="text-[15px] font-semibold">Stage readiness</h2>
-      <p className="mt-1 text-xs text-muted-foreground">{data.note}</p>
-      <ul className="mt-3 grid gap-2 text-sm">
-        {data.stages.map((stage) => (
-          <li
-            className="rounded-xl border border-border p-3"
-            key={stage.stageId}
-          >
-            <p className="font-medium">
-              {stage.name} · {stateLabels[stage.state]}{" "}
-              <span className="text-xs font-normal text-muted-foreground">
-                {stage.acceptedCount} of {stage.requiredCount} required accepted
+    <section aria-label="Stage readiness" className="mt-6">
+      <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        {data.stages.map((stage) => {
+          const share = stage.requiredCount
+            ? stage.acceptedCount / stage.requiredCount
+            : 0;
+          const reasons = stage.deliverables.filter(
+            (row) => row.reasons.length,
+          );
+          return (
+            <li
+              className="rounded-2xl border border-border bg-card p-4 shadow-[var(--shadow-1)]"
+              key={stage.stageId}
+            >
+              <div className="flex items-start justify-between gap-2">
+                <p className="text-sm font-semibold">{stage.name}</p>
+                <span
+                  className={`rounded-full border px-2 py-0.5 text-xs font-medium ${
+                    stage.state === "ready"
+                      ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
+                      : stage.state === "overdue"
+                        ? "border-destructive/30 bg-destructive/10 text-destructive"
+                        : "border-border bg-secondary text-secondary-foreground"
+                  }`}
+                >
+                  {stateLabels[stage.state]}
+                </span>
+              </div>
+              <div
+                aria-label={`${stage.acceptedCount} of ${stage.requiredCount} required deliverables accepted`}
+                className="mt-3 h-1.5 overflow-hidden rounded-full bg-secondary"
+                role="img"
+              >
+                <span
+                  className="block h-full rounded-full bg-primary"
+                  style={{ width: `${Math.round(share * 100)}%` }}
+                />
+              </div>
+              <p className="readout mt-2 text-xs text-muted-foreground">
+                {stage.acceptedCount}/{stage.requiredCount} required accepted
                 {stage.optionalCount
                   ? ` · ${stage.optionalCount} optional`
                   : ""}
-              </span>
-            </p>
-            {stage.deliverables
-              .filter((row) => row.reasons.length)
-              .map((row) => (
-                <p
-                  className="text-xs text-muted-foreground"
-                  key={row.deliverableId}
-                >
-                  {row.title}: {row.reasons.map((r) => r.text).join("; ")}
-                </p>
-              ))}
-          </li>
-        ))}
+              </p>
+              {reasons.length ? (
+                <details className="mt-2 text-xs text-muted-foreground">
+                  <summary className="cursor-pointer hover:text-foreground">
+                    Why not ready ({reasons.length})
+                  </summary>
+                  <ul className="mt-1 space-y-1">
+                    {reasons.map((row) => (
+                      <li key={row.deliverableId}>
+                        <span className="text-foreground">{row.title}:</span>{" "}
+                        {row.reasons.map((r) => r.text).join("; ")}
+                      </li>
+                    ))}
+                  </ul>
+                </details>
+              ) : null}
+            </li>
+          );
+        })}
       </ul>
+      <p className="mt-2 text-xs text-muted-foreground">{data.note}</p>
     </section>
   );
 }

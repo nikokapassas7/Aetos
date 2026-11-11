@@ -52,6 +52,8 @@ export const createWorkspace = mutation({
     await ctx.db.insert("memberships", {
       firmId,
       subject: identity.subject,
+      email: identity.email,
+      name: cleanName(identity.name),
       role: "owner",
       status: "active",
       createdAt,
@@ -77,10 +79,11 @@ export const listMembers = query({
     ]);
     return {
       members: members.map(
-        ({ _id, subject, email, role, status, createdAt }) => ({
+        ({ _id, subject, email, name, role, status, createdAt }) => ({
           _id,
           subject,
           email,
+          name,
           role,
           status,
           createdAt,
@@ -211,6 +214,7 @@ export const acceptInvitation = mutation({
       firmId: invitation.firmId,
       subject: identity.subject,
       email: invitation.email,
+      name: cleanName(identity.name),
       role: invitation.role,
       status: "active",
       createdAt: acceptedAt,
@@ -271,5 +275,34 @@ export const updateMember = mutation({
       ...(role === undefined ? {} : { role }),
       ...(status === undefined ? {} : { status }),
     });
+  },
+});
+
+function cleanName(name: string | undefined) {
+  const value = name?.trim();
+  return value ? value.slice(0, 120) : undefined;
+}
+
+/**
+ * Keeps the caller's display name on their memberships in step with the
+ * sign-in provider, so colleagues see names instead of email addresses.
+ */
+export const syncProfile = mutation({
+  args: {},
+  returns: v.null(),
+  handler: async (ctx) => {
+    const identity = await requireIdentity(ctx);
+    const name = cleanName(identity.name);
+    const memberships = await ctx.db
+      .query("memberships")
+      .withIndex("by_subject", (q) => q.eq("subject", identity.subject))
+      .take(10);
+    for (const membership of memberships) {
+      const patch: { name?: string; email?: string } = {};
+      if (name && membership.name !== name) patch.name = name;
+      if (identity.email && !membership.email) patch.email = identity.email;
+      if (Object.keys(patch).length) await ctx.db.patch(membership._id, patch);
+    }
+    return null;
   },
 });

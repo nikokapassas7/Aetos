@@ -47,6 +47,7 @@ export async function seedPreview(t: TestConvex<typeof schema>) {
         firmId,
         subject: person.subject,
         email: person.email,
+        name: person.name,
         role: person.role,
         status: "active",
         createdAt: Date.now(),

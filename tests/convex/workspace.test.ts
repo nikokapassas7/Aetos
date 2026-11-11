@@ -57,3 +57,19 @@ test("Home lists only projects the person can open, with reviews for named revie
     t.query(api.workspace.overview, { firmId, today }),
   ).rejects.toThrow("UNAUTHENTICATED");
 });
+
+test("syncProfile shows colleagues a name instead of an email address", async () => {
+  const f = await fixture();
+  await f.checker.mutation(api.firms.syncProfile, {});
+  const members = await f.owner.query(api.firms.listMembers, {
+    firmId: f.firmId,
+  });
+  expect(members.members.find((m) => m.subject === "checker")?.name).toBe(
+    "Synthetic Checker",
+  );
+  const queue = await f.owner.query(api.projectChanges.queue, {
+    firmId: f.firmId,
+    projectId: f.projectId,
+  });
+  expect(queue.reviewers.map((r) => r.label)).toContain("Synthetic Checker");
+});

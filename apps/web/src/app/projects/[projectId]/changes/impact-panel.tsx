@@ -65,15 +65,16 @@ export function ImpactPanel({
     ["open", "needs_clarification"].includes(item.disposition),
   ).length;
   return (
-    <section
+    <details
       aria-label="Potentially affected deliverables"
       className="mt-4 rounded-xl border border-border p-3"
+      open={unresolved > 0}
     >
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h4 className="text-sm font-semibold">
-          Potentially affected deliverables ({data.links.length})
-          {unresolved ? ` · ${unresolved} unanswered` : ""}
-        </h4>
+      <summary className="cursor-pointer text-sm font-semibold">
+        Affected deliverables ({data.links.length})
+        {unresolved ? ` · ${unresolved} unanswered` : ""}
+      </summary>
+      <div className="mt-2 flex flex-wrap items-center justify-end gap-2">
         <Button
           onClick={() =>
             run(async () => {
@@ -148,7 +149,7 @@ export function ImpactPanel({
           {note}
         </p>
       ) : null}
-    </section>
+    </details>
   );
 }
 

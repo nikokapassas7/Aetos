@@ -3,6 +3,14 @@ import type { QueryCtx } from "./_generated/server.js";
 
 type AccessContext = Pick<QueryCtx, "auth" | "db">;
 
+/** How a firm member is shown to others: name, else email, else fallback. */
+export function memberLabel(
+  member: { name?: string; email?: string } | null | undefined,
+  fallback = "Firm member",
+) {
+  return member?.name || member?.email || fallback;
+}
+
 export async function requireIdentity(ctx: AccessContext) {
   const identity = await ctx.auth.getUserIdentity();
   if (!identity?.subject) {

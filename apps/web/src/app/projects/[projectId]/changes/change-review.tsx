@@ -165,7 +165,7 @@ function ChangeReviewContent() {
       crumbs={[
         { label: "Projects", href: "/projects" },
         { label: project?.name ?? "Project", href: `/projects/${projectId}` },
-        { label: "Change review" },
+        { label: "Changes" },
       ]}
     >
       <div className="max-w-6xl">
@@ -189,17 +189,9 @@ function ChangeReviewContent() {
         ) : (
           <>
             <PageHeading
-              actions={
-                <Link
-                  className="inline-flex h-9 items-center rounded-lg border border-border px-3 text-sm font-medium hover:bg-muted"
-                  href={`/projects/${projectId}/impact`}
-                >
-                  Deliverable impact
-                </Link>
-              }
-              description="Proposed changes to equipment values wait here for a named project reviewer. The current value stays in force until a reviewer approves; approved changes keep the previous value in history."
+              description="Proposed changes wait here for a named project reviewer. The current value stays in force until it is approved, and the previous value stays in history."
               eyebrow={project.name}
-              title="Change review"
+              title="Changes"
             />
             <ProjectTabs projectId={projectId} />
             <ReviewWorkspace scope={{ firmId: workspace.firmId, projectId }} />
@@ -213,6 +205,7 @@ function ChangeReviewContent() {
 function ReviewWorkspace({ scope }: { scope: Scope }) {
   const queue = useQuery(api.projectChanges.queue, scope);
   const [filter, setFilter] = useState<"open" | "returned" | "decided">("open");
+  const [signalLimit, setSignalLimit] = useState(25);
   if (queue === undefined)
     return (
       <p className="mt-8 text-sm text-muted-foreground" role="status">
@@ -229,44 +222,18 @@ function ReviewWorkspace({ scope }: { scope: Scope }) {
   const shown = groups[filter];
   return (
     <>
-      <Reviewers queue={queue} scope={scope} />
-      {queue.signals.length ? (
-        <section
-          aria-label="Source review signals"
-          className="mt-6 rounded-2xl border border-amber-500/40 bg-card p-5"
+      {queue.reviewers.length === 0 ? (
+        <p
+          className="mt-6 rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm text-amber-800 dark:text-amber-300"
+          role="status"
         >
-          <h2 className="text-[15px] font-semibold">
-            Approved values to re-check ({queue.signals.length})
-          </h2>
-          <p className="mt-1 text-xs text-muted-foreground">
-            These values cite a source that has a newer revision in this
-            project, or that was last checked as superseded, missing or
-            inaccessible. The approved value is unchanged. Propose a change if
-            the newer source differs.
-          </p>
-          <ul className="mt-3 grid gap-2 text-sm">
-            {queue.signals.map((signal) => (
-              <li
-                className="rounded-xl border border-border p-3"
-                key={`${signal.equipment?._id}:${signal.field}`}
-              >
-                <strong>{signal.equipment?.label}</strong> · {signal.field}:{" "}
-                {show(signal.value, signal.unit)}
-                <p className="text-xs text-muted-foreground">
-                  Cites {signal.source.title} · Rev{" "}
-                  {signal.source.revision || "not recorded"} (
-                  {signal.source.status})
-                  {signal.source.newerSource
-                    ? ` · Newer: Rev ${signal.source.newerSource.revision || "not recorded"}, ${signal.source.newerSource.sourceDate || "undated"}`
-                    : ""}
-                </p>
-              </li>
-            ))}
-          </ul>
-        </section>
+          No reviewer is named for this project, so nothing can be approved yet.{" "}
+          {queue.canManageReviewers
+            ? "Name one under Project reviewers below."
+            : "Ask a firm owner or administrator to name one."}
+        </p>
       ) : null}
-      <ProposeChange queue={queue} scope={scope} />
-      <section className="mt-8" aria-label="Proposals">
+      <section className="mt-6" aria-label="Proposals">
         <div className="flex flex-wrap items-center gap-2">
           {(
             [
@@ -309,6 +276,54 @@ function ReviewWorkspace({ scope }: { scope: Scope }) {
           </ul>
         )}
       </section>
+      {queue.signals.length ? (
+        <details
+          aria-label="Source review signals"
+          className="mt-6 rounded-2xl border border-amber-500/40 bg-card p-5"
+        >
+          <summary className="cursor-pointer text-[15px] font-semibold">
+            Approved values to re-check ({queue.signals.length})
+          </summary>
+          <p className="mt-1 text-xs text-muted-foreground">
+            These values cite a source that has a newer revision in this
+            project, or that was last checked as superseded, missing or
+            inaccessible. The approved value is unchanged. Propose a change if
+            the newer source differs.
+          </p>
+          <ul className="mt-3 divide-y divide-border/70 text-sm">
+            {queue.signals.slice(0, signalLimit).map((signal) => (
+              <li
+                className="py-2.5"
+                key={`${signal.equipment?._id}:${signal.field}`}
+              >
+                <strong>{signal.equipment?.label}</strong> · {signal.field}:{" "}
+                {show(signal.value, signal.unit)}
+                <p className="text-xs text-muted-foreground">
+                  Cites {signal.source.title} · Rev{" "}
+                  {signal.source.revision || "not recorded"} (
+                  {signal.source.status})
+                  {signal.source.newerSource
+                    ? ` · Newer: Rev ${signal.source.newerSource.revision || "not recorded"}, ${signal.source.newerSource.sourceDate || "undated"}`
+                    : ""}
+                </p>
+              </li>
+            ))}
+          </ul>
+          {queue.signals.length > signalLimit ? (
+            <Button
+              className="mt-3"
+              onClick={() => setSignalLimit((limit) => limit + 25)}
+              size="sm"
+              type="button"
+              variant="outline"
+            >
+              Show more ({queue.signals.length - signalLimit} more)
+            </Button>
+          ) : null}
+        </details>
+      ) : null}
+      <ProposeChange queue={queue} scope={scope} />
+      <Reviewers queue={queue} scope={scope} />
     </>
   );
 }
@@ -391,7 +406,7 @@ function Reviewers({ queue, scope }: { queue: Queue; scope: Scope }) {
             <select className={inputClass} name="subject" disabled={busy}>
               {candidates.map((member) => (
                 <option key={member._id} value={member.subject}>
-                  {member.email || member.subject}
+                  {member.name || member.email || member.subject}
                   {member.subject === queue.viewer ? " (you)" : ""} ·{" "}
                   {member.role}
                 </option>
@@ -1019,32 +1034,37 @@ export function ProposalCard({
 
       {proposal.mine &&
       (proposal.status === "pending" || proposal.status === "returned") ? (
-        <form
-          className="mt-3 flex flex-wrap items-end gap-2"
-          onSubmit={async (event) => {
-            event.preventDefault();
-            const reason = String(
-              new FormData(event.currentTarget).get("withdrawReason") || "",
-            );
-            await run(
-              () => withdraw({ ...scope, proposalId: proposal._id, reason }),
-              "Proposal withdrawn.",
-            );
-          }}
-        >
-          <label className="text-sm font-medium">
-            Withdraw reason
-            <input
-              className={inputClass}
-              maxLength={500}
-              name="withdrawReason"
-              required
-            />
-          </label>
-          <Button disabled={busy} type="submit" variant="ghost">
-            Withdraw
-          </Button>
-        </form>
+        <details className="mt-3 text-sm">
+          <summary className="cursor-pointer text-[13px] text-muted-foreground hover:text-foreground">
+            Withdraw this proposal
+          </summary>
+          <form
+            className="mt-2 flex flex-wrap items-end gap-2"
+            onSubmit={async (event) => {
+              event.preventDefault();
+              const reason = String(
+                new FormData(event.currentTarget).get("withdrawReason") || "",
+              );
+              await run(
+                () => withdraw({ ...scope, proposalId: proposal._id, reason }),
+                "Proposal withdrawn.",
+              );
+            }}
+          >
+            <label className="text-sm font-medium">
+              Withdraw reason
+              <input
+                className={inputClass}
+                maxLength={500}
+                name="withdrawReason"
+                required
+              />
+            </label>
+            <Button disabled={busy} type="submit" variant="outline">
+              Withdraw
+            </Button>
+          </form>
+        </details>
       ) : null}
     </li>
   );

@@ -1,11 +1,11 @@
 "use client";
 
 import { useMutation, useQuery } from "convex/react";
-import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { api } from "../../../../../../../convex/_generated/api";
 import type { Id } from "../../../../../../../convex/_generated/dataModel";
 import { Button } from "@/components/ui/button";
+import { Pill, formatDay, localToday } from "@/components/ui/panel";
 import { Readiness, ReviewPanel } from "./review-panel";
 import {
   errorMessage,
@@ -25,9 +25,9 @@ const statusLabels = {
 export function ProjectDelivery() {
   return (
     <ProjectPage
-      crumb="Stages and assignments"
-      description="Design stages and the deliverables in each, with owner, reviewer and due date. Stages are yours to rename or add; a template is only a starting point."
-      title="Stages and deliverables"
+      crumb="Deliverables"
+      description="Design stages and the deliverables in each, with owner, reviewer and due date. A template is only a starting point; rename or add stages here."
+      title="Deliverables"
     >
       {(scope) => (
         <>
@@ -40,7 +40,7 @@ export function ProjectDelivery() {
 }
 
 function Stages({ scope }: { scope: ProjectScope }) {
-  const today = new Date().toISOString().slice(0, 10);
+  const today = localToday();
   const data = useQuery(api.projectDelivery.matrix, { ...scope, today });
   const templates = useQuery(api.projectDelivery.templates, {
     firmId: scope.firmId,
@@ -108,22 +108,28 @@ function Stages({ scope }: { scope: ProjectScope }) {
         {data.stages.map((stage) => (
           <section
             aria-label={stage.name}
-            className="rounded-2xl border border-border bg-card p-5 shadow-[var(--shadow-1)]"
+            className="overflow-hidden rounded-2xl border border-border bg-card shadow-[var(--shadow-1)]"
             key={stage._id}
           >
-            <h2 className="text-[15px] font-semibold">{stage.name}</h2>
-            {stage.templateVersion ? (
+            <header className="flex items-baseline justify-between gap-3 border-b border-border/70 bg-background/60 px-5 py-3">
+              <h2 className="text-[15px] font-semibold">{stage.name}</h2>
               <p className="text-xs text-muted-foreground">
-                From template version {stage.templateVersion}
+                {stage.deliverables.length}{" "}
+                {stage.deliverables.length === 1
+                  ? "deliverable"
+                  : "deliverables"}
+                {stage.templateVersion
+                  ? ` · from template v${stage.templateVersion}`
+                  : ""}
               </p>
-            ) : null}
+            </header>
             <DeliverableList
               data={data}
               rows={stage.deliverables}
               scope={scope}
             />
             <form
-              className="mt-3 flex flex-wrap items-end gap-2 text-xs font-medium"
+              className="flex flex-wrap items-end gap-2 border-t border-border/70 px-5 py-3 text-xs font-medium"
               onSubmit={(event: FormEvent<HTMLFormElement>) => {
                 event.preventDefault();
                 const form = event.currentTarget;
@@ -139,11 +145,12 @@ function Stages({ scope }: { scope: ProjectScope }) {
               }}
             >
               <label className="grow">
-                Add a deliverable
+                <span className="sr-only">New deliverable in {stage.name}</span>
                 <input
                   className={inputClass}
                   maxLength={200}
                   name="title"
+                  placeholder={`Add a deliverable to ${stage.name}`}
                   required
                 />
               </label>
@@ -156,9 +163,11 @@ function Stages({ scope }: { scope: ProjectScope }) {
         {data.unstaged.length ? (
           <section
             aria-label="Not in a stage"
-            className="rounded-2xl border border-border bg-card p-5 shadow-[var(--shadow-1)]"
+            className="overflow-hidden rounded-2xl border border-border bg-card shadow-[var(--shadow-1)]"
           >
-            <h2 className="text-[15px] font-semibold">Not in a stage</h2>
+            <h2 className="border-b border-border/70 bg-background/60 px-5 py-3 text-[15px] font-semibold">
+              Not in a stage
+            </h2>
             <DeliverableList data={data} rows={data.unstaged} scope={scope} />
           </section>
         ) : null}
@@ -182,12 +191,6 @@ function Stages({ scope }: { scope: ProjectScope }) {
         <Button type="submit" variant="outline">
           Add stage
         </Button>
-        <Link
-          className="text-primary underline"
-          href={`/projects/${scope.projectId}/impact`}
-        >
-          Change impact
-        </Link>
       </form>
     </>
   );
@@ -237,109 +240,208 @@ function DeliverableList({
 
   if (!rows.length)
     return (
-      <p className="mt-2 text-sm text-muted-foreground">No deliverables yet.</p>
+      <p className="px-5 py-4 text-sm text-muted-foreground">
+        No deliverables yet.
+      </p>
     );
+  const nameOf = (subject: string | undefined) =>
+    subject
+      ? (data.people.find((person) => person.subject === subject)?.label ??
+        "Former member")
+      : undefined;
   return (
     <>
-      <ul className="mt-3 grid gap-2 text-sm">
+      <div className="hidden grid-cols-[minmax(0,1fr)_9rem_9rem_7rem_9rem_4rem] gap-3 border-b border-border/70 px-5 py-2 text-xs font-medium text-muted-foreground lg:grid">
+        <span>Deliverable</span>
+        <span>Owner</span>
+        <span>Reviewer</span>
+        <span>Due</span>
+        <span>Status</span>
+        <span className="sr-only">Edit</span>
+      </div>
+      <ul className="divide-y divide-border/70 text-sm">
         {rows.map((row) => (
-          <li className="rounded-xl border border-border p-3" key={row._id}>
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="font-medium">
-                {row.title}
-                {row.discipline ? ` · ${row.discipline}` : ""}
-              </p>
-              <p className="text-xs text-muted-foreground">
-                {statusLabels[row.workStatus]}
-                {row.overdue ? " · Overdue" : ""}
-                {row.unresolvedImpacts
-                  ? ` · ${row.unresolvedImpacts} unanswered change impact${row.unresolvedImpacts === 1 ? "" : "s"}`
-                  : ""}
-              </p>
-            </div>
-            {row.needsReassignment ? (
-              <p className="text-xs text-destructive" role="alert">
-                The owner or reviewer can no longer open this project. Assign
-                someone else.
-              </p>
-            ) : null}
-            <div className="mt-2 grid gap-2 sm:grid-cols-3">
-              <PersonSelect
-                label="Owner"
-                onChange={(value) => change(row._id, { ownerSubject: value })}
-                people={data.people}
-                value={row.ownerSubject}
-              />
-              <PersonSelect
-                label="Reviewer"
-                onChange={(value) =>
-                  change(row._id, { reviewerSubject: value })
-                }
-                people={data.people}
-                value={row.reviewerSubject}
-              />
-              <label className="text-xs font-medium">
-                Due
-                <input
-                  className={inputClass}
-                  defaultValue={row.dueDate ?? ""}
-                  disabled={row.workStatus === "accepted"}
-                  onBlur={(event) => {
-                    const value = event.target.value || null;
-                    if (value !== (row.dueDate ?? null))
-                      void change(row._id, { dueDate: value });
-                  }}
-                  type="date"
-                />
-              </label>
-            </div>
-            <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-              <span>
-                {[
-                  row.rooms.length ? `Rooms ${row.rooms.join(", ")}` : "",
-                  row.systems.length ? `Systems ${row.systems.join(", ")}` : "",
-                ]
-                  .filter(Boolean)
-                  .join(" · ") || "No room or system context yet"}
-              </span>
-              {row.workStatus === "not_started" ||
-              row.workStatus === "in_progress" ? (
-                <Button
-                  onClick={() =>
-                    setStatus({
-                      ...scope,
-                      deliverableId: row._id,
-                      status:
-                        row.workStatus === "in_progress"
-                          ? "not_started"
-                          : "in_progress",
-                    }).catch((cause) => setError(errorMessage(cause)))
-                  }
-                  size="sm"
-                  type="button"
-                  variant="ghost"
-                >
-                  {row.workStatus === "in_progress"
-                    ? "Mark not started"
-                    : "Start work"}
-                </Button>
-              ) : null}
-            </div>
-            <ReviewPanel
-              deliverableId={row._id}
-              others={allRows}
-              required={row.required ?? true}
-              scope={scope}
-            />
-          </li>
+          <DeliverableRow
+            allRows={allRows}
+            change={change}
+            key={row._id}
+            nameOf={nameOf}
+            people={data.people}
+            row={row}
+            scope={scope}
+            setError={setError}
+            setStatus={setStatus}
+          />
         ))}
       </ul>
       {error ? (
-        <p className="mt-2 text-sm text-destructive" role="alert">
+        <p className="px-5 py-2 text-sm text-destructive" role="alert">
           {error}
         </p>
       ) : null}
     </>
+  );
+}
+
+function DeliverableRow({
+  row,
+  allRows,
+  people,
+  scope,
+  nameOf,
+  change,
+  setStatus,
+  setError,
+}: {
+  row: Matrix["unstaged"][number];
+  allRows: Matrix["unstaged"];
+  people: Matrix["people"];
+  scope: ProjectScope;
+  nameOf: (subject: string | undefined) => string | undefined;
+  change: (
+    deliverableId: Id<"projectDeliverables">,
+    patch: {
+      ownerSubject?: string | null;
+      reviewerSubject?: string | null;
+      dueDate?: string | null;
+    },
+  ) => Promise<void>;
+  setStatus: ReturnType<
+    typeof useMutation<typeof api.projectDelivery.setWorkStatus>
+  >;
+  setError: (value: string | null) => void;
+}) {
+  const [editing, setEditing] = useState(false);
+  const tone =
+    row.workStatus === "accepted"
+      ? "good"
+      : row.overdue || row.workStatus === "returned"
+        ? "danger"
+        : row.workStatus === "submitted"
+          ? "info"
+          : "neutral";
+  const context =
+    [
+      row.discipline,
+      row.rooms.length ? `Rooms ${row.rooms.join(", ")}` : "",
+      row.systems.length ? `Systems ${row.systems.join(", ")}` : "",
+    ]
+      .filter(Boolean)
+      .join(" · ") || "No room or system context yet";
+  return (
+    <li className="px-5 py-3">
+      <div className="grid gap-x-3 gap-y-1 lg:grid-cols-[minmax(0,1fr)_9rem_9rem_7rem_9rem_4rem] lg:items-center">
+        <div className="min-w-0">
+          <p className="truncate font-medium">{row.title}</p>
+          <p className="truncate text-xs text-muted-foreground">{context}</p>
+        </div>
+        <p className="truncate text-[13px]">
+          <span className="text-muted-foreground lg:hidden">Owner: </span>
+          {nameOf(row.ownerSubject) ?? (
+            <span className="text-muted-foreground">Unassigned</span>
+          )}
+        </p>
+        <p className="truncate text-[13px]">
+          <span className="text-muted-foreground lg:hidden">Reviewer: </span>
+          {nameOf(row.reviewerSubject) ?? (
+            <span className="text-muted-foreground">Unassigned</span>
+          )}
+        </p>
+        <p
+          className={`readout text-xs ${row.overdue ? "text-destructive" : ""}`}
+        >
+          {row.dueDate ? formatDay(row.dueDate) : "No date"}
+        </p>
+        <span className="flex flex-wrap gap-1">
+          <Pill tone={tone}>
+            {row.overdue && row.workStatus !== "accepted"
+              ? "Overdue"
+              : statusLabels[row.workStatus]}
+          </Pill>
+          {row.unresolvedImpacts ? (
+            <Pill tone="attention">{row.unresolvedImpacts} impact</Pill>
+          ) : null}
+        </span>
+        <span className="lg:text-right">
+          {row.workStatus !== "accepted" ? (
+            <Button
+              aria-expanded={editing}
+              onClick={() => setEditing((value) => !value)}
+              size="sm"
+              type="button"
+              variant="ghost"
+            >
+              {editing ? "Done" : "Edit"}
+            </Button>
+          ) : null}
+        </span>
+      </div>
+      {row.needsReassignment ? (
+        <p className="mt-1 text-xs text-destructive" role="alert">
+          The owner or reviewer can no longer open this project. Assign someone
+          else.
+        </p>
+      ) : null}
+      {editing ? (
+        <div className="mt-3 grid gap-3 rounded-xl border border-border bg-background p-3 sm:grid-cols-4">
+          <PersonSelect
+            label="Owner"
+            onChange={(value) => change(row._id, { ownerSubject: value })}
+            people={people}
+            value={row.ownerSubject}
+          />
+          <PersonSelect
+            label="Reviewer"
+            onChange={(value) => change(row._id, { reviewerSubject: value })}
+            people={people}
+            value={row.reviewerSubject}
+          />
+          <label className="text-xs font-medium">
+            Due
+            <input
+              className={inputClass}
+              defaultValue={row.dueDate ?? ""}
+              onBlur={(event) => {
+                const value = event.target.value || null;
+                if (value !== (row.dueDate ?? null))
+                  void change(row._id, { dueDate: value });
+              }}
+              type="date"
+            />
+          </label>
+          {row.workStatus === "not_started" ||
+          row.workStatus === "in_progress" ? (
+            <div className="flex items-end">
+              <Button
+                className="w-full"
+                onClick={() =>
+                  setStatus({
+                    ...scope,
+                    deliverableId: row._id,
+                    status:
+                      row.workStatus === "in_progress"
+                        ? "not_started"
+                        : "in_progress",
+                  }).catch((cause) => setError(errorMessage(cause)))
+                }
+                type="button"
+                variant="outline"
+              >
+                {row.workStatus === "in_progress"
+                  ? "Mark not started"
+                  : "Start work"}
+              </Button>
+            </div>
+          ) : null}
+        </div>
+      ) : null}
+      <ReviewPanel
+        deliverableId={row._id}
+        others={allRows}
+        required={row.required ?? true}
+        scope={scope}
+      />
+    </li>
   );
 }
 

@@ -15,14 +15,10 @@ test("the engineer home screen renders in a real browser", async ({ page }) => {
     return;
   }
 
+  // Without sign-in keys the app shows no data, only a configuration note.
   await expect(page.getByRole("img", { name: "Aetos" })).toBeVisible();
   await expect(
-    page.getByRole("heading", { level: 1, name: "Home" }),
+    page.getByRole("heading", { level: 1, name: "Sign-in is not configured" }),
   ).toBeVisible();
-  await expect(
-    page.getByText("Sample data · Sign-in is not available in this preview."),
-  ).toBeVisible();
-  await expect(page.getByText("Your projects, in focus.")).toHaveCount(0);
-  await expect(page.getByText("Briarwood Tower")).toBeVisible();
   expect(pageErrors).toEqual([]);
 });
