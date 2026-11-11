@@ -16,7 +16,7 @@ test("the engineer home screen renders in a real browser", async ({ page }) => {
   }
 
   // Without sign-in keys the app shows no data, only a configuration note.
-  await expect(page.getByRole("img", { name: "Aetos" })).toBeVisible();
+  await expect(page.getByText("Aetos", { exact: true }).first()).toBeVisible();
   await expect(
     page.getByRole("heading", { level: 1, name: "Sign-in is not configured" }),
   ).toBeVisible();

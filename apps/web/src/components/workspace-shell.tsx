@@ -34,7 +34,27 @@ export const roleLabels = {
  * Renders children only for a signed-in account. Loading and signed-out
  * states use the same branded frame so no screen flashes unstyled content.
  */
+const signInConfigured = Boolean(
+  process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY &&
+  (process.env.NEXT_PUBLIC_CONVEX_URL ||
+    (process.env.NODE_ENV !== "production" &&
+      process.env.NEXT_PUBLIC_AETOS_PREVIEW_URL)),
+);
+
 export function SignedInOnly({ children }: { children: ReactNode }) {
+  if (!signInConfigured) {
+    return (
+      <StatusScreen>
+        <h1 className="text-2xl font-semibold tracking-tight">
+          Sign-in is not configured
+        </h1>
+        <p className="mt-3 text-sm leading-6 text-muted-foreground">
+          This copy of Aetos Flow has no sign-in keys, so no project data is
+          shown.
+        </p>
+      </StatusScreen>
+    );
+  }
   return (
     <>
       <AuthLoading>
