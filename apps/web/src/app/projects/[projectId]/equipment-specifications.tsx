@@ -144,40 +144,162 @@ export function EquipmentSpecifications(scope: Scope) {
         p.kind === "specification" &&
         (p.status === "pending" || p.status === "returned"),
     ) ?? [];
+  const drafts = data.revisions.filter(
+    (item) => !item.approval && item.status !== "current",
+  );
   return (
-    <section
-      className="mt-5 space-y-6 border-t border-border pt-5"
-      aria-label="Equipment specifications"
-    >
-      <div>
-        <h4 className="text-lg font-semibold">Specifications & sources</h4>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Current means explicitly approved by a named project reviewer.
-          Proposals never replace an approved value automatically.
-        </p>
-      </div>
+    <section className="mt-5 space-y-6" aria-label="Equipment specifications">
       {error ? (
-        <p role="alert" className="text-sm text-destructive">
+        <p
+          role="alert"
+          className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
+        >
           {error}
         </p>
       ) : null}
       {success ? (
-        <p role="status" className="text-sm text-primary">
+        <p
+          role="status"
+          className="rounded-lg border border-primary/25 bg-primary/10 px-3 py-2 text-sm text-primary"
+        >
           {success}
         </p>
       ) : null}
       <div>
-        <h5 className="font-semibold">Current approved values</h5>
+        <div className="flex items-baseline justify-between gap-3">
+          <h3 className="text-[15px] font-semibold">Current values</h3>
+          <p className="text-xs text-muted-foreground">
+            Approved by a named project reviewer
+          </p>
+        </div>
         {data.current.length === 0 ? (
-          <p className="mt-2 text-sm text-muted-foreground">
-            No approved specifications yet.
+          <p className="mt-3 rounded-xl border border-dashed border-border px-4 py-5 text-sm text-muted-foreground">
+            No approved values yet. Propose the first values below, citing the
+            schedule or submittal they come from.
           </p>
         ) : (
-          data.current.map((item) => <ValueCard key={item._id} item={item} />)
+          <ul className="mt-3 divide-y divide-border/70 overflow-hidden rounded-xl border border-border">
+            {data.current.map((item) => (
+              <li key={item._id}>
+                <ValueRow item={item} />
+              </li>
+            ))}
+          </ul>
         )}
       </div>
-      <details className="rounded-lg border border-border p-4">
-        <summary className="cursor-pointer font-semibold">
+      {openProposals.length ? (
+        <div>
+          <h3 className="text-[15px] font-semibold">
+            Waiting for review ({openProposals.length})
+          </h3>
+          <ul className="mt-3 space-y-2">
+            {openProposals.map((p) => (
+              <li
+                className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-dashed border-primary/40 bg-primary/[0.04] px-4 py-3 text-sm"
+                key={p._id}
+              >
+                <span>
+                  <span className="font-medium">{fieldLabel(p.field)}</span>{" "}
+                  <span className="readout">
+                    {p.current.value === undefined
+                      ? "—"
+                      : `${String(p.current.value)}${p.current.unit ? ` ${p.current.unit}` : ""}`}
+                    {" → "}
+                    <strong>
+                      {String(p.value)}
+                      {p.unit ? ` ${p.unit}` : ""}
+                    </strong>
+                  </span>
+                </span>
+                <span className="text-xs text-muted-foreground">
+                  {p.status === "returned"
+                    ? "Returned to proposer"
+                    : p.stale
+                      ? "Out of date: needs updating"
+                      : "Awaiting a reviewer"}
+                </span>
+              </li>
+            ))}
+          </ul>
+          <Link
+            className="mt-2 inline-block text-[13px] font-medium text-primary hover:underline"
+            href={`/projects/${scope.projectId}/changes`}
+          >
+            Open change review →
+          </Link>
+        </div>
+      ) : null}
+      <details
+        className="group rounded-xl border border-border p-4"
+        open={data.current.length === 0}
+      >
+        <summary className="flex cursor-pointer list-none items-center justify-between text-sm font-semibold">
+          <span className="flex items-center gap-2">
+            <span
+              aria-hidden="true"
+              className="grid size-5 place-items-center rounded-md bg-primary/10 text-primary"
+            >
+              +
+            </span>
+            Propose a change
+          </span>
+          <span className="text-xs font-normal text-muted-foreground group-open:hidden">
+            Goes to change review; the current value stays until approved
+          </span>
+        </summary>
+        <form
+          onSubmit={saveProposal}
+          className="mt-4 grid gap-3 sm:grid-cols-2"
+        >
+          <Field
+            label="Specification name"
+            name="field"
+            required
+            maxLength={100}
+          />
+          <label className="text-sm font-medium">
+            Value type
+            <select name="valueType" className={inputClass}>
+              <option value="text">Text</option>
+              <option value="number">Number</option>
+              <option value="boolean">Boolean (true / false)</option>
+            </select>
+          </label>
+          <Field
+            label="Specification value"
+            name="value"
+            required
+            maxLength={2000}
+          />
+          <Field
+            label="Units (required for numbers)"
+            name="unit"
+            maxLength={40}
+          />
+          <label className="text-sm font-medium">
+            Cited source
+            <select name="sourceId" className={inputClass} required>
+              <option value="">Choose a project source…</option>
+              {data.sources.map((s) => (
+                <option key={s._id} value={s._id}>
+                  {s.title} · {s.revision || "no revision"} · {s.status}
+                </option>
+              ))}
+            </select>
+          </label>
+          <Field
+            label="Reason for this value"
+            name="reason"
+            required
+            maxLength={500}
+          />
+          <Button disabled={busy} type="submit">
+            Send for review
+          </Button>
+        </form>
+      </details>
+      <details className="rounded-xl border border-border p-4">
+        <summary className="cursor-pointer text-sm font-semibold">
           Project source references ({data.sources.length})
         </summary>
         <p className="mt-3 text-sm text-muted-foreground">
@@ -312,100 +434,18 @@ export function EquipmentSpecifications(scope: Scope) {
           </Button>
         </form>
       </details>
-      <div>
-        <h5 className="font-semibold">
-          Proposed changes awaiting review ({openProposals.length})
-        </h5>
-        {openProposals.length === 0 ? (
-          <p className="mt-2 text-sm text-muted-foreground">
-            No open proposals for this equipment.
-          </p>
-        ) : (
-          <ul className="mt-2 space-y-1 text-sm">
-            {openProposals.map((p) => (
-              <li key={p._id}>
-                {p.field}: {String(p.value)}
-                {p.unit ? ` ${p.unit}` : ""} ·{" "}
-                {p.status === "returned"
-                  ? "returned to proposer"
-                  : p.stale
-                    ? "conflict, needs updating"
-                    : "awaiting review"}{" "}
-                · replaces{" "}
-                {p.current.value === undefined
-                  ? "no approved value"
-                  : `${String(p.current.value)}${p.current.unit ? ` ${p.current.unit}` : ""}`}
-              </li>
-            ))}
-          </ul>
-        )}
-        <Link
-          className="mt-2 inline-block text-sm text-primary underline"
-          href={`/projects/${scope.projectId}/changes`}
-        >
-          Open change review
-        </Link>
-      </div>
-      <details className="rounded-lg border border-border p-4">
-        <summary className="cursor-pointer font-semibold">
-          Propose a specification value
+      <details
+        className="rounded-xl border border-border p-4"
+        open={drafts.length > 0 && data.canReview}
+      >
+        <summary className="cursor-pointer text-sm font-semibold">
+          {drafts.length
+            ? `History and ${drafts.length} unapproved ${drafts.length === 1 ? "draft" : "drafts"}`
+            : `History (${data.revisions.length})`}
         </summary>
-        <form
-          onSubmit={saveProposal}
-          className="grid gap-3 rounded-lg border border-border p-4"
-        >
-          <Field
-            label="Specification name"
-            name="field"
-            required
-            maxLength={100}
-          />
-          <label className="text-sm font-medium">
-            Value type
-            <select name="valueType" className={inputClass}>
-              <option value="text">Text</option>
-              <option value="number">Number</option>
-              <option value="boolean">Boolean (true / false)</option>
-            </select>
-          </label>
-          <Field
-            label="Specification value"
-            name="value"
-            required
-            maxLength={2000}
-          />
-          <Field
-            label="Units (required for numbers)"
-            name="unit"
-            maxLength={40}
-          />
-          <label className="text-sm font-medium">
-            Cited source
-            <select name="sourceId" className={inputClass} required>
-              <option value="">Choose a project source…</option>
-              {data.sources.map((s) => (
-                <option key={s._id} value={s._id}>
-                  {s.title} · {s.revision || "no revision"} · {s.status}
-                </option>
-              ))}
-            </select>
-          </label>
-          <Field
-            label="Reason for this value"
-            name="reason"
-            required
-            maxLength={500}
-          />
-          <Button disabled={busy} type="submit">
-            Send for review
-          </Button>
-        </form>
-      </details>
-      <div>
-        <h5 className="font-semibold">Revision history & earlier drafts</h5>
         {data.revisions.length === 0 ? (
           <p className="mt-2 text-sm text-muted-foreground">
-            No specification revisions yet.
+            No revisions yet.
           </p>
         ) : (
           data.revisions.map((item) => (
@@ -455,7 +495,7 @@ export function EquipmentSpecifications(scope: Scope) {
             </div>
           ))
         )}
-      </div>
+      </details>
     </section>
   );
 }
@@ -485,12 +525,49 @@ function Field({
     </label>
   );
 }
+/** "cooling capacity" → "Cooling capacity" for display; the stored name is kept. */
+export function fieldLabel(field: string) {
+  if (!field) return field;
+  const short = field.length <= 4 ? field.toUpperCase() : field;
+  return short.charAt(0).toUpperCase() + short.slice(1);
+}
+
+function ValueRow({ item }: { item: Specification }) {
+  const sourceLine = item.source
+    ? `${item.source.revision || "No revision"} · ${item.source.title}`
+    : "No cited source";
+  return (
+    <details className="group">
+      <summary className="grid cursor-pointer list-none grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-0.5 px-4 py-3 hover:bg-secondary/50 sm:grid-cols-[10rem_8rem_minmax(0,1fr)_auto]">
+        <span className="text-[13px] text-muted-foreground">
+          {fieldLabel(item.field)}
+        </span>
+        <span className="readout text-sm font-medium sm:order-none">
+          {String(item.value)}
+          {item.unit ? ` ${item.unit}` : ""}
+        </span>
+        <span className="col-span-2 truncate text-xs text-muted-foreground sm:col-span-1">
+          {sourceLine}
+        </span>
+        <span
+          className={`hidden rounded-full border px-2 py-0.5 text-xs sm:inline ${item.sourceNeedsReview ? "border-warning/50 text-warning" : "border-primary/30 text-primary"}`}
+        >
+          {item.sourceNeedsReview ? "Source check" : "Current"}
+        </span>
+      </summary>
+      <div className="px-4 pb-4">
+        <ValueCard item={item} />
+      </div>
+    </details>
+  );
+}
+
 function ValueCard({ item }: { item: Specification }) {
   return (
-    <article className="mt-3 rounded-lg border border-border bg-background p-4 text-sm">
+    <article className="mt-3 rounded-lg border border-border bg-background p-4 text-[13px] leading-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <strong>
-          {item.field}: {String(item.value)}
+          {fieldLabel(item.field)}: {String(item.value)}
           {item.unit ? ` ${item.unit}` : ""}
         </strong>
         <span className="rounded-full border border-border px-2 py-1 text-xs">

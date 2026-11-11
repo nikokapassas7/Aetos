@@ -93,6 +93,14 @@ export const listProjects = query({
         .filter((visit) => visit.leadSubject === identity.subject)
         .map((visit) => visit.projectId),
     );
+    // Named reviewers can open a project (requireProjectAccess), so list it.
+    for (const row of await ctx.db
+      .query("projectReviewers")
+      .withIndex("by_firm_and_subject", (q) =>
+        q.eq("firmId", firmId).eq("subject", identity.subject),
+      )
+      .take(200))
+      if (row.active) owned.add(row.projectId);
     return (
       await ctx.db
         .query("projects")

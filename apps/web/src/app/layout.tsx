@@ -1,11 +1,14 @@
 import type { Metadata } from "next";
+import "@fontsource-variable/instrument-sans";
+import "@fontsource-variable/jetbrains-mono";
 import { themeScript } from "@/components/theme-script";
 import { Providers } from "./providers";
 import "./globals.css";
 
 export const metadata: Metadata = {
   title: "Aetos Flow | Aetos Engineering Solutions",
-  description: "A focused workspace for mechanical site surveys.",
+  description:
+    "The live equipment and specification record for MEP projects: the current answer, with its source.",
   icons: { icon: "/icon.svg" },
 };
 

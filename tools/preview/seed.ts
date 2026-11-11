@@ -75,6 +75,10 @@ export async function seedPreview(t: TestConvex<typeof schema>) {
     number: "NL-2041",
     description: "Synthetic two-hall data centre fit-out used for the preview.",
   });
+  // Priya leads the project day to day.
+  await t.run(async (ctx) => {
+    await ctx.db.patch(projectId, { createdBy: "preview-lead" });
+  });
   for (const subject of ["preview-reviewer", "preview-owner"])
     await owner.mutation(api.projectChanges.setReviewer, {
       ...scope,
@@ -104,23 +108,70 @@ export async function seedPreview(t: TestConvex<typeof schema>) {
         reason: "Preview seed",
       })
       .catch((error: unknown) =>
-        console.warn("assign", String(error).slice(0, 160)),
+        process.stderr.write(
+          "seed: assign " + String(error).slice(0, 300) + "\n",
+        ),
       );
     offset += 5;
   }
-  const visitId = await lead
-    .mutation(api.preparation.createVisit, {
-      firmId,
-      projectId,
-      title: "Hall B condition survey",
-    })
-    .catch(() =>
-      owner.mutation(api.preparation.createVisit, {
-        firmId,
-        projectId,
-        title: "Hall B condition survey",
-      }),
-    );
+  // A few change proposals so review queues have content.
+  const items = await t.run(async (ctx) => {
+    const equipment = await ctx.db
+      .query("projectEquipment")
+      .withIndex("by_project", (q) => q.eq("projectId", projectId))
+      .take(60);
+    const sources = await ctx.db
+      .query("projectSources")
+      .withIndex("by_project", (q) => q.eq("projectId", projectId))
+      .take(10);
+    return {
+      equipment: equipment.map((e) => ({ id: e._id, tag: e.equipmentTag })),
+      source: sources[sources.length - 1]?._id,
+    };
+  });
+  const pick = (tag: string) => items.equipment.find((e) => e.tag === tag)?.id;
+  const proposals: [
+    string,
+    string,
+    string | number,
+    "number" | "text",
+    string?,
+  ][] = [
+    ["CRAH-B-03", "Cooling capacity", 115, "number", "kW"],
+    ["AHU-2", "Supply airflow", 5.1, "number", "m³/s"],
+    ["CHWP-2", "Motor power", 30, "number", "kW"],
+  ];
+  for (const [
+    index,
+    [tag, field, value, valueType, unit],
+  ] of proposals.entries()) {
+    const equipmentId = pick(tag);
+    if (!equipmentId) continue;
+    await owner
+      .mutation(api.projectChanges.propose, {
+        ...scope,
+        equipmentId,
+        kind: "specification",
+        field,
+        value,
+        valueType,
+        unit,
+        sourceId: items.source,
+        reason: "Updated in the latest schedule revision.",
+        idempotencyKey: `preview-${index}`,
+      })
+      .catch((error: unknown) =>
+        process.stderr.write(
+          "seed: propose " + String(error).slice(0, 300) + "\n",
+        ),
+      );
+  }
+
+  const { visitId } = await lead.mutation(api.preparation.createVisit, {
+    firmId,
+    projectId,
+    title: "Hall B condition survey",
+  });
   await owner
     .mutation(api.projectMilestones.setVisitDate, {
       ...scope,
@@ -128,7 +179,9 @@ export async function seedPreview(t: TestConvex<typeof schema>) {
       plannedDate: inDays(9),
     })
     .catch((error: unknown) =>
-      console.warn("visit date", String(error).slice(0, 160)),
+      process.stderr.write(
+        "seed: visit date " + String(error).slice(0, 300) + "\n",
+      ),
     );
 
   await owner.mutation(api.preparation.createProject, {

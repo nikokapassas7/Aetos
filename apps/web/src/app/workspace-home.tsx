@@ -3,435 +3,355 @@
 import { useQuery } from "convex/react";
 import {
   ArrowRight,
-  Check,
-  ClipboardList,
-  FolderKanban,
-  MapPin,
-  Search,
-  SlidersHorizontal,
-  ChevronDown,
+  CalendarClock,
+  ClipboardCheck,
+  FileUp,
+  FolderPlus,
+  Undo2,
+  UserCheck,
 } from "lucide-react";
 import Link from "next/link";
-import { useMemo, useState } from "react";
 import { api } from "../../../../convex/_generated/api";
 import type { Id } from "../../../../convex/_generated/dataModel";
 import { PageHeading, WorkspaceShell } from "@/components/workspace-shell";
-import { MetricCard } from "./home-dashboard";
+import {
+  Panel,
+  PanelLink,
+  Pill,
+  Stat,
+  daysFrom,
+  formatDay,
+  localToday,
+} from "@/components/ui/panel";
+import { ProjectRow } from "./projects/project-row";
 
-const filters = ["All projects", "Equipment list needed"] as const;
+function greeting() {
+  const hour = new Date().getHours();
+  if (hour < 12) return "Good morning";
+  if (hour < 18) return "Good afternoon";
+  return "Good evening";
+}
 
-const dateFormat = new Intl.DateTimeFormat(undefined, {
-  month: "short",
-  day: "numeric",
-  year: "numeric",
-});
+function formatValue(value: string | number | boolean, unit?: string) {
+  const text =
+    typeof value === "boolean" ? (value ? "Yes" : "No") : String(value);
+  return unit ? `${text} ${unit}` : text;
+}
 
-/** The signed-in home: the refined dashboard, driven by real project data. */
+/**
+ * The signed-in Home: what needs this person across every project they can
+ * open. Each item links to the screen that owns the work.
+ */
 export function WorkspaceHome({
   firmId,
   firmName,
+  firstName,
 }: {
   firmId: Id<"firms">;
   firmName: string;
+  firstName?: string;
 }) {
-  const projects = useQuery(api.preparation.listProjects, { firmId });
-  const [query, setQuery] = useState("");
-  const [filter, setFilter] =
-    useState<(typeof filters)[number]>("All projects");
+  const today = localToday();
+  const overview = useQuery(api.workspace.overview, { firmId, today });
+  const myWork = useQuery(api.projectDelivery.myWork, { firmId, today });
 
-  const rows = useMemo(
-    () =>
-      (projects ?? [])
-        .map((project) => {
-          const visits = [...project.visits].sort(
-            (a, b) => b.createdAt - a.createdAt,
-          );
-          return {
-            ...project,
-            latestVisit: visits[0],
-            awaiting: visits.filter(
-              (visit) => visit.equipmentListState === "awaiting_import",
-            ).length,
-          };
-        })
-        .sort((a, b) => b.createdAt - a.createdAt),
-    [projects],
+  const loading = overview === undefined || myWork === undefined;
+  const projects = overview?.projects ?? [];
+  const active = projects.filter((project) => project.status === "active");
+  const reviews = (overview?.reviews ?? []).filter((review) => !review.own);
+  const ownReviews = (overview?.reviews ?? []).filter((review) => review.own);
+  const returned = overview?.returned ?? [];
+  const deliverables = [...(myWork ?? [])].sort(
+    (a, b) =>
+      Number(b.overdue) - Number(a.overdue) ||
+      (a.dueDate ?? "9999").localeCompare(b.dueDate ?? "9999"),
   );
-
-  const visibleRows = useMemo(() => {
-    const normalized = query.trim().toLowerCase();
-    return rows.filter(
-      (row) =>
-        (filter === "All projects" || row.awaiting > 0) &&
-        (normalized.length === 0 ||
-          `${row.name} ${row.siteName}`.toLowerCase().includes(normalized)),
-    );
-  }, [filter, query, rows]);
-
-  const visits = rows.flatMap((row) =>
-    row.visits.map((visit) => ({ ...visit, projectName: row.name })),
-  );
-  const awaiting = visits.filter(
-    (visit) => visit.equipmentListState === "awaiting_import",
-  );
-  const imported = visits.length - awaiting.length;
-  const nextVisit = [...awaiting].sort((a, b) => a.createdAt - b.createdAt)[0];
+  const overdue = deliverables.filter((item) => item.overdue).length;
+  const waiting = reviews.length + ownReviews.length + returned.length;
 
   return (
     <WorkspaceShell active="home" crumbs={[{ label: "Home" }]}>
       <PageHeading
-        description="Your firm’s projects, their equipment registers, and supporting site visits."
+        description="What needs you across your projects today."
         eyebrow={firmName}
-        title="Home"
+        title={firstName ? `${greeting()}, ${firstName}` : "Home"}
       />
-
-      {projects === undefined ? (
-        <p
-          className="mt-8 text-sm text-muted-foreground"
-          role="status"
-          aria-live="polite"
-        >
-          Loading your projects…
+      {loading ? (
+        <p className="mt-8 text-sm text-muted-foreground" role="status">
+          Loading your work…
         </p>
+      ) : projects.length === 0 ? (
+        <FirstProject />
       ) : (
         <>
           <section
-            aria-label="Workspace summary"
-            className="mt-8 grid gap-3 sm:grid-cols-2 xl:grid-cols-4 xl:gap-4"
+            aria-label="Summary"
+            className="mt-8 grid gap-3 sm:grid-cols-3 sm:gap-4"
           >
-            <MetricCard
-              icon={FolderKanban}
-              label="Projects"
-              note="Projects you can open"
-              value={pad(rows.length)}
+            <Stat
+              label="Changes to review"
+              note={
+                reviews.length + ownReviews.length === 0
+                  ? "Nothing waiting on you"
+                  : "As a named project reviewer"
+              }
+              tone={reviews.length + ownReviews.length ? "attention" : "good"}
+              value={reviews.length + ownReviews.length}
             />
-            <MetricCard
-              icon={MapPin}
-              label="Site visits"
-              note="Supporting visits across these projects"
-              value={pad(visits.length)}
+            <Stat
+              label="Your deliverables"
+              note={
+                overdue
+                  ? `${overdue} overdue`
+                  : deliverables.length
+                    ? "None overdue"
+                    : "Nothing assigned to you"
+              }
+              tone={overdue ? "danger" : "neutral"}
+              value={deliverables.length}
             />
-            <MetricCard
-              icon={ClipboardList}
-              label="Equipment lists needed"
-              note="Visits still waiting for an equipment list"
-              tone="amber"
-              value={pad(awaiting.length)}
-            />
-            <MetricCard
-              icon={Check}
-              label="Equipment lists added"
-              note="Visits with an imported equipment list"
-              tone="green"
-              value={pad(imported)}
+            <Stat
+              href="/projects"
+              label="Active projects"
+              note={`${projects.length} in total`}
+              value={active.length}
             />
           </section>
 
-          <section className="mt-6 grid gap-4 xl:grid-cols-[minmax(0,1.55fr)_minmax(280px,0.75fr)]">
-            <article className="card-float rounded-2xl border border-border bg-card p-5 shadow-[var(--shadow-1)] sm:p-6">
-              <div className="flex flex-wrap items-start justify-between gap-4">
-                <div>
-                  <h2 className="text-sm font-semibold tracking-[-0.02em]">
-                    Visit preparation
-                  </h2>
-                  <p className="mt-1 text-xs text-muted-foreground">
-                    Equipment lists added versus still needed
-                  </p>
-                </div>
-                <span className="rounded-full border border-border bg-secondary px-2.5 py-1 text-[10px] font-medium text-secondary-foreground">
-                  {visits.length} {visits.length === 1 ? "visit" : "visits"}
-                </span>
-              </div>
-              {visits.length === 0 ? (
-                <p className="mt-6 text-xs text-muted-foreground">
-                  No site visits yet. Visits are optional; add one from a
-                  project when you need a field survey.
-                </p>
-              ) : (
-                <>
-                  <div
-                    aria-label={`${imported} of ${visits.length} visits have an equipment list`}
-                    className="mt-6 flex h-3 overflow-hidden rounded-full bg-secondary"
-                    role="img"
-                  >
-                    <span
-                      className="h-full bg-primary"
-                      style={{ width: `${(imported / visits.length) * 100}%` }}
-                    />
+          <div className="mt-6 grid items-start gap-5 xl:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
+            <div className="grid content-start gap-5">
+              <Panel
+                description="Approve, edit or return proposed changes to the record."
+                title="Waiting on you"
+                bodyClassName="p-0 sm:p-0"
+              >
+                {waiting === 0 ? (
+                  <div className="px-5 py-6 sm:px-6">
+                    <p className="text-sm text-muted-foreground">
+                      You’re all caught up. New change proposals for projects
+                      you review will appear here.
+                    </p>
                   </div>
-                  <div className="mt-5 grid grid-cols-2 gap-x-4 gap-y-3 sm:max-w-md">
-                    <Legend
-                      className="bg-primary"
-                      count={imported}
-                      label="Equipment list added"
-                    />
-                    <Legend
-                      className="bg-secondary ring-1 ring-border"
-                      count={awaiting.length}
-                      label="Equipment list needed"
-                    />
-                  </div>
-                </>
-              )}
-            </article>
-
-            <article className="card-float rounded-2xl border border-border bg-card p-5 shadow-[var(--shadow-1)] sm:p-6">
-              <h2 className="text-[10px] font-semibold tracking-[0.16em] text-muted-foreground uppercase">
-                Next step
-              </h2>
-              {rows.length === 0 ? (
-                <NextStep
-                  detail="Start a project to build its equipment register."
-                  href="/projects"
-                  label="Create your first project"
-                />
-              ) : nextVisit ? (
-                <NextStep
-                  detail={`${nextVisit.projectName} · equipment list needed`}
-                  href={`/visits/${nextVisit._id}/prepare`}
-                  label={nextVisit.title}
-                />
-              ) : (
-                <NextStep
-                  detail="Every visit has an equipment list. Open a project to review its register."
-                  href={`/projects/${rows[0]._id}`}
-                  label={rows[0].name}
-                />
-              )}
-            </article>
-          </section>
-
-          <section
-            className="card-float mt-8 overflow-hidden rounded-2xl border border-border bg-card shadow-[var(--shadow-1)]"
-            id="projects"
-          >
-            <div className="flex flex-col gap-4 border-b border-border/70 p-5 sm:p-6 lg:flex-row lg:items-center lg:justify-between">
-              <div>
-                <div className="flex items-center gap-2">
-                  <h2 className="text-[15px] font-semibold tracking-[-0.025em]">
-                    Projects
-                  </h2>
-                  <span className="rounded-md bg-secondary px-1.5 py-0.5 text-[10px] font-semibold text-muted-foreground">
-                    {visibleRows.length}
-                  </span>
-                </div>
-                <p className="mt-1 text-xs text-muted-foreground">
-                  Open a project to see its equipment and specifications
-                </p>
-              </div>
-              <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-                <label className="relative block sm:w-[230px]">
-                  <span className="sr-only">Search projects or sites</span>
-                  <Search
-                    aria-hidden="true"
-                    className="absolute top-1/2 left-3 size-3.5 -translate-y-1/2 text-muted-foreground"
-                  />
-                  <input
-                    className="h-9 w-full rounded-lg border border-border bg-background pr-3 pl-9 text-xs outline-none transition focus:border-ring focus:ring-2 focus:ring-ring/20"
-                    onChange={(event) => setQuery(event.target.value)}
-                    placeholder="Search projects…"
-                    type="search"
-                    value={query}
-                  />
-                </label>
-                <label className="relative flex h-9 items-center gap-2 rounded-lg border border-border bg-background px-3 text-xs font-medium text-foreground">
-                  <SlidersHorizontal
-                    aria-hidden="true"
-                    className="size-3.5 text-muted-foreground"
-                  />
-                  <select
-                    aria-label="Filter projects"
-                    className="max-w-[190px] appearance-none bg-transparent pr-4 outline-none"
-                    onChange={(event) =>
-                      setFilter(event.target.value as (typeof filters)[number])
-                    }
-                    value={filter}
-                  >
-                    {filters.map((option) => (
-                      <option key={option} value={option}>
-                        {option}
-                      </option>
+                ) : (
+                  <ul className="divide-y divide-border/70">
+                    {returned.map((item) => (
+                      <WorkItem
+                        href={`/projects/${item.projectId}/changes`}
+                        icon={Undo2}
+                        key={item.proposalId}
+                        meta={item.projectName}
+                        tag={<Pill tone="attention">Returned to you</Pill>}
+                        title={`${item.equipment} · ${item.field}`}
+                        detail={
+                          item.reason
+                            ? `${item.decidedBy ?? "Reviewer"}: ${item.reason}`
+                            : undefined
+                        }
+                      />
                     ))}
-                  </select>
-                  <ChevronDown
-                    aria-hidden="true"
-                    className="pointer-events-none absolute right-2 size-3.5 text-muted-foreground"
-                  />
-                </label>
-              </div>
+                    {[...reviews, ...ownReviews].map((item) => (
+                      <WorkItem
+                        href={`/projects/${item.projectId}/changes`}
+                        icon={UserCheck}
+                        key={item.proposalId}
+                        meta={`${item.projectName} · proposed by ${item.proposedBy}`}
+                        tag={
+                          item.own ? (
+                            <Pill>Your own proposal</Pill>
+                          ) : (
+                            <Pill tone="info">Review</Pill>
+                          )
+                        }
+                        title={`${item.equipment} · ${item.field} → ${formatValue(item.value, item.unit)}`}
+                      />
+                    ))}
+                  </ul>
+                )}
+              </Panel>
+
+              <Panel
+                description="Deliverables you own or review, overdue first."
+                title="Your deliverables"
+                bodyClassName="p-0 sm:p-0"
+              >
+                {deliverables.length === 0 ? (
+                  <div className="px-5 py-6 sm:px-6">
+                    <p className="text-sm text-muted-foreground">
+                      Nothing is assigned to you. Owners and reviewers are set
+                      on each project’s Deliverables tab.
+                    </p>
+                  </div>
+                ) : (
+                  <ul className="divide-y divide-border/70">
+                    {deliverables.slice(0, 12).map((item) => {
+                      const days = item.dueDate
+                        ? daysFrom(today, item.dueDate)
+                        : undefined;
+                      return (
+                        <WorkItem
+                          href={`/projects/${item.projectId}/delivery`}
+                          icon={
+                            item.roles.includes("reviewer") &&
+                            item.workStatus === "submitted"
+                              ? ClipboardCheck
+                              : CalendarClock
+                          }
+                          key={item.deliverableId}
+                          meta={`${item.projectName}${item.stageName ? ` · ${item.stageName}` : ""} · ${item.roles
+                            .map((role) =>
+                              role === "owner" ? "Owner" : "Reviewer",
+                            )
+                            .join(" and ")}`}
+                          tag={
+                            item.dueDate ? (
+                              <Pill
+                                tone={
+                                  item.overdue
+                                    ? "danger"
+                                    : days !== undefined && days <= 7
+                                      ? "attention"
+                                      : "neutral"
+                                }
+                              >
+                                {item.overdue
+                                  ? `Overdue · ${formatDay(item.dueDate)}`
+                                  : `Due ${formatDay(item.dueDate)}`}
+                              </Pill>
+                            ) : (
+                              <Pill>No due date</Pill>
+                            )
+                          }
+                          title={item.title}
+                        />
+                      );
+                    })}
+                  </ul>
+                )}
+              </Panel>
             </div>
 
-            {rows.length === 0 ? (
-              <div className="px-6 py-12 text-center">
-                <p className="text-sm font-medium">No projects yet</p>
-                <p className="mt-1 text-xs text-muted-foreground">
-                  Projects you create or are assigned to will appear here.
-                </p>
-                <Link
-                  className="mt-4 inline-flex rounded-lg bg-primary px-3.5 py-2 text-xs font-semibold text-primary-foreground transition hover:brightness-110"
-                  href="/projects"
-                >
-                  Create a project
-                </Link>
-              </div>
-            ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full min-w-[720px] border-collapse text-left">
-                  <thead>
-                    <tr className="bg-background/70 text-[10px] font-semibold tracking-[0.08em] text-muted-foreground uppercase">
-                      <th className="px-6 py-3.5">Project / site</th>
-                      <th className="px-5 py-3.5">Site visits</th>
-                      <th className="px-5 py-3.5">Latest visit</th>
-                      <th className="px-5 py-3.5">Created</th>
-                      <th className="px-5 py-3.5">
-                        <span className="sr-only">Open</span>
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-border/70">
-                    {visibleRows.map((row) => (
-                      <tr
-                        className="transition-colors hover:bg-secondary/60"
-                        key={row._id}
-                      >
-                        <td className="px-6 py-4">
-                          <div className="flex items-center gap-3">
-                            <span className="grid size-9 shrink-0 place-items-center rounded-lg border border-border/80 bg-background text-primary">
-                              <FolderKanban
-                                aria-hidden="true"
-                                className="size-4"
-                                strokeWidth={1.7}
-                              />
-                            </span>
-                            <span className="min-w-0">
-                              <Link
-                                className="block truncate text-[12px] font-semibold tracking-[-0.01em] hover:text-primary"
-                                href={`/projects/${row._id}`}
-                              >
-                                {row.name}
-                              </Link>
-                              <span className="mt-1 flex items-center gap-1 text-[10px] text-muted-foreground">
-                                <MapPin aria-hidden="true" className="size-3" />
-                                {row.siteName}
-                              </span>
-                            </span>
-                          </div>
-                        </td>
-                        <td className="px-5 py-4 text-[11px] tabular-nums">
-                          {row.visits.length}
-                        </td>
-                        <td className="px-5 py-4">
-                          {row.latestVisit ? (
-                            <span className="flex flex-col gap-1">
-                              <span className="text-[11px] font-medium">
-                                {row.latestVisit.title}
-                              </span>
-                              <ListState
-                                imported={
-                                  row.latestVisit.equipmentListState ===
-                                  "imported"
-                                }
-                              />
-                            </span>
-                          ) : (
-                            <span className="text-[11px] text-muted-foreground">
-                              No visits
-                            </span>
-                          )}
-                        </td>
-                        <td className="px-5 py-4 text-[10px] text-muted-foreground">
-                          {dateFormat.format(row.createdAt)}
-                        </td>
-                        <td className="px-5 py-4 text-right">
-                          <Link
-                            className="inline-flex items-center gap-1 text-[11px] font-semibold text-primary hover:underline"
-                            href={`/projects/${row._id}`}
-                          >
-                            Open project
-                            <ArrowRight aria-hidden="true" className="size-3" />
-                          </Link>
-                        </td>
-                      </tr>
-                    ))}
-                    {visibleRows.length === 0 ? (
-                      <tr>
-                        <td
-                          className="px-6 py-12 text-center text-xs text-muted-foreground"
-                          colSpan={5}
-                        >
-                          No matching projects.
-                        </td>
-                      </tr>
-                    ) : null}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </section>
+            <Panel
+              action={<PanelLink href="/projects">All projects</PanelLink>}
+              title="Projects"
+              bodyClassName="p-0 sm:p-0"
+            >
+              <ul className="divide-y divide-border/70">
+                {projects.slice(0, 8).map((project) => (
+                  <li key={project._id}>
+                    <ProjectRow compact project={project} today={today} />
+                  </li>
+                ))}
+              </ul>
+            </Panel>
+          </div>
         </>
       )}
     </WorkspaceShell>
   );
 }
 
-function pad(value: number) {
-  return String(value).padStart(2, "0");
-}
-
-function Legend({
-  className,
-  count,
-  label,
-}: {
-  className: string;
-  count: number;
-  label: string;
-}) {
-  return (
-    <span className="flex items-center gap-2">
-      <span className={`size-2 rounded-full ${className}`} />
-      <span className="text-[10px] text-muted-foreground">{label}</span>
-      <span className="ml-auto text-[11px] font-semibold tabular-nums">
-        {pad(count)}
-      </span>
-    </span>
-  );
-}
-
-function ListState({ imported }: { imported: boolean }) {
-  return (
-    <span
-      className={`inline-flex w-fit items-center gap-1.5 rounded-full px-2 py-0.5 text-[10px] font-semibold ring-1 ring-inset ${
-        imported
-          ? "bg-accent text-accent-foreground ring-primary/20"
-          : "bg-secondary text-muted-foreground ring-border"
-      }`}
-    >
-      <span
-        aria-hidden="true"
-        className={`size-1.5 rounded-full ${imported ? "bg-primary" : "bg-muted-foreground/60"}`}
-      />
-      {imported ? "Equipment list added" : "Equipment list needed"}
-    </span>
-  );
-}
-
-function NextStep({
-  detail,
+function WorkItem({
   href,
-  label,
+  icon: Icon,
+  title,
+  meta,
+  detail,
+  tag,
 }: {
-  detail: string;
   href: string;
-  label: string;
+  icon: typeof ArrowRight;
+  title: string;
+  meta: string;
+  detail?: string;
+  tag?: React.ReactNode;
 }) {
   return (
-    <Link className="group mt-4 block" href={href}>
-      <p className="flex items-center gap-2 text-sm font-semibold text-foreground group-hover:text-primary">
-        {label}
-        <ArrowRight aria-hidden="true" className="size-3.5" />
-      </p>
-      <p className="mt-1 text-[11px] text-muted-foreground">{detail}</p>
-    </Link>
+    <li>
+      <Link
+        className="group flex items-start gap-3 px-5 py-3.5 transition-colors hover:bg-secondary/60 sm:px-6"
+        href={href}
+      >
+        <span className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary">
+          <Icon aria-hidden="true" className="size-4" />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-sm font-medium group-hover:text-primary">
+            {title}
+          </span>
+          <span className="mt-0.5 block truncate text-[13px] text-muted-foreground">
+            {meta}
+          </span>
+          {detail ? (
+            <span className="mt-1 block text-[13px] text-foreground/80">
+              {detail}
+            </span>
+          ) : null}
+        </span>
+        {tag ? <span className="shrink-0">{tag}</span> : null}
+      </Link>
+    </li>
+  );
+}
+
+function FirstProject() {
+  const steps = [
+    {
+      icon: FolderPlus,
+      title: "Create a project",
+      detail: "Name, site and project number.",
+    },
+    {
+      icon: FileUp,
+      title: "Bring in the equipment schedule",
+      detail: "Import a CSV export or add items by hand.",
+    },
+    {
+      icon: UserCheck,
+      title: "Name a reviewer",
+      detail: "The person who approves engineering values.",
+    },
+  ];
+  return (
+    <section className="relative mt-8 overflow-hidden rounded-2xl border border-border bg-card shadow-[var(--shadow-1)]">
+      <div className="absolute inset-0 bg-[url('/brand/aurora-hero.jpg')] bg-cover bg-center opacity-25" />
+      <div className="relative grid gap-8 p-6 sm:p-10 lg:grid-cols-[1fr_1.2fr] lg:items-center">
+        <div>
+          <h2 className="text-2xl font-semibold tracking-[-0.03em]">
+            Start your first project
+          </h2>
+          <p className="mt-2 max-w-md text-sm leading-6 text-muted-foreground">
+            Aetos Flow keeps each project’s current equipment and specifications
+            by room and system, with the document each value came from.
+          </p>
+          <Link
+            className="mt-6 inline-flex h-10 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground transition hover:brightness-110"
+            href="/projects?new=1"
+          >
+            Create a project
+            <ArrowRight aria-hidden="true" className="size-4" />
+          </Link>
+        </div>
+        <ol className="grid gap-3">
+          {steps.map((step, index) => (
+            <li
+              className="flex items-start gap-3 rounded-xl border border-border bg-background/80 p-4 backdrop-blur"
+              key={step.title}
+            >
+              <span className="readout grid size-8 shrink-0 place-items-center rounded-lg bg-primary/10 text-sm text-primary">
+                {index + 1}
+              </span>
+              <span>
+                <span className="block text-sm font-semibold">
+                  {step.title}
+                </span>
+                <span className="block text-[13px] text-muted-foreground">
+                  {step.detail}
+                </span>
+              </span>
+            </li>
+          ))}
+        </ol>
+      </div>
+    </section>
   );
 }

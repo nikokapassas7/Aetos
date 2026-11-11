@@ -9,8 +9,6 @@ import {
 } from "convex/react";
 import {
   ChevronRight,
-  ClipboardList,
-  FileText,
   FolderKanban,
   LayoutDashboard,
   LoaderCircle,
@@ -22,7 +20,7 @@ import { api } from "../../../../convex/_generated/api";
 import { BrandLockup } from "@/components/brand-mark";
 import { ThemeToggle } from "@/components/theme-toggle";
 
-export type WorkspaceSection = "home" | "projects" | "work" | "team";
+export type WorkspaceSection = "home" | "projects" | "team";
 export type Crumb = { label: string; href?: string };
 
 export const roleLabels = {
@@ -88,7 +86,7 @@ export function StatusScreen({
             {account ? <UserButton /> : null}
           </div>
         </header>
-        <section className="card-float mt-12 rounded-2xl border border-border bg-card p-7 shadow-[var(--shadow-1)] sm:p-10">
+        <section className="mt-12 rounded-2xl border border-border bg-card p-7 shadow-[var(--shadow-1)] sm:p-10">
           {children}
         </section>
       </div>
@@ -135,18 +133,12 @@ export function WorkspaceShell({
       icon: FolderKanban,
       count: projects?.length,
     },
-    {
-      section: "work",
-      href: "/work",
-      label: "My work",
-      icon: ClipboardList,
-    },
     ...(canManageTeam
       ? [
           {
             section: "team" as const,
             href: "/firm/members",
-            label: "Team access",
+            label: "Team",
             icon: UsersRound,
           },
         ]
@@ -171,7 +163,7 @@ export function WorkspaceShell({
               <span className="block truncate text-[12px] font-semibold">
                 {firmName}
               </span>
-              <span className="mt-0.5 block text-[10px] text-muted-foreground">
+              <span className="mt-0.5 block text-xs text-muted-foreground">
                 {workspace ? roleLabels[workspace.role] : "Loading…"}
               </span>
             </span>
@@ -179,7 +171,7 @@ export function WorkspaceShell({
         </div>
 
         <nav aria-label="Main navigation" className="px-3 pt-7">
-          <p className="px-3 pb-2 text-[10px] font-semibold tracking-[0.14em] text-muted-foreground uppercase">
+          <p className="px-3 pb-2 text-xs font-semibold tracking-[0.14em] text-muted-foreground uppercase">
             Workspace
           </p>
           {navItems.map((item) => (
@@ -200,22 +192,13 @@ export function WorkspaceShell({
               />
               {item.label}
               {item.count !== undefined ? (
-                <span className="ml-auto rounded-md bg-secondary px-1.5 py-0.5 text-[10px] font-semibold text-muted-foreground">
+                <span className="ml-auto rounded-md bg-secondary px-1.5 py-0.5 text-xs font-semibold text-muted-foreground">
                   {item.count}
                 </span>
               ) : null}
             </Link>
           ))}
         </nav>
-
-        <div className="mt-8 px-3">
-          <p className="px-3 pb-2 text-[10px] font-semibold tracking-[0.14em] text-muted-foreground uppercase">
-            Planned
-          </p>
-          <ul className="space-y-1 px-1 py-1 text-[12px] leading-5">
-            <PlannedItem icon={FileText} label="Reports & exports" />
-          </ul>
-        </div>
 
         <div className="mt-auto border-t border-border/70 p-4">
           <div className="flex items-center gap-3 px-1">
@@ -226,7 +209,7 @@ export function WorkspaceShell({
                   user?.primaryEmailAddress?.emailAddress ||
                   "Your account"}
               </span>
-              <span className="block text-[10px] text-muted-foreground">
+              <span className="block text-xs text-muted-foreground">
                 {workspace ? roleLabels[workspace.role] : ""}
               </span>
             </span>
@@ -301,27 +284,6 @@ export function WorkspaceShell({
         </main>
       </div>
     </div>
-  );
-}
-
-function PlannedItem({
-  icon: Icon,
-  label,
-}: {
-  icon: typeof FileText;
-  label: string;
-}) {
-  return (
-    <li
-      className="flex items-center gap-2 rounded-lg px-2 py-1 text-muted-foreground/70"
-      title={`${label} is planned and not available yet.`}
-    >
-      <Icon aria-hidden="true" className="size-3.5" />
-      {label}
-      <span className="ml-auto rounded border border-border px-1 text-[9px] font-semibold tracking-wide uppercase">
-        Planned
-      </span>
-    </li>
   );
 }
 

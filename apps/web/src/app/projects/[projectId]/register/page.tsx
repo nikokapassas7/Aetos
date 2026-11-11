@@ -1,5 +1,11 @@
-import { ProjectRegister } from "../project-register";
+import { redirect } from "next/navigation";
 
-export default function ProjectRegisterPage() {
-  return <ProjectRegister />;
+// The register and the lookup are one Equipment screen now.
+export default async function ProjectRegisterPage({
+  params,
+}: {
+  params: Promise<{ projectId: string }>;
+}) {
+  const { projectId } = await params;
+  redirect(`/projects/${projectId}/equipment`);
 }

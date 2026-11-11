@@ -1,218 +1,269 @@
 "use client";
 
 import { useMutation, useQuery } from "convex/react";
-import { useState, type FormEvent } from "react";
-import Link from "next/link";
+import { Plus, Search } from "lucide-react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useMemo, useState, type FormEvent } from "react";
 import { api } from "../../../../../convex/_generated/api";
-import { ArrowRight, FolderKanban, MapPin } from "lucide-react";
+import type { Id } from "../../../../../convex/_generated/dataModel";
 import { Button } from "@/components/ui/button";
+import { Modal, inputClass } from "@/components/ui/modal";
+import { EmptyState, Panel, localToday } from "@/components/ui/panel";
 import {
   NoWorkspace,
   PageHeading,
   SignedInOnly,
   WorkspaceShell,
 } from "@/components/workspace-shell";
+import { ProjectRow } from "./project-row";
 
 export function ProjectsWorkspace() {
   return (
     <SignedInOnly>
-      <ProjectsContent />
+      <Suspense>
+        <ProjectsContent />
+      </Suspense>
     </SignedInOnly>
   );
 }
 
+const filters = [
+  { key: "active", label: "Active" },
+  { key: "all", label: "All" },
+] as const;
+
 function ProjectsContent() {
   const workspace = useQuery(api.firms.getMyWorkspace, {});
-  const projects = useQuery(
-    api.preparation.listProjects,
-    workspace ? { firmId: workspace.firmId } : "skip",
+  const today = localToday();
+  const overview = useQuery(
+    api.workspace.overview,
+    workspace ? { firmId: workspace.firmId, today } : "skip",
   );
+  const params = useSearchParams();
+  const router = useRouter();
+  const [creating, setCreating] = useState(params.get("new") === "1");
+  const [query, setQuery] = useState("");
+  const [filter, setFilter] = useState<"active" | "all">("active");
+
+  const projects = overview?.projects;
+  const visible = useMemo(() => {
+    const text = query.trim().toLowerCase();
+    return (projects ?? []).filter(
+      (project) =>
+        (filter === "all" || project.status === "active") &&
+        (!text ||
+          `${project.name} ${project.siteName} ${project.number ?? ""}`
+            .toLowerCase()
+            .includes(text)),
+    );
+  }, [filter, projects, query]);
+
+  if (workspace === null) return <NoWorkspace />;
+  const canCreate = Boolean(workspace);
+
+  return (
+    <WorkspaceShell active="projects" crumbs={[{ label: "Projects" }]}>
+      <PageHeading
+        actions={
+          canCreate ? (
+            <Button className="h-10 px-4" onClick={() => setCreating(true)}>
+              <Plus aria-hidden="true" />
+              New project
+            </Button>
+          ) : null
+        }
+        description="Each project holds its equipment record, deliverables, change review and site visits."
+        eyebrow={workspace?.name ?? "Your firm"}
+        title="Projects"
+      />
+      {!workspace || projects === undefined ? (
+        <p className="mt-8 text-sm text-muted-foreground" role="status">
+          Loading projects…
+        </p>
+      ) : projects.length === 0 ? (
+        <div className="mt-8">
+          <EmptyState
+            action={
+              <Button className="h-10 px-4" onClick={() => setCreating(true)}>
+                <Plus aria-hidden="true" />
+                Create your first project
+              </Button>
+            }
+            title="No projects yet"
+          >
+            Projects you create, review or lead a site visit on appear here.
+          </EmptyState>
+        </div>
+      ) : (
+        <Panel
+          className="mt-8"
+          bodyClassName="p-0 sm:p-0"
+          title={
+            <span className="flex flex-col gap-3 sm:flex-row sm:items-center">
+              <label className="relative block sm:w-72">
+                <span className="sr-only">Search projects</span>
+                <Search
+                  aria-hidden="true"
+                  className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+                />
+                <input
+                  className="h-9 w-full rounded-lg border border-input bg-background pr-3 pl-9 text-sm font-normal outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/40"
+                  onChange={(event) => setQuery(event.target.value)}
+                  placeholder="Search by name, site or number"
+                  type="search"
+                  value={query}
+                />
+              </label>
+              <span
+                aria-label="Show"
+                className="inline-flex rounded-lg border border-border bg-background p-0.5"
+                role="group"
+              >
+                {filters.map((option) => (
+                  <button
+                    aria-pressed={filter === option.key}
+                    className={`h-8 rounded-md px-3 text-[13px] font-medium ${filter === option.key ? "bg-secondary text-foreground" : "text-muted-foreground hover:text-foreground"}`}
+                    key={option.key}
+                    onClick={() => setFilter(option.key)}
+                    type="button"
+                  >
+                    {option.label}
+                  </button>
+                ))}
+              </span>
+            </span>
+          }
+        >
+          {visible.length === 0 ? (
+            <p className="px-6 py-8 text-sm text-muted-foreground">
+              No projects match. Try another search or show all projects.
+            </p>
+          ) : (
+            <ul className="divide-y divide-border/70">
+              {visible.map((project) => (
+                <li key={project._id}>
+                  <ProjectRow project={project} today={today} />
+                </li>
+              ))}
+            </ul>
+          )}
+        </Panel>
+      )}
+      {workspace ? (
+        <NewProjectDialog
+          firmId={workspace.firmId}
+          onClose={() => setCreating(false)}
+          onCreated={(projectId) => router.push(`/projects/${projectId}`)}
+          open={creating}
+        />
+      ) : null}
+    </WorkspaceShell>
+  );
+}
+
+function NewProjectDialog({
+  firmId,
+  open,
+  onClose,
+  onCreated,
+}: {
+  firmId: Id<"firms">;
+  open: boolean;
+  onClose: () => void;
+  onCreated: (projectId: Id<"projects">) => void;
+}) {
   const createProject = useMutation(api.preparation.createProject);
-  const [projectName, setProjectName] = useState("");
-  const [siteName, setSiteName] = useState("");
-  const [projectNumber, setProjectNumber] = useState("");
-  const [description, setDescription] = useState("");
-  const [milestoneTypes, setMilestoneTypes] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
-  async function handleProject(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!workspace) return;
+    const form = new FormData(event.currentTarget);
+    const text = (key: string) => String(form.get(key) ?? "").trim();
     setSaving(true);
     setError(null);
     try {
-      await createProject({
-        firmId: workspace.firmId,
-        name: projectName,
-        siteName,
-        number: projectNumber || undefined,
-        description: description || undefined,
-        customMilestoneTypes: milestoneTypes
-          .split(/[\n,]/)
-          .map((item) => item.trim())
-          .filter(Boolean),
+      const { projectId } = await createProject({
+        firmId,
+        name: text("name"),
+        siteName: text("site"),
+        number: text("number") || undefined,
+        description: text("description") || undefined,
       });
-      setProjectName("");
-      setSiteName("");
-      setProjectNumber("");
-      setDescription("");
-      setMilestoneTypes("");
+      onClose();
+      onCreated(projectId);
     } catch {
       setError(
-        "We couldn’t save this project. Check the details and try again.",
+        "We couldn’t create this project. Check the details and try again.",
       );
     } finally {
       setSaving(false);
     }
   }
 
-  if (workspace === null) return <NoWorkspace />;
-
   return (
-    <WorkspaceShell active="projects" crumbs={[{ label: "Projects" }]}>
-      <div className="max-w-5xl">
-        <PageHeading
-          description="Each project holds its equipment record, design stages, change review and issued packages. Open a project to see where it stands."
-          eyebrow={workspace?.name ?? "Your firm"}
-          title="Projects"
-        />
-        {!workspace ? (
-          <p className="mt-8 text-sm text-muted-foreground" role="status">
-            Loading your firm workspace…
+    <Modal
+      description="You can add equipment, deliverables and key dates next."
+      onClose={onClose}
+      open={open}
+      title="New project"
+    >
+      <form className="grid gap-4 sm:grid-cols-2" onSubmit={handleSubmit}>
+        <label className="text-sm font-medium sm:col-span-2">
+          Project name
+          <input
+            autoFocus
+            className={inputClass}
+            maxLength={120}
+            name="name"
+            placeholder="e.g. DC-2 Data Centre Fit-out"
+            required
+          />
+        </label>
+        <label className="text-sm font-medium">
+          Site
+          <input
+            className={inputClass}
+            maxLength={160}
+            name="site"
+            placeholder="Address or site name"
+            required
+          />
+        </label>
+        <label className="text-sm font-medium">
+          Project number{" "}
+          <span className="text-muted-foreground">(optional)</span>
+          <input className={inputClass} maxLength={40} name="number" />
+        </label>
+        <label className="text-sm font-medium sm:col-span-2">
+          Brief description{" "}
+          <span className="text-muted-foreground">(optional)</span>
+          <textarea
+            className={`${inputClass} h-auto py-2`}
+            maxLength={500}
+            name="description"
+            rows={2}
+          />
+        </label>
+        {error ? (
+          <p className="text-sm text-destructive sm:col-span-2" role="alert">
+            {error}
           </p>
-        ) : (
-          <>
-            <form
-              className="mt-8 grid gap-4 rounded-2xl border border-border bg-card p-5 shadow-[var(--shadow-1)] sm:grid-cols-2 sm:p-6"
-              onSubmit={handleProject}
-            >
-              <div className="sm:col-span-2">
-                <h2 className="text-lg font-semibold">
-                  Start an engineering project
-                </h2>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  Create the project workspace first. Then add equipment, set up
-                  design stages, or arrange a site visit from the project.
-                </p>
-              </div>
-              <label className="space-y-2 text-sm font-medium">
-                Project name
-                <input
-                  className="h-10 w-full rounded-lg border border-input bg-background px-3 font-normal"
-                  maxLength={120}
-                  onChange={(e) => setProjectName(e.target.value)}
-                  required
-                  value={projectName}
-                />
-              </label>
-              <label className="space-y-2 text-sm font-medium">
-                Site name
-                <input
-                  className="h-10 w-full rounded-lg border border-input bg-background px-3 font-normal"
-                  maxLength={160}
-                  onChange={(e) => setSiteName(e.target.value)}
-                  required
-                  value={siteName}
-                />
-              </label>
-              <label className="space-y-2 text-sm font-medium">
-                Project number (optional)
-                <input
-                  className="h-10 w-full rounded-lg border border-input bg-background px-3 font-normal"
-                  maxLength={40}
-                  onChange={(e) => setProjectNumber(e.target.value)}
-                  value={projectNumber}
-                />
-              </label>
-              <label className="space-y-2 text-sm font-medium">
-                Extra milestone types (optional)
-                <input
-                  className="h-10 w-full rounded-lg border border-input bg-background px-3 font-normal"
-                  onChange={(e) => setMilestoneTypes(e.target.value)}
-                  placeholder="Fire authority review, Utility sign-off"
-                  value={milestoneTypes}
-                />
-              </label>
-              <label className="space-y-2 text-sm font-medium sm:col-span-2">
-                Brief description (optional)
-                <textarea
-                  className="w-full rounded-lg border border-input bg-background px-3 py-2 font-normal"
-                  maxLength={500}
-                  onChange={(e) => setDescription(e.target.value)}
-                  rows={2}
-                  value={description}
-                />
-              </label>
-              {error ? (
-                <p
-                  className="text-sm text-destructive sm:col-span-2"
-                  role="alert"
-                >
-                  {error}
-                </p>
-              ) : null}
-              <div className="sm:col-span-2">
-                <Button disabled={saving} type="submit">
-                  {saving ? "Saving…" : "Create project"}
-                </Button>
-              </div>
-            </form>
-            <section className="mt-10">
-              <h2 className="text-[15px] font-semibold tracking-[-0.025em]">
-                Your projects
-              </h2>
-              {projects === undefined ? (
-                <p className="mt-4 text-sm text-muted-foreground" role="status">
-                  Loading projects…
-                </p>
-              ) : projects.length === 0 ? (
-                <p className="mt-4 rounded-xl border border-dashed border-border p-6 text-sm text-muted-foreground">
-                  No projects yet. Start with the form above.
-                </p>
-              ) : (
-                <div className="mt-4 space-y-4">
-                  {projects.map((project) => (
-                    <article
-                      className="rounded-2xl border border-border bg-card p-5 shadow-[var(--shadow-1)] sm:p-6"
-                      key={project._id}
-                    >
-                      <div className="flex flex-wrap items-start justify-between gap-4">
-                        <div className="flex min-w-0 items-center gap-3">
-                          <span className="grid size-9 shrink-0 place-items-center rounded-lg border border-border/80 bg-background text-primary">
-                            <FolderKanban
-                              aria-hidden="true"
-                              className="size-4"
-                              strokeWidth={1.7}
-                            />
-                          </span>
-                          <span className="min-w-0">
-                            <h3 className="truncate text-sm font-semibold">
-                              {project.name}
-                            </h3>
-                            <p className="mt-0.5 flex items-center gap-1 text-xs text-muted-foreground">
-                              <MapPin aria-hidden="true" className="size-3" />
-                              {project.number ? `${project.number} · ` : ""}
-                              {project.siteName}
-                            </p>
-                          </span>
-                        </div>
-                        <Link
-                          className="inline-flex items-center gap-1 rounded-lg bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground transition hover:brightness-110"
-                          href={`/projects/${project._id}`}
-                        >
-                          Open project
-                          <ArrowRight aria-hidden="true" className="size-3.5" />
-                        </Link>
-                      </div>
-                    </article>
-                  ))}
-                </div>
-              )}
-            </section>
-          </>
-        )}
-      </div>
-    </WorkspaceShell>
+        ) : null}
+        <div className="flex justify-end gap-2 sm:col-span-2">
+          <Button
+            onClick={onClose}
+            type="button"
+            variant="outline"
+            className="h-10 px-4"
+          >
+            Cancel
+          </Button>
+          <Button className="h-10 px-4" disabled={saving} type="submit">
+            {saving ? "Creating…" : "Create project"}
+          </Button>
+        </div>
+      </form>
+    </Modal>
   );
 }

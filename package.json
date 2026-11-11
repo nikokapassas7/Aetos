@@ -9,7 +9,7 @@
     "dev:web": "npm run dev --workspace @site-visit/web",
     "dev:backend": "convex dev",
     "preview:backend": "vitest run --config tools/preview/vitest.preview.mts",
-    "preview:web": "cd apps/web && AETOS_PREVIEW=1 NEXT_PUBLIC_AETOS_PREVIEW_URL=http://127.0.0.1:3212 NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=pk_preview CLERK_SECRET_KEY=sk_preview next dev -p 3100",
+    "preview:web": "cd apps/web && AETOS_PREVIEW=1 NEXT_PUBLIC_AETOS_PREVIEW_URL=http://127.0.0.1:3212 NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=pk_preview CLERK_SECRET_KEY=sk_preview next dev -p 3200",
     "codegen": "convex codegen",
     "build:web": "npm run build --workspace @site-visit/web",
     "lint": "npm run lint --workspace @site-visit/web && eslint --config eslint.backend.config.mjs convex",

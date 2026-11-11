@@ -110,7 +110,7 @@ export function ProjectTimeline({
       className="rounded-2xl border border-border bg-card p-5 shadow-[var(--shadow-1)]"
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-[10px] font-semibold tracking-[0.12em] text-muted-foreground uppercase">
+        <h2 className="text-xs font-semibold tracking-[0.12em] text-muted-foreground uppercase">
           Timeline
         </h2>
         {data?.canManage ? (
@@ -154,7 +154,7 @@ export function ProjectTimeline({
               className="absolute top-0 bottom-0 w-px bg-primary/60"
               style={{ left: `${pos(todayTime)}%` }}
             >
-              <span className="absolute -top-0.5 left-1 text-[10px] font-semibold text-primary">
+              <span className="absolute -top-0.5 left-1 text-xs font-semibold text-primary">
                 Today
               </span>
             </li>
@@ -204,7 +204,7 @@ export function ProjectTimeline({
                   ) : null}
                   <span
                     className={cn(
-                      "pointer-events-none absolute w-32 -translate-x-1/2 text-center text-[11px] leading-tight",
+                      "pointer-events-none absolute w-32 -translate-x-1/2 text-center text-xs leading-tight",
                       above
                         ? far
                           ? "bottom-full mb-12"

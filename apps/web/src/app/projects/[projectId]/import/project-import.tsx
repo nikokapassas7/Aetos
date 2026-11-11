@@ -139,7 +139,7 @@ function Badge({
 }) {
   return (
     <span
-      className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] leading-4 font-medium whitespace-nowrap ${
+      className={`inline-flex items-center rounded-full border px-2 py-0.5 text-xs leading-4 font-medium whitespace-nowrap ${
         tone === "bad"
           ? "border-destructive/40 text-destructive"
           : tone === "warn"
@@ -207,9 +207,9 @@ function ImportContent() {
               actions={
                 <Link
                   className="inline-flex h-9 items-center rounded-lg border border-border px-3 text-sm font-medium hover:bg-muted"
-                  href={`/projects/${projectId}/register`}
+                  href={`/projects/${projectId}/equipment`}
                 >
-                  Back to register
+                  Back to equipment
                 </Link>
               }
               description="Preview an equipment schedule, map its columns, and decide what happens to each row before anything is saved. Every original row and column is kept for audit. Rows that share a tag with an existing record are never merged without your choice."

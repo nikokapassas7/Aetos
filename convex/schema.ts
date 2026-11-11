@@ -297,7 +297,8 @@ export default defineSchema({
     removedAt: v.optional(v.number()),
   })
     .index("by_project", ["projectId"])
-    .index("by_project_and_subject", ["projectId", "subject"]),
+    .index("by_project_and_subject", ["projectId", "subject"])
+    .index("by_firm_and_subject", ["firmId", "subject"]),
   projectChangeProposals: defineTable({
     firmId: v.id("firms"),
     projectId: v.id("projects"),

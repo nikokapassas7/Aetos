@@ -1,5 +1,6 @@
-import { MyWork } from "./my-work";
+import { redirect } from "next/navigation";
 
-export default function MyWorkPage() {
-  return <MyWork />;
+// "My work" now lives on Home.
+export default function WorkPage() {
+  redirect("/");
 }

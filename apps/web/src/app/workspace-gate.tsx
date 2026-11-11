@@ -73,7 +73,11 @@ function WorkspaceContent() {
 
   if (workspace) {
     return (
-      <WorkspaceHome firmId={workspace.firmId} firmName={workspace.name} />
+      <WorkspaceHome
+        firmId={workspace.firmId}
+        firmName={workspace.name}
+        firstName={user?.firstName ?? undefined}
+      />
     );
   }
 

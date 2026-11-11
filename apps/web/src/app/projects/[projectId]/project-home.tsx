@@ -113,7 +113,7 @@ function HomeBody({ scope }: { scope: ProjectScope }) {
               ? `${data.equipment.filter((row) => row.incomplete).length} with missing details`
               : undefined
           }
-          href={`${base}/register`}
+          href={`${base}/equipment`}
           label="Equipment items"
           value={data.equipment?.length}
         />
@@ -188,7 +188,7 @@ function Card({
   return (
     <section className="rounded-2xl border border-border bg-card p-5 shadow-[var(--shadow-1)]">
       <div className="flex items-baseline justify-between gap-3">
-        <h2 className="text-[10px] font-semibold tracking-[0.12em] text-muted-foreground uppercase">
+        <h2 className="text-xs font-semibold tracking-[0.12em] text-muted-foreground uppercase">
           {title}
         </h2>
         {link ? (
@@ -297,7 +297,7 @@ function StageReadiness({
                       : null}
                     <span
                       className={cn(
-                        "rounded-full border px-2 py-0.5 text-[11px] font-medium",
+                        "rounded-full border px-2 py-0.5 text-xs font-medium",
                         stateStyles[stage.state],
                       )}
                     >
@@ -318,9 +318,7 @@ function StageReadiness({
         </ul>
       )}
       {readiness ? (
-        <p className="mt-3 text-[11px] text-muted-foreground">
-          {readiness.note}
-        </p>
+        <p className="mt-3 text-xs text-muted-foreground">{readiness.note}</p>
       ) : null}
     </Card>
   );
@@ -531,7 +529,7 @@ function RegisterCard({
   }
   return (
     <Card
-      link={{ href: `${base}/register`, label: "Open register" }}
+      link={{ href: `${base}/equipment`, label: "Open equipment" }}
       title="Equipment register"
     >
       {equipment === undefined ? (

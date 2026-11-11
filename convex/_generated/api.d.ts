@@ -32,6 +32,7 @@ import type * as projectSpecifications from "../projectSpecifications.js";
 import type * as projectTransmittals from "../projectTransmittals.js";
 import type * as siteReconciliation from "../siteReconciliation.js";
 import type * as suggestions from "../suggestions.js";
+import type * as workspace from "../workspace.js";
 
 import type {
   ApiFromModules,
@@ -64,6 +65,7 @@ declare const fullApi: ApiFromModules<{
   projectTransmittals: typeof projectTransmittals;
   siteReconciliation: typeof siteReconciliation;
   suggestions: typeof suggestions;
+  workspace: typeof workspace;
 }>;
 
 /**

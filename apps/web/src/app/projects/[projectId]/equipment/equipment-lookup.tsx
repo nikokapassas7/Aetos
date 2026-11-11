@@ -2,7 +2,14 @@
 
 import { useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
-import { ExternalLink, Search, X } from "lucide-react";
+import {
+  ExternalLink,
+  FileUp,
+  Plus,
+  Search,
+  SlidersHorizontal,
+  X,
+} from "lucide-react";
 import Link from "next/link";
 import {
   useParams,
@@ -22,7 +29,7 @@ import {
 } from "@/components/workspace-shell";
 import { ProjectTabs } from "../project-tabs";
 import { cn } from "@/lib/utils";
-import { EquipmentSpecifications } from "../equipment-specifications";
+import { AddEquipmentDialog, EquipmentDrawer } from "./equipment-drawer";
 
 // Matches UNASSIGNED in convex/projectLookup.ts.
 const UNASSIGNED = "__unassigned__";
@@ -127,12 +134,19 @@ function LookupContent() {
         }
       : "skip",
   );
-  const [openRow, setOpenRow] = useState<Id<"projectEquipment"> | null>(null);
+  const [openRow, setOpenRow] = useState<Id<"projectEquipment"> | null>(
+    (searchParams.get("item") as Id<"projectEquipment"> | null) ?? null,
+  );
+  const [adding, setAdding] = useState(false);
+  const openDetails = result?.groups
+    .flatMap((group) => group.rows)
+    .find((row) => row._id === openRow);
 
   if (workspace === null) return <NoWorkspace />;
 
   const hasFilters =
     Boolean(q) || Object.values(filters).some(Boolean) || state !== "all";
+  const activeFilterCount = Object.values(filters).filter(Boolean).length;
   const clearAll = () => {
     setText("");
     update({
@@ -295,8 +309,8 @@ function LookupContent() {
   ) : (
     <Results
       compact={compact}
-      firmId={workspace.firmId}
       hasFilters={hasFilters}
+      onAdd={compact ? undefined : () => setAdding(true)}
       onClear={clearAll}
       onShowMore={() =>
         update({ limit: String(Math.min(limit + PAGE_SIZE, MAX_PAGE)) })
@@ -347,6 +361,15 @@ function LookupContent() {
           </details>
         </header>
         <div className="px-4 pb-8">{body}</div>
+        {workspace && openRow ? (
+          <EquipmentDrawer
+            equipmentId={openRow}
+            firmId={workspace.firmId}
+            onClose={() => setOpenRow(null)}
+            projectId={projectId}
+            row={openDetails}
+          />
+        ) : null}
       </main>
     );
 
@@ -356,63 +379,132 @@ function LookupContent() {
       crumbs={[
         { label: "Projects", href: "/projects" },
         { label: project?.name ?? "Project", href: `/projects/${projectId}` },
-        { label: "Equipment lookup" },
+        { label: "Equipment" },
       ]}
     >
       <div className="max-w-6xl">
         <PageHeading
           actions={
-            <div className="flex flex-wrap gap-2">
-              <Button
-                onClick={() =>
-                  window.open(
-                    compactHref,
-                    "aetos-equipment-lookup",
-                    "popup,width=480,height=900",
-                  )
-                }
-                type="button"
-                variant="outline"
-              >
-                <ExternalLink aria-hidden="true" />
-                Open compact view
-              </Button>
-              <Link
-                className="inline-flex h-8 items-center rounded-lg border border-border px-2.5 text-sm font-medium hover:bg-muted"
-                href={`/projects/${projectId}/register`}
-              >
-                Equipment register
-              </Link>
-            </div>
+            project && workspace ? (
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  aria-label="Open the compact lookup in a small window"
+                  className="h-9 px-3"
+                  onClick={() =>
+                    window.open(
+                      compactHref,
+                      "aetos-equipment-lookup",
+                      "popup,width=480,height=900",
+                    )
+                  }
+                  title="Open a small window you can keep beside drawings"
+                  type="button"
+                  variant="outline"
+                >
+                  <ExternalLink aria-hidden="true" />
+                  Pop out
+                </Button>
+                <Link
+                  className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border bg-background px-3 text-sm font-medium hover:bg-muted"
+                  href={`/projects/${projectId}/import`}
+                >
+                  <FileUp aria-hidden="true" className="size-4" />
+                  Import schedule
+                </Link>
+                <Button
+                  className="h-9 px-3"
+                  onClick={() => setAdding(true)}
+                  type="button"
+                >
+                  <Plus aria-hidden="true" />
+                  Add equipment
+                </Button>
+              </div>
+            ) : null
           }
-          description="Find the current approved equipment and key values by room, system, tag or type, with the document and revision each value came from."
+          description="The current approved selection and key values for each room and system, with the document each value came from."
           eyebrow={project?.name}
-          title="Equipment lookup"
+          title="Equipment"
         />
         <ProjectTabs projectId={projectId} />
         {project ? (
-          <section className="mt-6 space-y-3 rounded-2xl border border-border bg-card p-4 shadow-[var(--shadow-1)]">
-            {searchBox}
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-              {filterControls}
-            </div>
-            <div className="flex flex-wrap items-center justify-between gap-3">
+          <section className="mt-6 rounded-2xl border border-border bg-card p-4 shadow-[var(--shadow-1)]">
+            <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
+              <div className="flex-1">{searchBox}</div>
               {groupToggle}
-              {hasFilters ? (
-                <Button
-                  onClick={clearAll}
-                  size="sm"
+              <details className="group">
+                <summary className="flex h-10 cursor-pointer list-none items-center gap-2 rounded-lg border border-border px-3 text-sm font-medium hover:bg-muted">
+                  <SlidersHorizontal aria-hidden="true" className="size-4" />
+                  Filters
+                  {activeFilterCount ? (
+                    <span className="readout rounded-md bg-primary/10 px-1.5 text-xs text-primary">
+                      {activeFilterCount}
+                    </span>
+                  ) : null}
+                </summary>
+                <div className="absolute z-20 mt-2 grid w-[min(36rem,calc(100vw-3rem))] gap-3 rounded-xl border border-border bg-card p-4 shadow-[var(--shadow-1)] sm:grid-cols-2 lg:right-10">
+                  {filterControls}
+                  {hasFilters ? (
+                    <Button
+                      className="self-end"
+                      onClick={clearAll}
+                      size="sm"
+                      type="button"
+                      variant="ghost"
+                    >
+                      Clear search and filters
+                    </Button>
+                  ) : null}
+                </div>
+              </details>
+            </div>
+            <div
+              className="mt-3 flex flex-wrap gap-1.5"
+              role="group"
+              aria-label="Status"
+            >
+              {stateOptions.map((option) => (
+                <button
+                  aria-pressed={state === option.value}
+                  className={cn(
+                    "h-8 rounded-full border px-3 text-[13px] font-medium transition",
+                    state === option.value
+                      ? "border-primary/40 bg-primary/10 text-primary"
+                      : "border-border text-muted-foreground hover:text-foreground",
+                  )}
+                  key={option.value}
+                  onClick={() =>
+                    update({
+                      state: option.value === "all" ? undefined : option.value,
+                    })
+                  }
                   type="button"
-                  variant="ghost"
                 >
-                  Clear search and filters
-                </Button>
-              ) : null}
+                  {option.value === "all" ? "All" : option.label}
+                </button>
+              ))}
             </div>
           </section>
         ) : null}
         {body}
       </div>
+      {workspace && project ? (
+        <AddEquipmentDialog
+          firmId={workspace.firmId}
+          onClose={() => setAdding(false)}
+          open={adding}
+          projectId={projectId}
+        />
+      ) : null}
+      {workspace && openRow ? (
+        <EquipmentDrawer
+          equipmentId={openRow}
+          firmId={workspace.firmId}
+          onClose={() => setOpenRow(null)}
+          projectId={projectId}
+          row={openDetails}
+        />
+      ) : null}
     </WorkspaceShell>
   );
 }
@@ -471,8 +563,8 @@ function Results({
   onShowMore,
   openRow,
   setOpenRow,
-  firmId,
   projectId,
+  onAdd,
 }: {
   result: Lookup | undefined;
   compact: boolean;
@@ -482,8 +574,8 @@ function Results({
   onShowMore: () => void;
   openRow: Id<"projectEquipment"> | null;
   setOpenRow: (id: Id<"projectEquipment"> | null) => void;
-  firmId: Id<"firms">;
   projectId: Id<"projects">;
+  onAdd?: () => void;
 }) {
   if (result === undefined)
     return (
@@ -493,17 +585,33 @@ function Results({
     );
   if (result.totalRecords === 0)
     return (
-      <section className="mt-6 rounded-xl border border-dashed border-border p-6 text-sm">
-        <h2 className="font-semibold">No equipment in this project yet</h2>
-        <p className="mt-1 text-muted-foreground">
-          Add equipment in the register, then it can be looked up here.
+      <section className="mt-6 rounded-2xl border border-dashed border-border bg-card/50 px-6 py-10 text-center">
+        <h2 className="text-base font-semibold">No equipment yet</h2>
+        <p className="mx-auto mt-1 max-w-md text-[13px] leading-6 text-muted-foreground">
+          Start from your equipment schedule. Import a CSV export of it, or add
+          items one at a time. Values become current once a named reviewer
+          approves them.
         </p>
-        <Link
-          className="mt-3 inline-block text-primary underline"
-          href={`/projects/${projectId}/register`}
-        >
-          Go to the equipment register
-        </Link>
+        <div className="mt-5 flex flex-wrap justify-center gap-2">
+          <Link
+            className="inline-flex h-10 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:brightness-110"
+            href={`/projects/${projectId}/import`}
+          >
+            <FileUp aria-hidden="true" className="size-4" />
+            Import schedule
+          </Link>
+          {onAdd ? (
+            <Button
+              className="h-10 px-4"
+              onClick={onAdd}
+              type="button"
+              variant="outline"
+            >
+              <Plus aria-hidden="true" />
+              Add equipment
+            </Button>
+          ) : null}
+        </div>
       </section>
     );
   if (result.totalMatches === 0)
@@ -536,29 +644,34 @@ function Results({
 
   return (
     <div className="mt-6">
-      <p className="text-sm text-muted-foreground" role="status">
+      <p className="text-[13px] text-muted-foreground" role="status">
         {result.totalMatches === result.totalRecords
-          ? `${result.totalRecords} ${result.totalRecords === 1 ? "record" : "records"}`
-          : `${result.totalMatches} of ${result.totalRecords} records match`}
+          ? `${result.totalRecords} ${result.totalRecords === 1 ? "item" : "items"}`
+          : `${result.totalMatches} of ${result.totalRecords} items match`}
         {result.hasMore ? ` · showing the first ${result.shown}` : ""}
         {result.equipmentLimited
-          ? " · this pilot looks up the first 500 records in a project"
+          ? ` · only the first ${result.totalRecords} items in this project are searched`
           : ""}
       </p>
-      <div className="mt-4 space-y-6">
+      <div className="mt-3 space-y-5">
         {result.groups.map((group) => (
-          <section aria-label={group.label} key={group.key}>
-            <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-border pb-2">
+          <section
+            aria-label={group.label}
+            className="overflow-hidden rounded-2xl border border-border bg-card shadow-[var(--shadow-1)]"
+            key={group.key}
+          >
+            <header className="flex flex-wrap items-baseline justify-between gap-2 border-b border-border/70 bg-background/60 px-4 py-3 sm:px-5">
               <h2
                 className={cn(
-                  "text-[15px] font-semibold tracking-[-0.02em]",
+                  "text-[15px] font-semibold tracking-[-0.01em]",
                   group.unassigned && "text-warning",
                 )}
               >
                 {group.label}
               </h2>
-              <p className="text-xs text-muted-foreground">
-                {group.total} {group.total === 1 ? "record" : "records"}
+              <p className="text-[13px] text-muted-foreground">
+                <span className="readout">{group.total}</span>{" "}
+                {group.total === 1 ? "item" : "items"}
                 {group.attention
                   ? ` · ${group.attention} need${group.attention === 1 ? "s" : ""} attention`
                   : " · all current"}
@@ -566,19 +679,15 @@ function Results({
                   ? ` · ${group.rows.length} shown`
                   : ""}
               </p>
-            </div>
-            <ul className="mt-2 divide-y divide-border">
+            </header>
+            <ul className="divide-y divide-border/70">
               {group.rows.map((row) => (
                 <LookupRow
                   compact={compact}
-                  firmId={firmId}
                   groupBy={result.groupBy}
                   key={row._id}
-                  onToggle={() =>
-                    setOpenRow(openRow === row._id ? null : row._id)
-                  }
+                  onOpen={() => setOpenRow(row._id)}
                   open={openRow === row._id}
-                  projectId={projectId}
                   row={row}
                 />
               ))}
@@ -604,9 +713,8 @@ function Results({
         )
       ) : null}
       <p className="mt-8 text-xs text-muted-foreground">
-        Values here are entered and approved by people in this workspace.
-        Nothing is synced from another system, and source checks are made by
-        hand; the date shown is the last human check.
+        Values are entered and approved by people in this workspace. Nothing is
+        synced from another system, and source checks are made by hand.
       </p>
     </div>
   );
@@ -617,81 +725,73 @@ function LookupRow({
   compact,
   groupBy,
   open,
-  onToggle,
-  firmId,
-  projectId,
+  onOpen,
 }: {
   row: Row;
   compact: boolean;
   groupBy: "room" | "system";
   open: boolean;
-  onToggle: () => void;
-  firmId: Id<"firms">;
-  projectId: Id<"projects">;
+  onOpen: () => void;
 }) {
   const title = row.equipmentTag || row.equipmentType || row.description;
   const context =
     groupBy === "room"
-      ? row.system
-        ? `System: ${row.system}`
-        : "No system assigned"
+      ? row.system || "No system"
       : row.room
         ? `${row.buildingArea ? `${row.buildingArea} › ` : ""}${row.room}`
-        : "No room assigned";
-  const detailsId = `lookup-details-${row._id}`;
+        : "No room";
+  const gaps = row.keyValues.some((item) => item.state === "no_value");
+  const proposed = row.keyValues.some((item) => item.proposal);
+  const sourceCheck = row.keyValues.some(
+    (item) => item.state === "needs_source_check",
+  );
   return (
-    <li className="py-3" data-testid="lookup-row">
-      <div
+    <li data-testid="lookup-row">
+      <button
+        aria-expanded={open}
+        aria-haspopup="dialog"
         className={cn(
-          "grid gap-3",
-          !compact && "lg:grid-cols-[minmax(12rem,16rem)_1fr_auto]",
+          "group grid w-full gap-x-4 gap-y-2 px-4 py-3 text-left transition-colors hover:bg-secondary/60 sm:px-5",
+          compact
+            ? "grid-cols-1"
+            : "grid-cols-1 md:grid-cols-[minmax(10rem,14rem)_1fr_9.5rem]",
+          open && "bg-primary/[0.05]",
         )}
+        onClick={onOpen}
+        type="button"
       >
-        <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-1.5">
-            <h3 className="font-semibold">{title}</h3>
+        <span className="min-w-0">
+          <span className="flex flex-wrap items-center gap-1.5">
+            <span className="readout text-sm font-semibold group-hover:text-primary">
+              {title}
+            </span>
             {row.duplicateTag ? (
               <Badge tone="warning">Duplicate tag</Badge>
             ) : null}
-          </div>
-          <p className="mt-0.5 text-sm text-muted-foreground">
+          </span>
+          <span className="mt-0.5 block truncate text-[13px] text-muted-foreground">
             {[row.equipmentTag ? row.equipmentType : undefined, modelText(row)]
               .filter(Boolean)
               .join(" · ") || "No model selected"}
-          </p>
-          <p className="mt-0.5 text-xs text-muted-foreground">
+          </span>
+          <span className="block truncate text-xs text-muted-foreground">
             {context}
             {row.location ? ` · ${row.location}` : ""}
-          </p>
-          {row.missingFields.length ? (
-            <p className="mt-1 text-xs text-warning">
-              Missing: {row.missingFields.join(", ")}
-            </p>
-          ) : null}
-        </div>
+          </span>
+        </span>
         <KeyValues compact={compact} row={row} />
-        <div className={cn("flex items-start", !compact && "lg:justify-end")}>
-          <Button
-            aria-controls={detailsId}
-            aria-expanded={open}
-            onClick={onToggle}
-            size="sm"
-            type="button"
-            variant="outline"
-          >
-            {open ? "Close details" : "Details & history"}
-          </Button>
-        </div>
-      </div>
-      {open ? (
-        <div id={detailsId}>
-          <EquipmentSpecifications
-            equipmentId={row._id}
-            firmId={firmId}
-            projectId={projectId}
-          />
-        </div>
-      ) : null}
+        <span className="flex flex-wrap items-start gap-1.5 md:flex-col md:items-end">
+          {proposed ? <Badge tone="dashed">Change proposed</Badge> : null}
+          {sourceCheck ? <Badge tone="warning">Source check</Badge> : null}
+          {row.missingFields.length ? (
+            <Badge tone="warning">Missing {row.missingFields[0]}</Badge>
+          ) : null}
+          {gaps ? <Badge tone="muted">Values missing</Badge> : null}
+          {!proposed && !sourceCheck && !gaps && !row.missingFields.length ? (
+            <Badge tone="primary">Current</Badge>
+          ) : null}
+        </span>
+      </button>
     </li>
   );
 }
@@ -709,16 +809,15 @@ function modelText(row: Row) {
 function KeyValues({ row, compact }: { row: Row; compact: boolean }) {
   if (row.keyValues.length === 0)
     return (
-      <p className="text-sm text-muted-foreground">
+      <span className="self-center text-[13px] text-muted-foreground">
         No approved values yet
-        {row.typeGroup === "Other" ? " for this type" : ""}.
-      </p>
+      </span>
     );
   return (
     <dl
       className={cn(
-        "grid gap-2",
-        compact ? "grid-cols-2" : "grid-cols-2 xl:grid-cols-4",
+        "grid gap-x-4 gap-y-1",
+        compact ? "grid-cols-2" : "grid-cols-2 lg:grid-cols-4",
       )}
     >
       {row.keyValues.map((item) => (
@@ -732,93 +831,34 @@ function formatValue(value: string | number | boolean, unit?: string) {
   return `${String(value)}${unit ? ` ${unit}` : ""}`;
 }
 
-function formatDate(time: number) {
-  return new Date(time).toLocaleDateString(undefined, {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  });
-}
-
 function KeyValueCell({ item }: { item: KeyValue }) {
   const source = item.source;
   const sourceLine = source
     ? `${source.title} · ${source.revision || "revision not recorded"}`
-    : undefined;
+    : "No cited source";
   return (
-    <div
-      className="rounded-lg border border-border bg-background px-2.5 py-2"
-      data-state={item.state}
-    >
-      <dt className="text-[11px] text-muted-foreground">{item.label}</dt>
-      <dd className="mt-0.5">
+    <div className="min-w-0" data-state={item.state} title={sourceLine}>
+      <dt className="truncate text-xs text-muted-foreground">{item.label}</dt>
+      <dd className="flex items-baseline gap-1.5">
         {item.value !== undefined ? (
-          <span className="text-sm font-semibold">
+          <span
+            className={cn(
+              "readout text-sm font-medium",
+              item.state === "needs_source_check" && "text-warning",
+            )}
+          >
             {formatValue(item.value, item.unit)}
           </span>
         ) : (
           <span className="text-sm text-muted-foreground">—</span>
         )}
-        <div className="mt-1">
-          <StateBadge state={item.state} />
-        </div>
-        {sourceLine ? (
-          <p
-            className="mt-1 truncate text-[11px] text-muted-foreground"
-            title={[sourceLine, source?.citation].filter(Boolean).join(" · ")}
-          >
-            {sourceLine}
-          </p>
-        ) : null}
-        {source ? (
-          <p className="text-[11px] text-muted-foreground">
-            {source.checkedAt
-              ? `Source ${source.status} · checked ${formatDate(source.checkedAt)}`
-              : "Source never checked"}
-          </p>
-        ) : item.value !== undefined ? (
-          <p className="text-[11px] text-warning">No cited source</p>
-        ) : null}
         {item.proposal ? (
-          <p className="mt-1 text-[11px]">
-            Proposed:{" "}
-            <strong>
-              {formatValue(item.proposal.value, item.proposal.unit)}
-            </strong>{" "}
-            <span className="text-muted-foreground">
-              {item.proposal.hasSource
-                ? "· not approved"
-                : "· no cited source, not approved"}
-            </span>
-          </p>
+          <span className="truncate text-xs text-primary">
+            → {formatValue(item.proposal.value, item.proposal.unit)}
+          </span>
         ) : null}
       </dd>
     </div>
-  );
-}
-
-const stateLabels: Record<KeyValue["state"], string> = {
-  current: "Current",
-  needs_source_check: "Needs source check",
-  proposed: "Proposed only",
-  no_value: "No value",
-};
-
-function StateBadge({ state }: { state: KeyValue["state"] }) {
-  return (
-    <Badge
-      tone={
-        state === "current"
-          ? "primary"
-          : state === "needs_source_check"
-            ? "warning"
-            : state === "proposed"
-              ? "dashed"
-              : "muted"
-      }
-    >
-      {stateLabels[state]}
-    </Badge>
   );
 }
 
@@ -832,7 +872,7 @@ function Badge({
   return (
     <span
       className={cn(
-        "inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] leading-4 font-medium whitespace-nowrap",
+        "inline-flex items-center rounded-full border px-2 py-0.5 text-xs leading-4 font-medium whitespace-nowrap",
         tone === "primary" && "border-primary/40 text-primary",
         tone === "warning" && "border-warning/50 text-warning",
         tone === "dashed" && "border-dashed border-muted-foreground/60",

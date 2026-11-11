@@ -125,7 +125,7 @@ function Badge({
 }) {
   return (
     <span
-      className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] leading-4 font-medium whitespace-nowrap ${
+      className={`inline-flex items-center rounded-full border px-2 py-0.5 text-xs leading-4 font-medium whitespace-nowrap ${
         tone === "bad"
           ? "border-destructive/40 text-destructive"
           : tone === "warn"

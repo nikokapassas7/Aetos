@@ -13,7 +13,7 @@ export default function BrandPage() {
       <div className="mx-auto max-w-5xl">
         <header className="flex items-center justify-between">
           <BrandLockup />
-          <span className="rounded-full border border-border px-3 py-1.5 text-[11px] font-medium text-muted-foreground">
+          <span className="rounded-full border border-border px-3 py-1.5 text-xs font-medium text-muted-foreground">
             Brand foundation · 01
           </span>
         </header>
