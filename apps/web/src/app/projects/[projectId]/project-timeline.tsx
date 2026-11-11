@@ -143,7 +143,7 @@ export function ProjectTimeline({
         <div className="mt-2 overflow-x-auto">
           <ol
             aria-label="Milestones and planned visits in date order"
-            className="relative mx-6 my-2 h-44 min-w-[640px]"
+            className="relative mx-6 my-2 h-60 min-w-[640px]"
           >
             <li
               aria-hidden="true"

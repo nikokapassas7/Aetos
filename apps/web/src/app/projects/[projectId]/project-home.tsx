@@ -266,7 +266,7 @@ function StageReadiness({
 }) {
   return (
     <Card
-      link={{ href: `${base}/delivery`, label: "Open delivery" }}
+      link={{ href: `${base}/delivery`, label: "Open deliverables" }}
       title="Stage readiness"
     >
       {readiness === undefined ? (
@@ -532,13 +532,13 @@ function RegisterCard({
   return (
     <Card
       link={{ href: `${base}/equipment`, label: "Open equipment" }}
-      title="Equipment register"
+      title="Equipment"
     >
       {equipment === undefined ? (
         <Loading />
       ) : equipment.length === 0 ? (
         <p className="text-sm text-muted-foreground">
-          No equipment yet. Import a schedule or add items in the register.
+          No equipment yet. Import a schedule or add items by hand.
         </p>
       ) : (
         <p className="text-sm">
@@ -553,7 +553,7 @@ function RegisterCard({
           Import schedule
         </Link>
         <Link className="text-primary underline" href={`${base}/equipment`}>
-          Find by room or system
+          Search equipment
         </Link>
       </div>
     </Card>
@@ -572,7 +572,7 @@ function IssuesCard({
   const sent = latest?.transmittals[0];
   return (
     <Card
-      link={{ href: `${base}/issues`, label: "Open issues" }}
+      link={{ href: `${base}/issues`, label: "Open packages" }}
       title="Issue packages"
     >
       {issues === undefined ? (

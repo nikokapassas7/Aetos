@@ -482,7 +482,7 @@ export const readiness = query({
         if (row.dueDate && row.dueDate < today && status !== "accepted")
           reasons.push({
             kind: "overdue",
-            text: `Overdue since ${row.dueDate}`,
+            text: `Overdue since ${readableDay(row.dueDate)}`,
           });
         for (const blocker of openBlockers)
           if (blocker.deliverableId === row._id)
@@ -556,3 +556,25 @@ export const readiness = query({
     };
   },
 });
+
+const MONTHS = [
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "May",
+  "Jun",
+  "Jul",
+  "Aug",
+  "Sep",
+  "Oct",
+  "Nov",
+  "Dec",
+];
+
+/** "2026-11-10" -> "Nov 10, 2026"; anything else is returned unchanged. */
+function readableDay(day: string) {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(day);
+  if (!match) return day;
+  return `${MONTHS[Number(match[2]) - 1]} ${Number(match[3])}, ${match[1]}`;
+}

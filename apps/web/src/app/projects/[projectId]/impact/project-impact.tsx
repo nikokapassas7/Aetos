@@ -1,5 +1,7 @@
 "use client";
 
+import { revLabel } from "@/lib/utils";
+
 import { useMutation, useQuery } from "convex/react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
@@ -265,7 +267,7 @@ function Timeline({ scope }: { scope: ProjectScope }) {
               <p className="text-muted-foreground">
                 {entry.status} · {entry.reason}
                 {entry.source
-                  ? ` · Source ${entry.source.title} Rev ${entry.source.revision || "not recorded"}`
+                  ? ` · Source ${entry.source.title} ${revLabel(entry.source.revision)}`
                   : entry.importRow
                     ? ` · Import row ${entry.importRow.rowNumber}`
                     : ""}

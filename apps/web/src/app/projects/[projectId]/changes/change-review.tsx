@@ -1,5 +1,7 @@
 "use client";
 
+import { revLabel } from "@/lib/utils";
+
 import { useMutation, useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import { useParams } from "next/navigation";
@@ -303,7 +305,7 @@ function ReviewWorkspace({ scope }: { scope: Scope }) {
                   {signal.source.revision || "not recorded"} (
                   {signal.source.status})
                   {signal.source.newerSource
-                    ? ` · Newer: Rev ${signal.source.newerSource.revision || "not recorded"}, ${signal.source.newerSource.sourceDate || "undated"}`
+                    ? ` · Newer: ${revLabel(signal.source.newerSource.revision)}, ${signal.source.newerSource.sourceDate || "undated"}`
                     : ""}
                 </p>
               </li>
@@ -568,7 +570,7 @@ function ProposeChange({ queue, scope }: { queue: Queue; scope: Scope }) {
               <option value="">Choose a project source…</option>
               {queue.sources.map((source) => (
                 <option key={source._id} value={source._id}>
-                  {source.title} · Rev {source.revision || "not recorded"}
+                  {source.title} · {revLabel(source.revision)}
                 </option>
               ))}
             </select>
@@ -806,7 +808,7 @@ export function ProposalCard({
           <dt className="inline text-muted-foreground">Source: </dt>
           <dd className="inline">
             {source
-              ? `${source.title} · Rev ${source.revision || "not recorded"} · ${source.sourceDate || "date not recorded"} · ${source.citation || "citation not recorded"} · ${source.status}`
+              ? `${source.title} · ${revLabel(source.revision)} · ${source.sourceDate || "date not recorded"} · ${source.citation || "citation not recorded"} · ${source.status}`
               : proposal.importRow
                 ? `${proposal.importRow.fileName}, row ${proposal.importRow.rowNumber}`
                 : "None cited"}
@@ -1008,7 +1010,7 @@ export function ProposalCard({
                 >
                   {sources.map((s) => (
                     <option key={s._id} value={s._id}>
-                      {s.title} · Rev {s.revision || "not recorded"}
+                      {s.title} · {revLabel(s.revision)}
                     </option>
                   ))}
                 </select>

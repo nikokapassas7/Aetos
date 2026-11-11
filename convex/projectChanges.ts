@@ -802,7 +802,7 @@ export const queue = query({
             value: spec.revision.value,
             unit: spec.revision.unit,
             source: source
-              ? `${source.title} · Rev ${source.revision || "not recorded"}`
+              ? `${source.title} · Rev ${(source.revision ?? "").trim().replace(/^rev(ision)?\.?\s*/i, "") || "not recorded"}`
               : undefined,
           };
         }
