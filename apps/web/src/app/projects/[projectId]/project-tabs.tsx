@@ -37,7 +37,7 @@ const tabs: Tab[] = [
     label: "Deliverables",
     path: "/delivery",
     views: [
-      { label: "Stages and deliverables", path: "/delivery" },
+      { label: "Deliverables", path: "/delivery" },
       { label: "Issued packages", path: "/issues" },
     ],
   },

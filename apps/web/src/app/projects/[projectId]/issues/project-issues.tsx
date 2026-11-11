@@ -25,7 +25,7 @@ export function ProjectIssues() {
   return (
     <ProjectPage
       crumb="Issue packages"
-      description="Packages of accepted deliverable revisions and a manual log of what was sent. Aetos Flow does not send anything: record it here after you have issued it."
+      description="Record what you issued, and to whom."
       title="Issue packages and transmittals"
     >
       {(scope) => <Issues scope={scope} />}

@@ -456,6 +456,12 @@ export default defineSchema({
     seq: v.number(),
     revisionLabel: v.string(),
     documentRef: v.string(),
+    // An uploaded file for this revision, when the output is attached rather
+    // than referenced by document number or link.
+    fileId: v.optional(v.id("_storage")),
+    fileName: v.optional(v.string()),
+    fileSize: v.optional(v.number()),
+    fileType: v.optional(v.string()),
     note: v.optional(v.string()),
     status: v.union(
       v.literal("submitted"),
@@ -470,6 +476,17 @@ export default defineSchema({
     decidedByLabel: v.optional(v.string()),
     decidedAt: v.optional(v.number()),
     decisionComment: v.optional(v.string()),
+  }).index("by_deliverable", ["deliverableId"]),
+  // Discussion on a deliverable. Comments are kept; nothing here changes the
+  // deliverable's state.
+  projectDeliverableComments: defineTable({
+    firmId: v.id("firms"),
+    projectId: v.id("projects"),
+    deliverableId: v.id("projectDeliverables"),
+    body: v.string(),
+    authorSubject: v.string(),
+    authorLabel: v.string(),
+    createdAt: v.number(),
   }).index("by_deliverable", ["deliverableId"]),
   projectDeliverableDependencies: defineTable({
     firmId: v.id("firms"),

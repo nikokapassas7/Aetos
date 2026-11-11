@@ -36,7 +36,7 @@ export function ProjectImpact() {
   return (
     <ProjectPage
       crumb="Change impact"
-      description="Deliverables the project tracks, and the changes that may affect them. Impact is a prompt to check, not a finding that every affected output has been identified."
+      description="Deliverables an approved change may affect."
       title="Change impact and timeline"
       actions={
         <Link

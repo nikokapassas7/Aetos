@@ -422,7 +422,6 @@ function LookupContent() {
               </div>
             ) : null
           }
-          description="The current approved selection and key values for each room and system, with the document each value came from."
           eyebrow={project?.name}
           title="Equipment"
         />

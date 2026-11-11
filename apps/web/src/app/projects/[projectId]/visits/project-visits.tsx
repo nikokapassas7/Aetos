@@ -14,7 +14,7 @@ export function ProjectVisits() {
   return (
     <ProjectPage
       crumb="Site visits"
-      description="Visits gather on-site evidence for the project record. Observations reach the record only as change proposals for a reviewer."
+      description="What you saw on site reaches the record only after a reviewer approves it."
       title="Site visits"
     >
       {(scope) => <VisitList scope={scope} />}

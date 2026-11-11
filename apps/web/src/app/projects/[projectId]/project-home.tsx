@@ -30,24 +30,6 @@ import { ProjectHeader } from "./project-header";
 const MAX_ATTENTION = 6;
 const DUE_SOON_DAYS = 14;
 
-const stateLabels = {
-  ready: "Ready",
-  incomplete: "In progress",
-  overdue: "Overdue",
-  blocked: "Blocked",
-  not_configured: "No required deliverables",
-} as const;
-
-const stateStyles = {
-  ready:
-    "border-emerald-600/30 bg-emerald-600/10 text-emerald-700 dark:text-emerald-400",
-  incomplete: "border-border bg-muted text-muted-foreground",
-  overdue:
-    "border-amber-600/30 bg-amber-500/10 text-amber-700 dark:text-amber-400",
-  blocked: "border-destructive/30 bg-destructive/10 text-destructive",
-  not_configured: "border-border bg-muted text-muted-foreground",
-} as const;
-
 const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "medium" });
 
 // Local calendar date, so evening users west of UTC don't see tomorrow.
@@ -170,7 +152,6 @@ function HomeBody({ scope }: { scope: ProjectScope }) {
             readiness={data.readiness}
             today={data.today}
           />
-          <StageReadiness base={base} readiness={data.readiness} />
         </div>
         <div className="grid min-w-0 grid-cols-1 gap-6">
           <ComingUp
@@ -252,85 +233,6 @@ type Readiness =
 type Queue = FunctionReturnType<typeof api.projectChanges.queue>;
 type Matrix = FunctionReturnType<typeof api.projectDelivery.matrix>;
 type Deliverable = Matrix["unstaged"][number];
-
-function StageReadiness({
-  base,
-  readiness,
-}: {
-  base: string;
-  readiness: Readiness;
-}) {
-  return (
-    <Card
-      link={{ href: `${base}/delivery`, label: "Open deliverables" }}
-      title="Stage readiness"
-    >
-      {readiness === undefined ? (
-        <Loading />
-      ) : readiness.stages.length === 0 ? (
-        <p className="text-sm text-muted-foreground">
-          No stages yet.{" "}
-          <Link className="text-primary underline" href={`${base}/delivery`}>
-            Start from a stage template
-          </Link>{" "}
-          to plan deliverables by design stage.
-        </p>
-      ) : (
-        <ul className="divide-y divide-border">
-          {readiness.stages.map((stage) => {
-            const reasons = stage.deliverables
-              .flatMap((row) =>
-                row.reasons
-                  .filter((reason) => reason.kind !== "not_accepted")
-                  .map((reason) => `${row.title}: ${reason.text}`),
-              )
-              .slice(0, 2);
-            return (
-              <li className="py-3 first:pt-0 last:pb-0" key={stage.stageId}>
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="text-sm font-medium">{stage.name}</p>
-                  <span className="flex items-center gap-2 text-xs text-muted-foreground tabular-nums">
-                    {stage.requiredCount > 0
-                      ? `${stage.acceptedCount} of ${stage.requiredCount} accepted`
-                      : null}
-                    <span
-                      className={cn(
-                        "rounded-full border px-2 py-0.5 text-xs font-medium",
-                        stateStyles[stage.state],
-                      )}
-                    >
-                      {stateLabels[stage.state]}
-                    </span>
-                  </span>
-                </div>
-                {stage.requiredCount > 0 ? (
-                  <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-secondary">
-                    <div
-                      className="h-full rounded-full bg-emerald-500"
-                      style={{
-                        width: `${(stage.acceptedCount / stage.requiredCount) * 100}%`,
-                      }}
-                    />
-                  </div>
-                ) : null}
-                {reasons.length > 0 ? (
-                  <ul className="mt-2 space-y-0.5 text-xs text-muted-foreground">
-                    {reasons.map((reason) => (
-                      <li key={reason}>{reason}</li>
-                    ))}
-                  </ul>
-                ) : null}
-              </li>
-            );
-          })}
-        </ul>
-      )}
-      {readiness ? (
-        <p className="mt-3 text-xs text-muted-foreground">{readiness.note}</p>
-      ) : null}
-    </Card>
-  );
-}
 
 const attentionKinds = {
   review: { label: "Review", tone: "info", dot: "bg-primary" },

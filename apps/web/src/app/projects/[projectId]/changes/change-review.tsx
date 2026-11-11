@@ -250,7 +250,7 @@ function ChangeReviewContent() {
         ) : (
           <>
             <PageHeading
-              description="Proposed changes wait here for a named project reviewer. The current value stays in force until it is approved, and the previous value stays in history."
+              description="Proposed changes waiting for a reviewer. The current value stays until one is approved."
               eyebrow={project.name}
               title="Changes"
             />

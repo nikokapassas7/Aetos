@@ -212,7 +212,7 @@ function ImportContent() {
                   Back to equipment
                 </Link>
               }
-              description="Preview an equipment schedule, map its columns, and decide what happens to each row before anything is saved. Every original row and column is kept for audit. Rows that share a tag with an existing record are never merged without your choice."
+              description="Bring in an equipment schedule. Nothing is saved until you confirm."
               eyebrow={project.name}
               title="Import equipment schedule"
             />
