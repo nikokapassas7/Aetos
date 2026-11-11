@@ -29,10 +29,11 @@ export default function BrandPage() {
               </span>
             </div>
             <h1 className="mt-10 max-w-xl text-5xl leading-[1.04] font-semibold tracking-[-0.065em] sm:text-7xl">
-              Survey work, in flow.
+              The current answer, with its source.
             </h1>
             <p className="mt-6 max-w-lg text-base leading-7 text-white/75 sm:text-lg">
-              Mechanical surveys, from field capture to deliverable.
+              The MEP project record: current equipment and specifications by
+              room and system, each value tied to the document it came from.
             </p>
             <div className="mt-9 flex items-center gap-3 text-xs font-semibold tracking-[0.14em] text-white/75 uppercase">
               <span className="h-px w-8 bg-[#8FB0FF]" /> Aetos Engineering
@@ -106,7 +107,7 @@ export default function BrandPage() {
         </section>
 
         <footer className="mt-12 flex flex-wrap items-center justify-between gap-4 border-t border-border pt-6 text-xs text-muted-foreground">
-          <span>Aetos Flow · Mechanical site-survey workspace</span>
+          <span>Aetos Flow · MEP project record</span>
           <span>Aetos Engineering Solutions</span>
         </footer>
       </div>

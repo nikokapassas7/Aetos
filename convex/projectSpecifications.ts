@@ -3,6 +3,7 @@ import type { Doc, Id } from "./_generated/dataModel";
 import type { QueryCtx } from "./_generated/server";
 import { mutation, query } from "./_generated/server";
 import { requireProjectAccess } from "./access";
+import { matchesValueType, valueTypeValidator } from "./values";
 import schema from "./schema";
 
 const projectScope = { firmId: v.id("firms"), projectId: v.id("projects") };
@@ -17,11 +18,7 @@ const sourceStatus = v.union(
   v.literal("inaccessible"),
   v.literal("superseded"),
 );
-const valueType = v.union(
-  v.literal("text"),
-  v.literal("number"),
-  v.literal("boolean"),
-);
+const valueType = valueTypeValidator;
 type Scope = { firmId: Id<"firms">; projectId: Id<"projects"> };
 function text(value: string | undefined, limit: number, required = false) {
   const result = value?.trim();
@@ -177,15 +174,7 @@ export const createDraft = mutation({
     const field = text(args.field, 100, true)!.toLowerCase();
     const unit = text(args.unit, 40);
     const reason = text(args.reason, 500, true)!;
-    if (
-      (args.valueType === "text" &&
-        (typeof args.value !== "string" ||
-          !args.value.trim() ||
-          args.value.length > 2000)) ||
-      (args.valueType === "number" &&
-        (typeof args.value !== "number" || !Number.isFinite(args.value))) ||
-      (args.valueType === "boolean" && typeof args.value !== "boolean")
-    )
+    if (!matchesValueType(args.valueType, args.value))
       throw new Error("INVALID_VALUE_TYPE");
     if (args.valueType === "number" && !unit) throw new Error("UNIT_REQUIRED");
     if (args.sourceId) await getSource(ctx, args, args.sourceId);

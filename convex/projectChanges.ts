@@ -4,6 +4,7 @@ import type { MutationCtx, QueryCtx } from "./_generated/server";
 import { mutation, query } from "./_generated/server";
 import { memberLabel, requireFirmRole, requireProjectAccess } from "./access";
 import { MAX_LENGTHS } from "./projectRegister";
+import { matchesValueType, valueTypeValidator, type ValueType } from "./values";
 
 // Change review (INC-005). An engineer proposes a source-backed change to an
 // equipment record; a named project reviewer approves, edits and approves,
@@ -12,7 +13,6 @@ import { MAX_LENGTHS } from "./projectRegister";
 
 type Scope = { firmId: Id<"firms">; projectId: Id<"projects"> };
 type Value = string | number | boolean;
-type ValueType = "text" | "number" | "boolean";
 type Kind = "specification" | "register";
 type RegisterField = keyof typeof MAX_LENGTHS;
 type Identity = { subject: string; name?: string; email?: string };
@@ -23,11 +23,6 @@ const MAX_LISTED = 200;
 
 const projectScope = { firmId: v.id("firms"), projectId: v.id("projects") };
 const valueValidator = v.union(v.string(), v.number(), v.boolean());
-const valueTypeValidator = v.union(
-  v.literal("text"),
-  v.literal("number"),
-  v.literal("boolean"),
-);
 
 function labelOf(identity: Identity, fallback = "Project member") {
   return identity.name || identity.email || fallback;
@@ -57,13 +52,7 @@ function checkValue(
       throw new Error("INVALID_VALUE_TYPE");
     return { value: trimmed, unit: undefined };
   }
-  if (
-    (valueType === "text" &&
-      (typeof value !== "string" || !value.trim() || value.length > 2000)) ||
-    (valueType === "number" &&
-      (typeof value !== "number" || !Number.isFinite(value))) ||
-    (valueType === "boolean" && typeof value !== "boolean")
-  )
+  if (!matchesValueType(valueType, value))
     throw new Error("INVALID_VALUE_TYPE");
   const cleanUnit = text(unit, 40);
   if (valueType === "number" && !cleanUnit) throw new Error("UNIT_REQUIRED");

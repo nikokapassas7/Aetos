@@ -1,5 +1,5 @@
 {
-  "updated": "2026-11-04",
+  "updated": "2026-11-11",
   "source": "Edit this file when work lands; see README.md in this folder.",
   "statuses": {
     "planned": "Planned",
@@ -50,7 +50,7 @@
           "id": "A5",
           "name": "Typed spec values with units, each citing a source",
           "status": "built",
-          "evidence": "<code>projectSpecRevisions</code>. Supports text, number, boolean only; the requirements also ask for date and selection/reference. INC-002 human review passed 28 Oct.",
+          "evidence": "<code>projectSpecRevisions</code>. Text, number (with units), yes/no and date since 11 Nov (<code>convex/values.ts</code>). Pick-list not built. INC-002 human review passed 28 Oct.",
           "traces": "FR-P0-003",
           "inc": "INC-002"
         },
@@ -98,7 +98,7 @@
           "id": "A11",
           "name": "Firm/project authorization and audit on every record and file",
           "status": "progress",
-          "evidence": "Firm/project guards built in <code>convex/access.ts</code>; audit covers creation and approvals, not every operation.",
+          "evidence": "Firm/project guards built in <code>convex/access.ts</code>; audit covers creation and approvals, not every operation. 11 Nov: security headers, fail-closed sign-in gate in production builds.",
           "traces": "FR-P0-007",
           "inc": "INC-001"
         }
@@ -255,7 +255,7 @@
           "id": "E4",
           "name": "Unconfirmed suggestions, engineer decisions, Not Observed vs Confirmed Missing",
           "status": "built",
-          "evidence": "Old INC-005. <code>suggestions.ts</code>, review/suggestions screen. Only an internal function can create suggestions.",
+          "evidence": "Old INC-005. <code>suggestions.ts</code>, review/suggestions screen. Only an internal function can create suggestions. <b>Hidden 11 Nov</b> until AI processing exists; code kept.",
           "traces": "PRD FR-7"
         },
         {
@@ -422,9 +422,9 @@
         },
         {
           "id": "H5",
-          "name": "Signed-in workspace shell, real project and visit counts, theme",
+          "name": "Signed-in workspace shell: Home (what needs me), Projects, Team; five project tabs",
           "status": "built",
-          "evidence": "Commits f8ef699, 99464f2.",
+          "evidence": "Reshaped 11 Nov: <code>workspace.overview</code> feeds Home; Equipment, Changes and Deliverables tabs merge the earlier separate pages; old routes redirect.",
           "traces": "none"
         },
         {
@@ -553,6 +553,10 @@
   ],
   "history": [
     {
+      "date": "2026-11-11",
+      "text": "Audit and reshape: navigation cut to Home, Projects, Team; Equipment, Changes and Deliverables tabs simplified; brand fonts loaded; date values; security headers and fail-closed sign-in gate. Waiting on Niko's answers and a combined walkthrough of INC-006 to INC-014."
+    },
+    {
       "date": "2026-11-04",
       "text": "INC-010 issue packages and manual transmittal log built on synthetic data. Awaiting human review."
     },
@@ -613,5 +617,5 @@
       "text": "INC-001 signed off; INC-002 built and awaiting human review."
     }
   ],
-  "nextHtml": "<h2>Next: your review of INC-006 to INC-010</h2><p>All ten rebaseline increments are built. INC-001 to INC-005 are closed; INC-006 to INC-010 wait for your signed-in review.</p><ol><li><b>Review INC-006 to INC-010</b> with synthetic data and close each gate.</li><li><b>Publish the repository</b> to a new owner/repo when ready (nothing is pushed yet).</li><li><b>Before any real data:</b> production identity, retention and customer-data gate (H7).</li></ol>"
+  "nextHtml": "<h2>Next: one walkthrough to sign off INC-006 to INC-014</h2><p>The app was reshaped on 11 Nov around a simpler flow. All rebaseline increments plus the project home (INC-011 to INC-014) are built and wait for one signed-in walkthrough.</p><ol><li><b>Answer the 12 audit questions</b> (defaults are already built where safe).</li><li><b>Walk through the app on the Mac</b> with synthetic data and close the gates together.</li><li><b>Before any real data:</b> production identity, retention and customer-data gate (H7).</li></ol>"
 }

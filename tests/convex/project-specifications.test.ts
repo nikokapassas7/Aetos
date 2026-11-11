@@ -319,6 +319,24 @@ test("validates type, units, URLs, citations and repeat approvals", async () => 
       reason: "Missing units",
     }),
   ).rejects.toThrow("UNIT_REQUIRED");
+  await expect(
+    f.engineer.mutation(api.projectSpecifications.createDraft, {
+      ...scope(f),
+      field: "Commissioning date",
+      value: "2026-02-30",
+      valueType: "date",
+      reason: "Not a real day",
+    }),
+  ).rejects.toThrow("INVALID_VALUE_TYPE");
+  await expect(
+    f.engineer.mutation(api.projectSpecifications.createDraft, {
+      ...scope(f),
+      field: "Commissioning date",
+      value: "2026-11-20",
+      valueType: "date",
+      reason: "Planned commissioning",
+    }),
+  ).resolves.toBeTruthy();
   const sourceId = await f.owner.mutation(api.projectSpecifications.addSource, {
     firmId: f.firmId,
     projectId: f.projectId,

@@ -49,7 +49,13 @@ Three requirement ID schemes exist. Use the rebaseline IDs (`FR-P0-001` style) f
 7. **Site reconciliation (built 2026-11-04, awaiting review).** Observations reach the record only as change proposals. Not observed never becomes confirmed missing there. A visit list already linked to project records cannot be re-imported (BUG-002).
 8. **Manual issue logging (built 2026-11-04, awaiting review).** Issue packages snapshot accepted revisions; unready work needs an authorised override with a reason; the transmittal log is manual and nothing is sent by the system.
 
+9. **Simpler navigation (2026-11-11, default while the product owner reviews).** The sidebar is Home, Projects and Team. Home shows what needs the signed-in person across projects (reviews, returned proposals, their deliverables); the separate My work page folds into it. A project has five tabs: Overview, Equipment (register, lookup and import in one list with a side drawer), Changes (review queue and deliverable impact), Deliverables (stages, deliverables and issue packages) and Site visits. Old addresses redirect.
+10. **AI suggestion screens hidden (2026-11-11, default).** The visit suggestion review is unreachable until AI processing exists; the code is kept.
+11. **Brand descriptor (2026-11-11, default).** "MEP project record" with the line "The current answer, with its source." The survey-led lines are retired.
+12. **Value types (2026-11-11, default).** Specification values can be text, number (with units), yes/no or date (YYYY-MM-DD). A pick-list type is not built; it needs a per-field option list the product owner has not defined.
+13. **Hardening (2026-11-11).** Security headers on every response; a production build without sign-in keys serves only the home and sign-in pages and refuses API routes; member display names come from sign-in, not email.
+
 ## Open decisions
 
-1. **Value types.** Requirements ask for text, number, date and selection/reference values; code supports text, number and boolean.
+1. **Direct edits to never-approved items.** Proposed default: an equipment item nobody has approved yet can be edited directly, with change review starting at first approval. Not built; waiting for the product owner's answer.
 2. **Visit-first leftovers.** Deliverable package UI, CSV/DOCX export, AI extraction, coverage check, voice notes and the mobile field app are on hold until INC-009 unless re-prioritised.

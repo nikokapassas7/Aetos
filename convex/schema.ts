@@ -1,5 +1,6 @@
 import { defineSchema, defineTable } from "convex/server";
 import { v } from "convex/values";
+import { valueTypeValidator } from "./values";
 
 export default defineSchema({
   firms: defineTable({
@@ -256,11 +257,7 @@ export default defineSchema({
     equipmentId: v.id("projectEquipment"),
     field: v.string(),
     value: v.union(v.string(), v.number(), v.boolean()),
-    valueType: v.union(
-      v.literal("text"),
-      v.literal("number"),
-      v.literal("boolean"),
-    ),
+    valueType: valueTypeValidator,
     unit: v.optional(v.string()),
     sourceId: v.optional(v.id("projectSources")),
     reason: v.string(),
@@ -308,11 +305,7 @@ export default defineSchema({
     kind: v.union(v.literal("specification"), v.literal("register")),
     field: v.string(),
     value: v.union(v.string(), v.number(), v.boolean()),
-    valueType: v.union(
-      v.literal("text"),
-      v.literal("number"),
-      v.literal("boolean"),
-    ),
+    valueType: valueTypeValidator,
     unit: v.optional(v.string()),
     sourceId: v.optional(v.id("projectSources")),
     importRowId: v.optional(v.id("projectImportRows")),
@@ -778,9 +771,7 @@ export default defineSchema({
     field: v.string(),
     observation: v.union(v.literal("observed"), v.literal("not_observed")),
     observedValue: v.optional(v.union(v.string(), v.number(), v.boolean())),
-    valueType: v.optional(
-      v.union(v.literal("text"), v.literal("number"), v.literal("boolean")),
-    ),
+    valueType: v.optional(valueTypeValidator),
     unit: v.optional(v.string()),
     note: v.string(),
     evidenceIds: v.array(v.id("evidence")),

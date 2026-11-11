@@ -105,7 +105,7 @@ export function EquipmentSpecifications(scope: Scope) {
     const form = event.currentTarget;
     const values = new FormData(form);
     const kind = String(values.get("valueType")) as
-      "text" | "number" | "boolean";
+      "text" | "number" | "boolean" | "date";
     const parsed = parseValue(kind, String(values.get("value") || ""));
     if ("error" in parsed) {
       setError(parsed.error);
@@ -262,7 +262,8 @@ export function EquipmentSpecifications(scope: Scope) {
             <select name="valueType" className={inputClass}>
               <option value="text">Text</option>
               <option value="number">Number</option>
-              <option value="boolean">Boolean (true / false)</option>
+              <option value="boolean">Yes / no (true / false)</option>
+              <option value="date">Date (YYYY-MM-DD)</option>
             </select>
           </label>
           <Field

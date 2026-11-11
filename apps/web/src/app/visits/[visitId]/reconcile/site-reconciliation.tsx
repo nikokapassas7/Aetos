@@ -97,7 +97,7 @@ function Content({ visitId }: { visitId: Id<"siteVisits"> }) {
     const values = new FormData(form);
     const equipmentId = String(values.get("equipment") || "");
     const valueType = String(values.get("valueType") || "text") as
-      "text" | "number" | "boolean";
+      "text" | "number" | "boolean" | "date";
     const raw = String(values.get("value") || "");
     let observedValue: string | number | boolean | undefined;
     if (observation === "observed") {
@@ -105,6 +105,11 @@ function Content({ visitId }: { visitId: Id<"siteVisits"> }) {
       else if (valueType === "boolean")
         observedValue = raw.trim().toLowerCase() === "true";
       else observedValue = raw;
+      if (valueType === "date") observedValue = raw.trim();
+      if (valueType === "date" && !/^\d{4}-\d{2}-\d{2}$/.test(raw.trim())) {
+        setError("Enter a date as YYYY-MM-DD.");
+        return;
+      }
       if (valueType === "number" && !Number.isFinite(observedValue)) {
         setError("Enter a valid number.");
         return;
@@ -300,7 +305,8 @@ function Content({ visitId }: { visitId: Id<"siteVisits"> }) {
                           <select className={inputClass} name="valueType">
                             <option value="text">Text</option>
                             <option value="number">Number</option>
-                            <option value="boolean">True / false</option>
+                            <option value="boolean">Yes / no</option>
+                            <option value="date">Date</option>
                           </select>
                         </label>
                         <label className="text-xs font-medium">

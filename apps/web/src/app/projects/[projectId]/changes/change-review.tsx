@@ -23,7 +23,7 @@ type Scope = { firmId: Id<"firms">; projectId: Id<"projects"> };
 type Queue = FunctionReturnType<typeof api.projectChanges.queue>;
 type Proposal = Queue["proposals"][number];
 type Value = string | number | boolean;
-type ValueType = "text" | "number" | "boolean";
+type ValueType = "text" | "number" | "boolean" | "date";
 
 const inputClass =
   "mt-1 w-full rounded-lg border border-input bg-background px-3 py-2 text-sm font-normal";
@@ -97,6 +97,18 @@ export function parseValue(
     if (!raw.trim() || !Number.isFinite(Number(raw)))
       return { error: "Enter a valid number." };
     return { value: Number(raw) };
+  }
+  if (valueType === "date") {
+    const day = raw.trim();
+    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(day);
+    const date = match ? new Date(`${day}T00:00:00Z`) : undefined;
+    if (
+      !date ||
+      Number.isNaN(date.getTime()) ||
+      date.toISOString().slice(0, 10) !== day
+    )
+      return { error: "Enter a date as YYYY-MM-DD, for example 2026-11-20." };
+    return { value: day };
   }
   return { value: raw };
 }
@@ -547,6 +559,7 @@ function ProposeChange({ queue, scope }: { queue: Queue; scope: Scope }) {
                   <option value="number">Number</option>
                   <option value="text">Text</option>
                   <option value="boolean">Yes / no (true / false)</option>
+                  <option value="date">Date (YYYY-MM-DD)</option>
                 </select>
               </label>
               <label className="text-sm font-medium">

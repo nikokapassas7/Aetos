@@ -5,6 +5,7 @@ import { mutation, query } from "./_generated/server";
 import { requireFirmRole } from "./access";
 import { createProposal, equipmentIn, snapshot } from "./projectChanges";
 import { MAX_LENGTHS } from "./projectRegister";
+import { valueTypeValidator } from "./values";
 
 // Site reconciliation (INC-009). A visit records what was seen against the
 // project record. A difference is a discrepancy with evidence; it reaches the
@@ -111,9 +112,7 @@ export const record = mutation({
     field: v.string(),
     observation: v.union(v.literal("observed"), v.literal("not_observed")),
     observedValue: v.optional(valueValidator),
-    valueType: v.optional(
-      v.union(v.literal("text"), v.literal("number"), v.literal("boolean")),
-    ),
+    valueType: v.optional(valueTypeValidator),
     unit: v.optional(v.string()),
     note: v.string(),
     evidenceIds: v.array(v.id("evidence")),
