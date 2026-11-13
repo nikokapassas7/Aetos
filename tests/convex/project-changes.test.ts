@@ -6,7 +6,7 @@ import schema from "../../convex/schema";
 const modules = import.meta.glob("../../convex/**/*.{ts,js}");
 
 // Synthetic firm: an owner, an admin, two engineers and a named reviewer who
-// is an engineer with no other tie to the project.
+// is a Lead Engineer with no other tie to the project.
 async function fixture() {
   const t = convexTest(schema, modules);
   const ids = await t.run(async (ctx) => {
@@ -25,7 +25,7 @@ async function fixture() {
       ["admin", "admin"],
       ["engineer", "engineer"],
       ["peer", "engineer"],
-      ["checker", "engineer"],
+      ["checker", "lead_engineer"],
     ] as const)
       await ctx.db.insert("memberships", {
         firmId,
@@ -143,7 +143,7 @@ async function decide(
   proposalId: Awaited<ReturnType<typeof proposeCapacity>>,
   action: "approve" | "edit" | "reject" | "return",
   extra: { value?: number; unit?: string } = {},
-  who: "checker" | "owner" | "engineer" = "checker",
+  who: "checker" | "owner" | "engineer" | "peer" = "checker",
 ) {
   return f[who].mutation(api.projectChanges.decide, {
     ...scope(f),
@@ -562,4 +562,59 @@ test("vocabulary suggests field names and text values used in the project", asyn
   await expect(
     f.foreign.query(api.projectSpecifications.vocabulary, scope(f)),
   ).rejects.toThrow();
+});
+
+// Product owner, 2026-11-13: a Lead Engineer may approve their own change; an
+// Engineer / Designer's change needs a Lead Engineer, Segment Lead or
+// Enterprise reviewer.
+test("an Engineer / Designer's change needs a more senior reviewer", async () => {
+  const f = await fixture();
+  const sourceId = await verifiedSource(f);
+  for (const subject of ["peer", "engineer"])
+    await f.owner.mutation(api.projectChanges.setReviewer, {
+      ...scope(f),
+      subject,
+      active: true,
+    });
+
+  // An engineer reviewer cannot approve their own or another engineer's change.
+  const own = await proposeCapacity(f, 31, sourceId, "own");
+  await expect(decide(f, own, "approve", {}, "engineer")).rejects.toThrow(
+    "APPROVER_ROLE",
+  );
+  await expect(
+    decide(f, own, "edit", { value: 32, unit: "ton" }, "peer"),
+  ).rejects.toThrow("APPROVER_ROLE");
+  const queue = await f.peer.query(api.projectChanges.queue, scope(f));
+  expect(queue.proposals.find((p) => p._id === own)?.canApprove).toBe(false);
+  // They can still send it back.
+  await decide(f, own, "return", {}, "peer");
+
+  // A Lead Engineer reviewer approves an engineer's change.
+  const second = await proposeCapacity(f, 33, sourceId, "second");
+  expect(
+    (await f.checker.query(api.projectChanges.queue, scope(f))).proposals.find(
+      (p) => p._id === second,
+    )?.canApprove,
+  ).toBe(true);
+  await decide(f, second, "approve");
+
+  // A Lead Engineer may approve their own change.
+  const lead = await f.checker.mutation(api.projectChanges.propose, {
+    ...scope(f),
+    equipmentId: f.equipmentId,
+    kind: "specification",
+    field: "Cooling capacity",
+    value: 34,
+    valueType: "number",
+    unit: "ton",
+    sourceId,
+    reason: "Lead's own selection",
+    idempotencyKey: "lead",
+  });
+  await decide(f, lead, "approve");
+
+  // An engineer reviewer may approve an Enterprise member's change.
+  const admin = await proposeCapacity(f, 35, sourceId, "admin", "admin");
+  await decide(f, admin, "approve", {}, "peer");
 });

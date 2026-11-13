@@ -7,6 +7,8 @@ import {
   projectAccessFor,
   requireFirmMembership,
   requireProjectAccess,
+  canApproveChange,
+  proposerRole,
 } from "./access";
 import { MAX_LENGTHS } from "./projectRegister";
 import { matchesValueType, valueTypeValidator, type ValueType } from "./values";
@@ -383,7 +385,7 @@ export const decide = mutation({
   },
   returns: v.null(),
   handler: async (ctx, args) => {
-    const { identity } = await requireProjectAccess(
+    const { identity, membership } = await requireProjectAccess(
       ctx,
       args.firmId,
       args.projectId,
@@ -391,6 +393,14 @@ export const decide = mutation({
     );
     const proposal = await proposalIn(ctx, args, args.proposalId);
     if (proposal.status !== "pending") throw new Error("NOT_PENDING");
+    if (
+      (args.action === "approve" || args.action === "edit") &&
+      !canApproveChange(
+        membership.role,
+        await proposerRole(ctx, args.firmId, proposal.proposedBy),
+      )
+    )
+      throw new Error("APPROVER_ROLE");
     const reason = text(args.reason, 500, true)!;
     const now = Date.now();
     const decision = {
@@ -721,12 +731,14 @@ export const queue = query({
     equipmentId: v.optional(v.id("projectEquipment")),
   },
   handler: async (ctx, args) => {
-    const { identity, canAssignPeople, reviewer } = await requireProjectAccess(
-      ctx,
-      args.firmId,
-      args.projectId,
-      "view",
-    );
+    const { identity, membership, canAssignPeople, reviewer } =
+      await requireProjectAccess(ctx, args.firmId, args.projectId, "view");
+    const roles = new Map<string, Doc<"memberships">["role"] | undefined>();
+    const roleOf = async (subject: string) => {
+      if (!roles.has(subject))
+        roles.set(subject, await proposerRole(ctx, args.firmId, subject));
+      return roles.get(subject);
+    };
     let proposals: Doc<"projectChangeProposals">[];
     if (args.equipmentId) {
       await equipmentIn(ctx, args, args.equipmentId);
@@ -828,6 +840,9 @@ export const queue = query({
             : undefined,
         events,
         mine: proposal.proposedBy === identity.subject,
+        canApprove:
+          reviewer &&
+          canApproveChange(membership.role, await roleOf(proposal.proposedBy)),
       });
     }
 

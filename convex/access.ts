@@ -124,6 +124,38 @@ export async function isOnProject(
   return Boolean(ledVisit);
 }
 
+/**
+ * Who may approve a proposed change (product owner, 2026-11-13): a Lead
+ * Engineer, Segment Lead or Enterprise reviewer may approve any change,
+ * their own included. An Engineer / Designer's change needs one of those;
+ * an Engineer / Designer reviewer cannot approve their own change or another
+ * Engineer / Designer's. A proposer who has left the firm counts as an
+ * Engineer / Designer, the strict case.
+ */
+export function canApproveChange(
+  approverRole: FirmRole,
+  proposerRole: FirmRole | undefined,
+) {
+  return (
+    approverRole !== "engineer" || (proposerRole ?? "engineer") !== "engineer"
+  );
+}
+
+/** The firm role of whoever proposed a change, if they are still a member. */
+export async function proposerRole(
+  ctx: AccessContext,
+  firmId: Id<"firms">,
+  subject: string,
+) {
+  const member = await ctx.db
+    .query("memberships")
+    .withIndex("by_firm_and_subject", (q) =>
+      q.eq("firmId", firmId).eq("subject", subject),
+    )
+    .unique();
+  return member && member.status === "active" ? member.role : undefined;
+}
+
 export type ProjectLevel = "none" | "view" | "edit";
 
 /** Pure rule: what a role may do on a project, given its ties to it. */

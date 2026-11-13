@@ -5,7 +5,7 @@ import schema from "../../convex/schema";
 const modules = import.meta.glob("../../convex/**/*.{ts,js}");
 
 // Synthetic firm: an owner and an admin (Enterprise, both on the project), two engineers and a named reviewer who
-// is an engineer with no other tie to the project.
+// is a Lead Engineer with no other tie to the project.
 export async function fixture() {
   const t = convexTest(schema, modules);
   const ids = await t.run(async (ctx) => {
@@ -24,7 +24,7 @@ export async function fixture() {
       ["admin", "admin"],
       ["engineer", "engineer"],
       ["peer", "engineer"],
-      ["checker", "engineer"],
+      ["checker", "lead_engineer"],
     ] as const)
       await ctx.db.insert("memberships", {
         firmId,

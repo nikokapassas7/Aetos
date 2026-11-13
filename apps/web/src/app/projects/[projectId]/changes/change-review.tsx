@@ -61,6 +61,8 @@ export function changeErrorMessage(cause: unknown) {
     return "Cite a project source for this change.";
   if (value.includes("SOURCE_METADATA_REQUIRED"))
     return "Approval needs a source with revision, date and page or row citation.";
+  if (value.includes("APPROVER_ROLE"))
+    return "An Engineer / Designer’s change needs approval from a Lead Engineer, Segment Lead or Enterprise reviewer.";
   if (value.includes("SOURCE_NOT_VERIFIED"))
     return "A reviewer must check the cited source and mark it available before approval. Open the item on the Equipment tab and record the check under Project source references.";
   if (value.includes("NO_CHANGE"))
@@ -946,8 +948,15 @@ export function ProposalCard({
             <input type="checkbox" required />I reviewed the value, its units,
             the cited source and the current value it replaces.
           </label>
+          {proposal.canApprove ? null : (
+            <p className="text-sm text-muted-foreground">
+              {proposal.mine
+                ? "An Engineer / Designer’s change needs approval from a Lead Engineer, Segment Lead or Enterprise reviewer. You can withdraw it below."
+                : "An Engineer / Designer’s change needs approval from a Lead Engineer, Segment Lead or Enterprise reviewer. You can return or reject it."}
+            </p>
+          )}
           <div className="flex flex-wrap gap-2">
-            {editing ? (
+            {!proposal.canApprove ? null : editing ? (
               <Button disabled={busy} type="submit" value="edit">
                 Approve corrected value
               </Button>
@@ -960,14 +969,16 @@ export function ProposalCard({
                 Approve
               </Button>
             )}
-            <Button
-              disabled={busy || proposal.stale}
-              onClick={() => setEditing((value) => !value)}
-              type="button"
-              variant="outline"
-            >
-              {editing ? "Cancel edit" : "Edit before approving"}
-            </Button>
+            {proposal.canApprove ? (
+              <Button
+                disabled={busy || proposal.stale}
+                onClick={() => setEditing((value) => !value)}
+                type="button"
+                variant="outline"
+              >
+                {editing ? "Cancel edit" : "Edit before approving"}
+              </Button>
+            ) : null}
             <Button
               disabled={busy}
               type="submit"

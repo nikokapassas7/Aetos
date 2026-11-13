@@ -1,7 +1,12 @@
 import { v } from "convex/values";
 import type { Doc, Id } from "./_generated/dataModel";
 import { query, type QueryCtx } from "./_generated/server";
-import { projectAccessFor, requireFirmMembership } from "./access";
+import {
+  canApproveChange,
+  projectAccessFor,
+  proposerRole,
+  requireFirmMembership,
+} from "./access";
 
 /**
  * Firm-level reads for the signed-in Home and the Projects list. Read-only:
@@ -133,6 +138,14 @@ export const overview = query({
       if (reviewerOf.has(project._id))
         for (const proposal of pending) {
           if (reviews.length >= MAX_REVIEWS) break;
+          // Only changes this reviewer may approve are waiting on them.
+          if (
+            !canApproveChange(
+              membership.role,
+              await proposerRole(ctx, args.firmId, proposal.proposedBy),
+            )
+          )
+            continue;
           reviews.push({
             proposalId: proposal._id,
             projectId: project._id,
