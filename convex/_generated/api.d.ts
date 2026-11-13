@@ -12,6 +12,8 @@ import type * as access from "../access.js";
 import type * as crons from "../crons.js";
 import type * as csv from "../csv.js";
 import type * as deliverables from "../deliverables.js";
+import type * as demo from "../demo.js";
+import type * as demoSeed from "../demoSeed.js";
 import type * as evidence from "../evidence.js";
 import type * as firms from "../firms.js";
 import type * as health from "../health.js";
@@ -47,6 +49,8 @@ declare const fullApi: ApiFromModules<{
   crons: typeof crons;
   csv: typeof csv;
   deliverables: typeof deliverables;
+  demo: typeof demo;
+  demoSeed: typeof demoSeed;
   evidence: typeof evidence;
   firms: typeof firms;
   health: typeof health;

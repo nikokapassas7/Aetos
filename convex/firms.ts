@@ -33,6 +33,8 @@ export const createWorkspace = mutation({
   args: { name: v.string() },
   handler: async (ctx, args) => {
     const identity = await requireIdentity(ctx);
+    // The hosted demo holds only the synthetic company (convex/demo.ts).
+    if (process.env.AETOS_DEMO === "1") throw new Error("DEMO_NO_NEW_FIRMS");
     const name = args.name.trim();
     if (name.length < 2 || name.length > 100) {
       throw new Error("INVALID_FIRM_NAME");
