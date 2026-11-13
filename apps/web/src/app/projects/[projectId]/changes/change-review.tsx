@@ -9,6 +9,7 @@ import { useState, type FormEvent, type ReactNode } from "react";
 import { api } from "../../../../../../../convex/_generated/api";
 import type { Id } from "../../../../../../../convex/_generated/dataModel";
 import { Button } from "@/components/ui/button";
+import { roleLabels } from "@/components/workspace-shell";
 import { ImpactPanel } from "./impact-panel";
 import { ProjectPage, secondaryLink } from "../project-page";
 
@@ -61,7 +62,7 @@ export function changeErrorMessage(cause: unknown) {
   if (value.includes("SOURCE_METADATA_REQUIRED"))
     return "Approval needs a source with revision, date and page or row citation.";
   if (value.includes("SOURCE_NOT_VERIFIED"))
-    return "A reviewer must check the cited source and mark it available before approval.";
+    return "A reviewer must check the cited source and mark it available before approval. Open the item on the Equipment tab and record the check under Project source references.";
   if (value.includes("NO_CHANGE"))
     return "That is already the current value, so there is nothing to review.";
   if (value.includes("UNIT_REQUIRED"))
@@ -369,7 +370,8 @@ function Reviewers({ queue, scope }: { queue: Queue; scope: Scope }) {
       <h2 className="text-[15px] font-semibold">Project reviewers</h2>
       <p className="mt-1 text-xs text-muted-foreground">
         Only a named reviewer can approve, edit, return or reject a proposal or
-        mark a source as checked. Firm owners and administrators name reviewers.
+        mark a source as checked. Enterprise and the project’s Segment Lead name
+        reviewers.
       </p>
       {queue.reviewers.length === 0 ? (
         <p className="mt-3 text-sm text-amber-700 dark:text-amber-400">
@@ -417,7 +419,8 @@ function Reviewers({ queue, scope }: { queue: Queue; scope: Scope }) {
                 <option key={member._id} value={member.subject}>
                   {member.name || member.email || member.subject}
                   {member.subject === queue.viewer ? " (you)" : ""} ·{" "}
-                  {member.role}
+                  {roleLabels[member.role as keyof typeof roleLabels] ??
+                    member.role}
                 </option>
               ))}
             </select>

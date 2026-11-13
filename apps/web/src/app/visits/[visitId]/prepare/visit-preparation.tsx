@@ -112,13 +112,28 @@ function PreparationContent({ visitId }: { visitId: Id<"siteVisits"> }) {
       active="projects"
       crumbs={[
         { label: "Projects", href: "/projects" },
+        ...(visit?.project
+          ? [
+              {
+                label: visit.project.name,
+                href: `/projects/${visit.project._id}/visits`,
+              },
+            ]
+          : []),
         { label: "Visit preparation" },
       ]}
     >
       <div className="max-w-4xl">
         <p className="mt-8">
-          <Link className="text-sm text-primary underline" href="/projects">
-            ← Projects and visits
+          <Link
+            className="text-sm text-primary underline"
+            href={
+              visit?.project
+                ? `/projects/${visit.project._id}/visits`
+                : "/projects"
+            }
+          >
+            {visit?.project ? "← Site visits" : "← Projects"}
           </Link>
         </p>
         {visit === undefined ? (

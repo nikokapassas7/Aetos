@@ -169,7 +169,12 @@ export function ProjectTimeline({
 }
 
 const LANE = 44; // px per label lane
-const monthFormat = new Intl.DateTimeFormat(undefined, { month: "short" });
+// Month ticks sit on UTC midnights, so format them in UTC or users west of
+// UTC see every label one month early (Jan 1 shows as "Dec").
+const monthFormat = new Intl.DateTimeFormat(undefined, {
+  month: "short",
+  timeZone: "UTC",
+});
 
 /**
  * Greedy lanes: each label covers an estimated pixel span (left of the marker
