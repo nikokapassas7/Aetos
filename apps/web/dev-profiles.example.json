@@ -1,0 +1,26 @@
+{
+  "_readme": "Development only. Copy this file to dev-profiles.local.json (gitignored) and fill in the passwords of your SYNTHETIC test logins. A top-level password is used for any profile without its own. Never put a real person's account here.",
+  "password": "",
+  "profiles": [
+    {
+      "label": "Alex Morgan",
+      "role": "Enterprise",
+      "email": "demo-enterprise@example.test"
+    },
+    {
+      "label": "Jordan Lee",
+      "role": "Segment Lead",
+      "email": "demo-segmentlead@example.test"
+    },
+    {
+      "label": "Priya Shah",
+      "role": "Lead Engineer",
+      "email": "demo-leadengineer@example.test"
+    },
+    {
+      "label": "Sam Okafor",
+      "role": "Engineer / Designer",
+      "email": "demo-engineer@example.test"
+    }
+  ]
+}

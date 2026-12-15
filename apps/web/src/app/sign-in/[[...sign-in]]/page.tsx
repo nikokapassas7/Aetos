@@ -2,7 +2,11 @@ import { SignIn } from "@clerk/nextjs";
 import Link from "next/link";
 import { BrandLockup } from "@/components/brand-mark";
 
-export default function SignInPage() {
+export default async function SignInPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
   if (!process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY) {
     return (
       <main className="grid min-h-screen place-items-center bg-background px-6 py-12 text-foreground">
@@ -31,8 +35,18 @@ export default function SignInPage() {
     <main className="grid min-h-screen place-items-center bg-background px-6 py-12">
       <div className="flex w-full max-w-md flex-col items-center gap-8">
         <BrandLockup />
-        <SignIn />
+        <SignIn initialValues={await devInitialValues(searchParams)} />
       </div>
     </main>
   );
+}
+
+// Development only: the test-profile switcher hands over the email when an
+// account needs an extra sign-in step, so the form opens pre-filled.
+async function devInitialValues(
+  searchParams: Promise<Record<string, string | string[] | undefined>>,
+) {
+  if (process.env.NODE_ENV !== "development") return undefined;
+  const email = (await searchParams).email;
+  return typeof email === "string" ? { emailAddress: email } : undefined;
 }

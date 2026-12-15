@@ -4,6 +4,7 @@ import { ClerkProvider, useAuth } from "@clerk/nextjs";
 import { ConvexProviderWithClerk } from "convex/react-clerk";
 import { ConvexProvider, ConvexReactClient } from "convex/react";
 import type { ReactNode } from "react";
+import { DevProfileSwitcher } from "@/components/dev-profile-switcher";
 import { PreviewConvexClient } from "@/preview/preview-client";
 
 const convexUrl = process.env.NEXT_PUBLIC_CONVEX_URL;
@@ -17,6 +18,9 @@ const convex = previewUrl
   : convexUrl
     ? new ConvexReactClient(convexUrl)
     : null;
+// Test-profile side tab: `next dev` with real Clerk only (not preview mode).
+const devProfileSwitcher =
+  process.env.NODE_ENV === "development" && !previewUrl;
 
 function AuthenticatedBackend({ children }: { children: ReactNode }) {
   if (!convex) return children;
@@ -38,6 +42,7 @@ export function Providers({ children }: { children: ReactNode }) {
   return (
     <ClerkProvider signInUrl="/sign-in" signUpUrl="/sign-up">
       <AuthenticatedBackend>{children}</AuthenticatedBackend>
+      {devProfileSwitcher ? <DevProfileSwitcher /> : null}
     </ClerkProvider>
   );
 }
