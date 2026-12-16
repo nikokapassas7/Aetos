@@ -65,10 +65,23 @@ export function DevProfileSwitcher() {
     try {
       // A no-op callback keeps signOut from navigating away mid-switch.
       if (clerk.session) await clerk.signOut(() => undefined);
-      const attempt = await clerk.client.signIn.create({
+      let attempt = await clerk.client.signIn.create({
         identifier: profile.email,
         password: profile.password,
       });
+      // Clerk's new-device check emails a code. Its "+clerk_test" addresses
+      // never receive mail and accept the fixed development code 424242.
+      if (
+        (attempt.status === "needs_client_trust" ||
+          attempt.status === "needs_second_factor") &&
+        profile.email.includes("+clerk_test@")
+      ) {
+        await attempt.prepareSecondFactor({ strategy: "email_code" });
+        attempt = await attempt.attemptSecondFactor({
+          strategy: "email_code",
+          code: "424242",
+        });
+      }
       if (attempt.status !== "complete" || !attempt.createdSessionId) {
         setProblem(
           `${profile.label} needs an extra sign-in step (${attempt.status ?? "unknown"}). Finish it on the normal sign-in form.`,
