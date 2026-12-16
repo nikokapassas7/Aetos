@@ -178,7 +178,7 @@ This repository is a web-only foundation for Aetos Flow, a project workspace for
 
 ## Development workflow
 
-Read the appropriate repository skill in `.agents/skills/` when working on web, Convex, or verification. Read `apps/web/AGENTS.md` before editing Next.js code; it points to the versioned local Next.js documentation. Keep `AGENTS.md`, `CLAUDE.md`, and skills in Git so other agents can use the same guidance.
+Read the appropriate repository skill in `.agents/skills/` when working on web, Convex, or verification. Read `apps/web/AGENTS.md` before editing Next.js code; it points to the versioned local Next.js documentation. Keep `AGENTS.md`, `CLAUDE.md`, and skills in Git so other agents can use the same guidance. For any UI motion, feedback, or interaction design work (animating a modal, menu, toast or page change, press and hover states, loading and undo patterns, or a UX review), read `.agents/skills/charles-ux-animation/SKILL.md` (third-party, MIT, from github.com/LemonFace0309/charles-skills at 6e49ac2).
 
 Keep code in the narrowest place that owns it. Put routes and route-specific UI under `apps/web/src/app`, reusable UI primitives under `apps/web/src/components/ui`, and shared data rules and access checks under `convex`. Group Convex functions by product domain as features arrive. Add a shared package or mobile workspace only when code actually needs it; do not scaffold future layers in advance.
 
