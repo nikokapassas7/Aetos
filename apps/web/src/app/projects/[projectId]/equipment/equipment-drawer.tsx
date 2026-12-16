@@ -2,17 +2,25 @@
 
 import { useMutation, useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
-import { MapPin, Pencil, X } from "lucide-react";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { Check, MapPin, Pencil, X } from "lucide-react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type FormEvent,
+} from "react";
 import { api } from "../../../../../../../convex/_generated/api";
 import type { Id } from "../../../../../../../convex/_generated/dataModel";
 import { Button } from "@/components/ui/button";
 import { Modal, inputClass } from "@/components/ui/modal";
+import { morphHeight } from "@/components/ui/motion";
+import { Swap } from "@/components/ui/swap";
 import { EquipmentLineage } from "../equipment-lineage";
 import { EquipmentSpecifications } from "../equipment-specifications";
 
 /** Matches --duration-drawer-exit in globals.css. */
-const DRAWER_EXIT_MS = 200;
+const DRAWER_EXIT_MS = 180;
 
 type Row = FunctionReturnType<
   typeof api.projectLookup.search
@@ -96,7 +104,7 @@ export function EquipmentDrawer({
             <X aria-hidden="true" className="size-5" />
           </button>
         </header>
-        <div className="flex-1 overflow-y-auto px-6 pb-8">
+        <div className="flex-1 overflow-y-auto overscroll-contain px-6 pb-8">
           <DraftDetails
             equipmentId={equipmentId}
             firmId={firmId}
@@ -181,6 +189,29 @@ function DraftDetails({
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // "saved" holds the Save button as a confirmation before the form folds
+  // back; "done" keeps a quiet note on the strip afterwards.
+  const [saved, setSaved] = useState<"saved" | "done" | null>(null);
+  const boxRef = useRef<HTMLDivElement>(null);
+  const heightBefore = useRef(0);
+  useLayoutEffect(() => {
+    if (boxRef.current) morphHeight(boxRef.current, heightBefore.current);
+    heightBefore.current = 0;
+  }, [editing]);
+  useEffect(() => {
+    if (saved !== "saved") return;
+    const timer = window.setTimeout(() => {
+      heightBefore.current = boxRef.current?.offsetHeight ?? 0;
+      setEditing(false);
+      setSaved("done");
+    }, 1100);
+    return () => window.clearTimeout(timer);
+  }, [saved]);
+  const toggleEditing = (next: boolean) => {
+    heightBefore.current = boxRef.current?.offsetHeight ?? 0;
+    setSaved(null);
+    setEditing(next);
+  };
 
   if (!state || !row) return null;
   if (!state.editable)
@@ -195,6 +226,7 @@ function DraftDetails({
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (saved === "saved") return;
     const data = new FormData(event.currentTarget);
     const value = (name: string) => String(data.get(name) ?? "").trim();
     setSaving(true);
@@ -213,7 +245,7 @@ function DraftDetails({
         system: value("system"),
         location: value("location"),
       });
-      setEditing(false);
+      setSaved("saved");
     } catch (cause) {
       const reason = cause instanceof Error ? cause.message : "";
       setError(
@@ -230,14 +262,21 @@ function DraftDetails({
 
   if (!editing)
     return (
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-dashed border-border px-3 py-2">
-        <p className="text-[13px] text-muted-foreground">
-          Draft item: nothing approved yet, so you can edit its details
-          directly.
+      <div
+        className="mt-4 flex flex-wrap items-center justify-between gap-3 overflow-hidden rounded-lg border border-dashed border-border px-3 py-2"
+        ref={boxRef}
+      >
+        <p
+          className={`text-[13px] ${saved === "done" ? "confirm-in text-primary" : "text-muted-foreground"}`}
+          role={saved === "done" ? "status" : undefined}
+        >
+          {saved === "done"
+            ? "Details saved. Nothing is approved yet, so you can still edit them directly."
+            : "Draft item: nothing approved yet, so you can edit its details directly."}
         </p>
         <Button
-          className="h-8 px-3"
-          onClick={() => setEditing(true)}
+          className="h-9 px-3"
+          onClick={() => toggleEditing(true)}
           type="button"
           variant="outline"
         >
@@ -248,53 +287,64 @@ function DraftDetails({
     );
 
   return (
-    <form
-      className="mt-4 grid gap-3 rounded-xl border border-border p-4 sm:grid-cols-2"
-      onSubmit={handleSubmit}
-    >
-      {fields.map((field) => (
-        <label
-          className={`text-sm font-medium ${"wide" in field && field.wide ? "sm:col-span-2" : ""}`}
-          key={field.name}
-        >
-          {field.label}
-          <input
-            className={inputClass}
-            defaultValue={row[field.name] ?? ""}
-            maxLength={field.max}
-            name={field.name}
-            placeholder={field.placeholder}
-          />
-        </label>
-      ))}
-      <div className="flex flex-wrap items-center justify-between gap-3 sm:col-span-2">
-        <p aria-live="polite" className="text-[13px]">
-          {error ? (
-            <span className="text-destructive" role="alert">
-              {error}
-            </span>
-          ) : null}
-        </p>
-        <div className="flex gap-2">
-          <Button
-            className="h-9 px-3"
-            onClick={() => setEditing(false)}
-            type="button"
-            variant="outline"
+    <div className="mt-4 overflow-hidden" ref={boxRef}>
+      <form
+        className="reveal-wipe grid gap-3 rounded-xl border border-border p-4 sm:grid-cols-2"
+        onSubmit={handleSubmit}
+      >
+        {fields.map((field) => (
+          <label
+            className={`text-sm font-medium ${"wide" in field && field.wide ? "sm:col-span-2" : ""}`}
+            key={field.name}
           >
-            Cancel
-          </Button>
-          <Button
-            className="h-9 px-3"
-            disabled={saving}
-            pending={saving}
-            type="submit"
-          >
-            {saving ? "Saving…" : "Save details"}
-          </Button>
+            {field.label}
+            <input
+              className={inputClass}
+              defaultValue={row[field.name] ?? ""}
+              maxLength={field.max}
+              name={field.name}
+              placeholder={field.placeholder}
+            />
+          </label>
+        ))}
+        <div className="flex flex-wrap items-center justify-between gap-3 sm:col-span-2">
+          <p aria-live="polite" className="text-[13px]">
+            {error ? (
+              <span className="text-destructive" role="alert">
+                {error}
+              </span>
+            ) : null}
+          </p>
+          <div className="flex gap-2">
+            <Button
+              className="h-9 px-3"
+              onClick={() => toggleEditing(false)}
+              type="button"
+              variant="outline"
+            >
+              Cancel
+            </Button>
+            <Button
+              className="h-9 px-3"
+              disabled={saving}
+              pending={saving}
+              type="submit"
+            >
+              <Swap swapKey={saved === "saved" ? "saved" : "idle"}>
+                {saved === "saved" ? (
+                  <>
+                    <Check aria-hidden="true" />
+                    Saved
+                  </>
+                ) : (
+                  "Save details"
+                )}
+              </Swap>
+            </Button>
+          </div>
         </div>
-      </div>
-    </form>
+      </form>
+    </div>
   );
 }
 

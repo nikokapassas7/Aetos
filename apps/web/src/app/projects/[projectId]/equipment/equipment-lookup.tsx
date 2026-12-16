@@ -22,6 +22,7 @@ import { api } from "../../../../../../../convex/_generated/api";
 import type { Id } from "../../../../../../../convex/_generated/dataModel";
 import { Button } from "@/components/ui/button";
 import { ProjectActions } from "../project-page";
+import { useKeptValue } from "@/lib/use-kept-value";
 import { cn } from "@/lib/utils";
 import { AddEquipmentDialog, EquipmentDrawer } from "./equipment-drawer";
 
@@ -107,7 +108,7 @@ function LookupContent() {
     workspace ? { firmId: workspace.firmId } : "skip",
   );
   const project = projects?.find((item) => item._id === projectId);
-  const result = useQuery(
+  const live = useQuery(
     api.projectLookup.search,
     workspace && project
       ? {
@@ -124,6 +125,9 @@ function LookupContent() {
         }
       : "skip",
   );
+  // Keep the last results up (dimmed) while a new search loads, so typing
+  // or changing a filter never blanks the list.
+  const { value: result, stale } = useKeptValue(live);
   const [openRow, setOpenRow] = useState<Id<"projectEquipment"> | null>(
     (searchParams.get("item") as Id<"projectEquipment"> | null) ?? null,
   );
@@ -170,7 +174,10 @@ function LookupContent() {
       />
       <input
         autoFocus={compact}
-        className={cn(inputClass, "h-10 pr-9 pl-9")}
+        className={cn(
+          inputClass,
+          "h-10 pr-10 pl-9 [&::-webkit-search-cancel-button]:appearance-none",
+        )}
         maxLength={200}
         onChange={(event) => setText(event.target.value)}
         placeholder="Tag, type, model, room, system or value"
@@ -180,7 +187,7 @@ function LookupContent() {
       {text ? (
         <button
           aria-label="Clear search"
-          className="absolute top-1/2 right-2 -translate-y-1/2 rounded p-1 text-muted-foreground hover:text-foreground"
+          className="absolute top-1/2 right-1 grid size-8 -translate-y-1/2 place-items-center rounded-md text-muted-foreground pointer-coarse:after:absolute pointer-coarse:after:-inset-1.5 pointer-coarse:after:content-[''] hover:bg-secondary hover:text-foreground"
           onClick={() => {
             setText("");
             update({ q: undefined });
@@ -228,28 +235,32 @@ function LookupContent() {
         unassignedLabel="Unassigned system"
         value={filters.system}
       />
-      <label className="block text-xs font-medium text-muted-foreground">
-        Status
-        <select
-          className={cn(inputClass, "mt-1 text-foreground")}
-          onChange={(event) =>
-            update({
-              state:
-                event.target.value === "all" ? undefined : event.target.value,
-            })
-          }
-          value={state}
-        >
-          {stateOptions.map((option) => (
-            <option key={option.value} value={option.value}>
-              {option.label}
-            </option>
-          ))}
-        </select>
-      </label>
     </>
   );
 
+  // Status has its own chips in the full view; only the compact window, which
+  // has no chips, offers it as a dropdown.
+  const statusSelect = (
+    <label className="block text-xs font-medium text-muted-foreground">
+      Status
+      <select
+        className={cn(inputClass, "mt-1 text-foreground")}
+        onChange={(event) =>
+          update({
+            state:
+              event.target.value === "all" ? undefined : event.target.value,
+          })
+        }
+        value={state}
+      >
+        {stateOptions.map((option) => (
+          <option key={option.value} value={option.value}>
+            {option.label}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
   const groupToggle = (
     <div
       aria-label="Group equipment"
@@ -260,7 +271,7 @@ function LookupContent() {
         <button
           aria-pressed={groupBy === value}
           className={cn(
-            "rounded-md px-3 py-1.5 text-xs font-medium",
+            "flex h-9 items-center rounded-md px-3 text-[13px] font-medium transition-colors duration-(--duration-hover)",
             groupBy === value
               ? "bg-secondary text-foreground"
               : "text-muted-foreground hover:text-foreground",
@@ -308,6 +319,7 @@ function LookupContent() {
       query={q}
       result={result}
       setOpenRow={setOpenRow}
+      stale={stale}
     />
   );
 
@@ -344,7 +356,10 @@ function LookupContent() {
             <summary className="cursor-pointer text-xs text-muted-foreground">
               Filters{hasFilters ? " (active)" : ""}
             </summary>
-            <div className="mt-2 grid grid-cols-2 gap-2">{filterControls}</div>
+            <div className="reveal-wipe-panel mt-2 grid grid-cols-2 gap-2">
+              {filterControls}
+              {statusSelect}
+            </div>
             <div className="mt-2">{groupToggle}</div>
           </details>
         </header>
@@ -417,7 +432,7 @@ function LookupContent() {
                     </span>
                   ) : null}
                 </summary>
-                <div className="absolute z-20 mt-2 grid w-[min(36rem,calc(100vw-3rem))] gap-3 rounded-xl border border-border bg-card p-4 shadow-[var(--shadow-1)] sm:grid-cols-2 lg:right-10">
+                <div className="reveal-wipe-panel absolute z-20 mt-2 grid w-[min(36rem,calc(100vw-3rem))] gap-3 rounded-xl border border-border bg-card p-4 shadow-[var(--shadow-1)] sm:grid-cols-2 lg:right-10">
                   {filterControls}
                   {hasFilters ? (
                     <Button
@@ -540,8 +555,10 @@ function Results({
   setOpenRow,
   projectId,
   onAdd,
+  stale = false,
 }: {
   result: Lookup | undefined;
+  stale?: boolean;
   compact: boolean;
   query: string;
   hasFilters: boolean;
@@ -618,7 +635,13 @@ function Results({
     );
 
   return (
-    <div className="mt-6">
+    <div
+      aria-busy={stale || undefined}
+      className={cn(
+        "mt-6 transition-opacity duration-(--duration-hover)",
+        stale && "opacity-60",
+      )}
+    >
       <p className="text-[13px] text-muted-foreground" role="status">
         {result.totalMatches === result.totalRecords
           ? `${result.totalRecords} ${result.totalRecords === 1 ? "item" : "items"}`

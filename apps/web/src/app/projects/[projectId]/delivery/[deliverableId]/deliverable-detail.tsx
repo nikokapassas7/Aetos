@@ -14,11 +14,16 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useRef, useState, type FormEvent } from "react";
+import { useLayoutEffect, useRef, useState, type FormEvent } from "react";
 import { api } from "../../../../../../../../convex/_generated/api";
 import type { Id } from "../../../../../../../../convex/_generated/dataModel";
 import { Button } from "@/components/ui/button";
 import { inputClass } from "@/components/ui/modal";
+import {
+  CONFIRM_HOLD_MS,
+  collapseAway,
+  morphHeight,
+} from "@/components/ui/motion";
 import { Panel, Pill, formatDay, localToday } from "@/components/ui/panel";
 import { cn } from "@/lib/utils";
 import { ProjectPage, type ProjectScope } from "../../project-page";
@@ -156,6 +161,43 @@ function Files({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [comment, setComment] = useState("");
+  const [acting, setActing] = useState<"accept" | "return" | null>(null);
+  // The review box turns into the decision in place, holds, then folds away.
+  const [decided, setDecided] = useState<string | null>(null);
+  const reviewBox = useRef<HTMLDivElement>(null);
+  const boxHeight = useRef(0);
+  useLayoutEffect(() => {
+    const el = reviewBox.current;
+    if (!decided || !el) return;
+    morphHeight(el, boxHeight.current);
+    const timer = window.setTimeout(
+      () => collapseAway(el, () => setDecided(null), 16),
+      CONFIRM_HOLD_MS,
+    );
+    return () => window.clearTimeout(timer);
+  }, [decided]);
+
+  async function decideWaiting(
+    submission: {
+      _id: Id<"projectDeliverableSubmissions">;
+      revisionLabel: string;
+    },
+    action: "accept" | "return",
+  ) {
+    setActing(action);
+    const ok = await run(() =>
+      decide({ ...scope, submissionId: submission._id, action, comment }),
+    );
+    setActing(null);
+    if (!ok) return;
+    boxHeight.current = reviewBox.current?.offsetHeight ?? 0;
+    setComment("");
+    setDecided(
+      action === "accept"
+        ? `${submission.revisionLabel} accepted.`
+        : `${submission.revisionLabel} sent back with your comment.`,
+    );
+  }
 
   const waiting = view.submissions.find((s) => s.status === "submitted");
   const canUpload =
@@ -219,8 +261,26 @@ function Files({
       description="Each upload is a revision. The reviewer accepts it or sends it back with a comment."
       title="Files and revisions"
     >
-      {waiting && view.canDecide ? (
-        <div className="mb-4 rounded-xl border border-primary/25 bg-primary/5 p-4">
+      {decided ? (
+        <div
+          className="mb-4 rounded-xl border border-primary/40 bg-primary/[0.08] p-4"
+          ref={reviewBox}
+        >
+          <p
+            className="confirm-in flex items-center gap-3 text-sm font-medium text-primary"
+            role="status"
+          >
+            <span className="confirm-check grid size-6 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground">
+              <Check aria-hidden="true" className="size-3.5" />
+            </span>
+            {decided}
+          </p>
+        </div>
+      ) : waiting && view.canDecide ? (
+        <div
+          className="mb-4 rounded-xl border border-primary/25 bg-primary/5 p-4"
+          ref={reviewBox}
+        >
           <p className="text-sm font-medium">
             {waiting.revisionLabel} is waiting for your review
           </p>
@@ -233,36 +293,20 @@ function Files({
           />
           <div className="mt-2 flex flex-wrap gap-2">
             <Button
+              className="h-10 px-4"
               disabled={busy}
-              onClick={() =>
-                run(async () => {
-                  await decide({
-                    ...scope,
-                    submissionId: waiting._id,
-                    action: "accept",
-                    comment,
-                  });
-                  setComment("");
-                })
-              }
+              onClick={() => decideWaiting(waiting, "accept")}
+              pending={acting === "accept"}
               type="button"
             >
               <Check aria-hidden="true" />
               Accept
             </Button>
             <Button
+              className="h-10 px-4"
               disabled={busy || !comment.trim()}
-              onClick={() =>
-                run(async () => {
-                  await decide({
-                    ...scope,
-                    submissionId: waiting._id,
-                    action: "return",
-                    comment,
-                  });
-                  setComment("");
-                })
-              }
+              onClick={() => decideWaiting(waiting, "return")}
+              pending={acting === "return"}
               type="button"
               variant="outline"
             >
@@ -464,13 +508,15 @@ function Comments({
 }) {
   const addComment = useMutation(api.projectReview.addComment);
   const [body, setBody] = useState("");
-  const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Comments show the moment they're sent, marked "Sending", and are put
+  // back in the box if the save fails.
+  const [sending, setSending] = useState<{ key: number; body: string }[]>([]);
   const comments = [...view.comments].reverse();
 
   return (
     <Panel title={`Comments (${view.comments.length})`}>
-      {comments.length === 0 ? (
+      {comments.length === 0 && sending.length === 0 ? (
         <p className="flex items-center gap-2 text-sm text-muted-foreground">
           <MessageSquare aria-hidden="true" className="size-4" />
           No comments yet.
@@ -498,22 +544,39 @@ function Comments({
               </div>
             </li>
           ))}
+          {sending.map((c) => (
+            <li className="flex gap-3 opacity-60" key={`sending-${c.key}`}>
+              <span className="grid size-8 shrink-0 place-items-center rounded-full bg-primary/10 text-xs font-semibold text-primary">
+                You
+              </span>
+              <div className="min-w-0">
+                <p className="text-[13px]">
+                  <span className="font-medium">You</span>{" "}
+                  <span className="text-muted-foreground">Sending…</span>
+                </p>
+                <p className="mt-0.5 text-sm whitespace-pre-wrap">{c.body}</p>
+              </div>
+            </li>
+          ))}
         </ul>
       )}
       <form
         className="mt-4"
         onSubmit={async (event) => {
           event.preventDefault();
-          if (!body.trim()) return;
-          setBusy(true);
+          const text = body;
+          if (!text.trim()) return;
+          const key = Date.now();
+          setSending((all) => [...all, { key, body: text }]);
+          setBody("");
           setError(null);
           try {
-            await addComment({ ...scope, deliverableId, body });
-            setBody("");
+            await addComment({ ...scope, deliverableId, body: text });
           } catch (cause) {
             setError(problem(cause));
+            setBody((current) => current || text);
           } finally {
-            setBusy(false);
+            setSending((all) => all.filter((c) => c.key !== key));
           }
         }}
       >
@@ -534,7 +597,7 @@ function Comments({
               {error}
             </p>
           ) : null}
-          <Button disabled={busy || !body.trim()} pending={busy} type="submit">
+          <Button disabled={!body.trim()} type="submit">
             Comment
           </Button>
         </div>

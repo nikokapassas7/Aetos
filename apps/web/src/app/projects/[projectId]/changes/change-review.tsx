@@ -5,10 +5,23 @@ import { revLabel } from "@/lib/utils";
 import { useMutation, useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import Link from "next/link";
-import { useId, useState, type FormEvent, type ReactNode } from "react";
+import { Check } from "lucide-react";
+import {
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type FormEvent,
+  type ReactNode,
+} from "react";
 import { api } from "../../../../../../../convex/_generated/api";
 import type { Id } from "../../../../../../../convex/_generated/dataModel";
 import { Button } from "@/components/ui/button";
+import {
+  CONFIRM_HOLD_MS,
+  collapseAway,
+  morphHeight,
+} from "@/components/ui/motion";
 import { roleLabels } from "@/components/workspace-shell";
 import { ImpactPanel } from "./impact-panel";
 import { ProjectPage, secondaryLink } from "../project-page";
@@ -221,7 +234,11 @@ function ReviewWorkspace({ scope }: { scope: Scope }) {
   const [signalLimit, setSignalLimit] = useState(25);
   // One proposal's review form is open at a time; the rest stay compact.
   const [openId, setOpenId] = useState<string | null | undefined>(undefined);
-  const [done, setDone] = useState<string | null>(null);
+  // A decided card stays where it was, shows its result, then folds away.
+  // `index` is where it sat in the list; `text` is set once the save lands.
+  const [leaving, setLeaving] = useState<
+    Record<string, { proposal: Proposal; index: number; text?: string }>
+  >({});
   if (queue === undefined)
     return (
       <p className="mt-8 text-sm text-muted-foreground" role="status">
@@ -235,8 +252,22 @@ function ReviewWorkspace({ scope }: { scope: Scope }) {
       (p) => p.status !== "pending" && p.status !== "returned",
     ),
   };
-  const shown = groups[filter];
-  const expandedId = openId === undefined ? shown[0]?._id : openId;
+  const shown = groups[filter].filter((p) => !leaving[p._id]);
+  // While a decided card confirms, the next one waits to open, so only one
+  // thing moves at a time.
+  const confirming = Object.keys(leaving).length > 0;
+  const expandedId =
+    openId === undefined ? (confirming ? null : shown[0]?._id) : openId;
+  const items: Proposal[] = [...shown];
+  for (const entry of Object.values(leaving).sort((a, b) => a.index - b.index))
+    items.splice(
+      Math.min(entry.index, items.length),
+      0,
+      // The snapshot from when the decision started, so the card doesn't
+      // change under the reviewer while it confirms.
+      entry.proposal,
+    );
+  const focusId = confirming ? undefined : expandedId;
   return (
     <>
       {queue.reviewers.length === 0 ? (
@@ -274,15 +305,7 @@ function ReviewWorkspace({ scope }: { scope: Scope }) {
             </Button>
           ))}
         </div>
-        {done ? (
-          <p
-            className="mt-4 rounded-xl border border-primary/30 bg-primary/5 px-4 py-3 text-sm text-primary"
-            role="status"
-          >
-            {done}
-          </p>
-        ) : null}
-        {shown.length === 0 ? (
+        {items.length === 0 ? (
           <p className="mt-4 rounded-xl border border-dashed border-border p-6 text-sm text-muted-foreground">
             {filter === "open"
               ? "Nothing is waiting for review."
@@ -292,13 +315,44 @@ function ReviewWorkspace({ scope }: { scope: Scope }) {
           </p>
         ) : (
           <ul className="mt-4 grid gap-3">
-            {shown.map((proposal) => (
+            {items.map((proposal, index) => (
               <ProposalCard
                 canReview={queue.canReview}
-                expanded={expandedId === proposal._id}
+                confirmation={leaving[proposal._id]?.text}
+                dimmed={
+                  items.length > 1 &&
+                  focusId !== undefined &&
+                  focusId !== proposal._id &&
+                  !leaving[proposal._id]
+                }
+                expanded={
+                  expandedId === proposal._id || Boolean(leaving[proposal._id])
+                }
                 key={proposal._id}
-                onDone={(text) => {
-                  setDone(text);
+                onDeciding={() =>
+                  setLeaving((all) => ({
+                    ...all,
+                    [proposal._id]: { proposal, index },
+                  }))
+                }
+                onDecided={(text) =>
+                  setLeaving((all) => {
+                    const entry = all[proposal._id];
+                    if (!entry) return all;
+                    if (text === null) {
+                      const rest = { ...all };
+                      delete rest[proposal._id];
+                      return rest;
+                    }
+                    return { ...all, [proposal._id]: { ...entry, text } };
+                  })
+                }
+                onGone={() => {
+                  setLeaving((all) => {
+                    const rest = { ...all };
+                    delete rest[proposal._id];
+                    return rest;
+                  });
                   setOpenId(undefined);
                 }}
                 onToggle={() =>
@@ -658,7 +712,11 @@ export function ProposalCard({
   sources,
   expanded = true,
   onToggle,
-  onDone,
+  confirmation,
+  dimmed = false,
+  onDeciding,
+  onDecided,
+  onGone,
 }: {
   proposal: Proposal;
   scope: Scope;
@@ -667,8 +725,16 @@ export function ProposalCard({
   /** Compact cards show only the values; the details open on request. */
   expanded?: boolean;
   onToggle?: () => void;
-  /** Reports a finished decision, which moves the card out of the list. */
-  onDone?: (text: string) => void;
+  /** Set once a decision saved: the card shows it in place, then leaves. */
+  confirmation?: string;
+  /** Another card has the focus, so this one recedes. */
+  dimmed?: boolean;
+  /** A decision is saving: keep this card in place even if it leaves the group. */
+  onDeciding?: () => void;
+  /** The decision saved (its message) or failed (null). */
+  onDecided?: (text: string | null) => void;
+  /** The confirmation has folded away. */
+  onGone?: () => void;
 }) {
   const decide = useMutation(api.projectChanges.decide);
   const withdraw = useMutation(api.projectChanges.withdraw);
@@ -679,7 +745,26 @@ export function ProposalCard({
   const [editing, setEditing] = useState(false);
   const [pendingAction, setPendingAction] = useState<string | null>(null);
   const [reasonError, setReasonError] = useState<string | null>(null);
+  // Return and Reject sit behind one "Send back" choice, with the comment.
+  const [sendingBack, setSendingBack] = useState(false);
   const reasonId = useId();
+  const cardRef = useRef<HTMLLIElement>(null);
+  const heightBefore = useRef(0);
+
+  // The card shrinks into its confirmation (same element, so the eye stays
+  // on it), holds, then folds out of the list.
+  useLayoutEffect(() => {
+    const el = cardRef.current;
+    if (!confirmation || !el) return;
+    morphHeight(el, heightBefore.current);
+    const timer = window.setTimeout(
+      () => collapseAway(el, () => onGone?.()),
+      CONFIRM_HOLD_MS,
+    );
+    return () => window.clearTimeout(timer);
+    // Runs once per confirmation; onGone is a fresh closure each render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [confirmation]);
 
   async function run(
     task: () => Promise<unknown>,
@@ -689,12 +774,17 @@ export function ProposalCard({
     setBusy(true);
     setError(null);
     setSuccess(null);
+    const pinned = leavesList && Boolean(onDecided);
+    if (pinned) onDeciding?.();
     try {
       await task();
-      if (leavesList && onDone) onDone(done);
-      else setSuccess(done);
+      if (pinned) {
+        heightBefore.current = cardRef.current?.offsetHeight ?? 0;
+        onDecided?.(done);
+      } else setSuccess(done);
       return true;
     } catch (cause) {
+      if (pinned) onDecided?.(null);
       setError(changeErrorMessage(cause));
       return false;
     } finally {
@@ -723,15 +813,6 @@ export function ProposalCard({
       event.currentTarget
         .querySelector<HTMLInputElement>("[name=reason]")
         ?.focus();
-      return;
-    }
-    if (
-      (action === "approve" || action === "edit") &&
-      !values.get("reviewed")
-    ) {
-      setError(
-        "Tick the box to confirm you checked the value, units and source.",
-      );
       return;
     }
     const reason =
@@ -807,10 +888,36 @@ export function ProposalCard({
     proposal.mine &&
     (proposal.status === "returned" || (open && proposal.stale));
   const source = proposal.source;
+  const label = `${proposal.equipment?.label ?? "Equipment"} ${fieldLabel(proposal)} proposal`;
+  if (confirmation)
+    return (
+      <li
+        aria-label={label}
+        className="rounded-2xl border border-primary/40 bg-primary/[0.06] px-5 py-4 shadow-[var(--shadow-1)] transition-colors duration-(--duration-hover)"
+        ref={cardRef}
+      >
+        <p
+          className="confirm-in flex items-start gap-3 text-sm text-primary"
+          role="status"
+        >
+          <span className="confirm-check grid size-6 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground">
+            <Check aria-hidden="true" className="size-3.5" />
+          </span>
+          <span className="pt-0.5">
+            <span className="font-semibold">
+              {proposal.equipment?.label ?? "Equipment"} ·{" "}
+              {fieldLabel(proposal)}
+            </span>
+            <span className="text-foreground/80"> {confirmation}</span>
+          </span>
+        </p>
+      </li>
+    );
   return (
     <li
-      aria-label={`${proposal.equipment?.label ?? "Equipment"} ${fieldLabel(proposal)} proposal`}
-      className="rounded-2xl border border-border bg-card p-5 shadow-[var(--shadow-1)]"
+      aria-label={label}
+      className={`rounded-2xl border border-border bg-card p-5 shadow-[var(--shadow-1)] transition-opacity duration-(--duration-move) ${dimmed ? "opacity-55 hover:opacity-100 focus-within:opacity-100" : ""}`}
+      ref={cardRef}
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
@@ -1003,36 +1110,12 @@ export function ProposalCard({
 
           {canReview && open ? (
             <form
-              className="mt-4 grid gap-2 border-t border-border pt-4"
+              className="mt-4 grid gap-3 border-t border-border pt-4"
               noValidate
               onSubmit={onDecide}
             >
-              <label className="text-sm font-medium" htmlFor={reasonId}>
-                Comment{" "}
-                <span className="font-normal text-muted-foreground">
-                  (needed to return or reject)
-                </span>
-              </label>
-              <input
-                aria-describedby={reasonError ? `${reasonId}-error` : undefined}
-                aria-invalid={reasonError ? true : undefined}
-                className={`${inputClass} mt-0`}
-                id={reasonId}
-                maxLength={500}
-                name="reason"
-                onChange={() => setReasonError(null)}
-              />
-              {reasonError ? (
-                <p
-                  className="text-sm text-destructive"
-                  id={`${reasonId}-error`}
-                  role="alert"
-                >
-                  {reasonError}
-                </p>
-              ) : null}
               {editing ? (
-                <div className="grid gap-2 sm:grid-cols-2">
+                <div className="reveal-wipe grid gap-2 sm:grid-cols-2">
                   <label className="text-sm font-medium">
                     Corrected value
                     <input
@@ -1054,10 +1137,35 @@ export function ProposalCard({
                   ) : null}
                 </div>
               ) : null}
-              <label className="flex gap-2 text-sm">
-                <input name="reviewed" type="checkbox" />I reviewed the value,
-                its units, the cited source and the current value it replaces.
-              </label>
+              {sendingBack || !proposal.canApprove ? (
+                <div className="reveal-wipe grid gap-2">
+                  <label className="text-sm font-medium" htmlFor={reasonId}>
+                    Comment for the proposer
+                  </label>
+                  <input
+                    aria-describedby={
+                      reasonError ? `${reasonId}-error` : undefined
+                    }
+                    aria-invalid={reasonError ? true : undefined}
+                    autoFocus={sendingBack}
+                    className={`${inputClass} mt-0`}
+                    id={reasonId}
+                    maxLength={500}
+                    name="reason"
+                    onChange={() => setReasonError(null)}
+                    placeholder="What needs fixing, or why it's turned down"
+                  />
+                  {reasonError ? (
+                    <p
+                      className="text-sm text-destructive"
+                      id={`${reasonId}-error`}
+                      role="alert"
+                    >
+                      {reasonError}
+                    </p>
+                  ) : null}
+                </div>
+              ) : null}
               {proposal.canApprove ? null : (
                 <p className="text-sm text-muted-foreground">
                   {proposal.mine
@@ -1065,57 +1173,82 @@ export function ProposalCard({
                     : "An Engineer / Designer’s change needs approval from a Lead Engineer, Segment Lead or Enterprise reviewer. You can return or reject it."}
                 </p>
               )}
-              <div className="flex flex-wrap items-center gap-2">
-                {!proposal.canApprove ? null : editing ? (
+              {sendingBack || !proposal.canApprove ? (
+                <div className="flex flex-wrap items-center gap-2">
                   <Button
+                    className="h-10 px-4"
                     disabled={busy}
-                    pending={pendingAction === "edit"}
+                    pending={pendingAction === "return"}
                     type="submit"
-                    value="edit"
+                    value="return"
+                    variant="outline"
                   >
-                    Approve corrected value
+                    Return to proposer
                   </Button>
-                ) : (
+                  {proposal.canApprove ? (
+                    <Button
+                      className="h-10 px-3"
+                      disabled={busy}
+                      onClick={() => {
+                        setSendingBack(false);
+                        setReasonError(null);
+                      }}
+                      type="button"
+                      variant="ghost"
+                    >
+                      Cancel
+                    </Button>
+                  ) : null}
+                  {/* Set apart from the other actions so a slip can't reject. */}
                   <Button
-                    disabled={busy || proposal.stale}
-                    pending={pendingAction === "approve"}
+                    className="ml-auto h-10 px-4"
+                    disabled={busy}
+                    pending={pendingAction === "reject"}
                     type="submit"
-                    value="approve"
+                    value="reject"
+                    variant="destructive"
                   >
-                    Approve
+                    Reject
                   </Button>
-                )}
-                {proposal.canApprove ? (
+                </div>
+              ) : (
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
                   <Button
+                    className="h-10 px-5"
+                    disabled={busy || (!editing && proposal.stale)}
+                    pending={
+                      pendingAction === "approve" || pendingAction === "edit"
+                    }
+                    type="submit"
+                    value={editing ? "edit" : "approve"}
+                  >
+                    {editing ? "Approve corrected value" : "Approve"}
+                  </Button>
+                  <button
+                    className="h-10 rounded-lg px-2 text-sm font-medium text-primary hover:underline disabled:opacity-50"
                     disabled={busy || proposal.stale}
                     onClick={() => setEditing((value) => !value)}
                     type="button"
-                    variant="outline"
                   >
-                    {editing ? "Cancel edit" : "Edit before approving"}
-                  </Button>
-                ) : null}
-                <Button
-                  disabled={busy}
-                  pending={pendingAction === "return"}
-                  type="submit"
-                  value="return"
-                  variant="outline"
-                >
-                  Return to proposer
-                </Button>
-                {/* Set apart from the other actions so a slip can't reject. */}
-                <Button
-                  className="ml-auto"
-                  disabled={busy}
-                  pending={pendingAction === "reject"}
-                  type="submit"
-                  value="reject"
-                  variant="destructive"
-                >
-                  Reject
-                </Button>
-              </div>
+                    {editing ? "Cancel edit" : "Edit value first"}
+                  </button>
+                  <button
+                    className="ml-auto h-10 rounded-lg px-2 text-sm font-medium text-muted-foreground hover:text-foreground disabled:opacity-50"
+                    disabled={busy}
+                    onClick={() => {
+                      setSendingBack(true);
+                      setEditing(false);
+                    }}
+                    type="button"
+                  >
+                    Send back…
+                  </button>
+                  <p className="w-full text-xs text-muted-foreground">
+                    Approving confirms you checked the value, its units, the
+                    cited source and the value it replaces.
+                  </p>
+                </div>
+              )}
             </form>
           ) : null}
 

@@ -4,6 +4,7 @@ import { Button as ButtonPrimitive } from "@base-ui/react/button";
 import { cva, type VariantProps } from "class-variance-authority";
 import { LoaderCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { Swap } from "./swap";
 import { useDelayedPending } from "./use-delayed-pending";
 
 const buttonVariants = cva(
@@ -66,14 +67,16 @@ function Button({
       className={cn(buttonVariants({ variant, size, className }))}
       {...props}
     >
-      {showPending ? (
-        <>
-          <LoaderCircle aria-hidden="true" className="animate-spin" />
-          {pendingLabel}
-        </>
-      ) : (
-        children
-      )}
+      <Swap swapKey={showPending ? "pending" : "idle"}>
+        {showPending ? (
+          <>
+            <LoaderCircle aria-hidden="true" className="animate-spin" />
+            {pendingLabel}
+          </>
+        ) : (
+          children
+        )}
+      </Swap>
     </ButtonPrimitive>
   );
 }

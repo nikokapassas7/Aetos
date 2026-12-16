@@ -249,7 +249,11 @@ export function WorkspaceShell({
 
       <div className="lg:pl-[248px]">
         <header className="relative flex h-[76px] items-center justify-between overflow-hidden border-b border-border/80 bg-card px-5 sm:px-8 lg:px-10">
-          <div className="absolute inset-0 bg-[url('/brand/aurora-hero.jpg')] bg-cover bg-[position:85%_52%] opacity-80" />
+          {/* The brand photo is full strength on Home only; elsewhere it recedes
+              so the page content has the focus. */}
+          <div
+            className={`absolute inset-0 bg-[url('/brand/aurora-hero.jpg')] bg-cover bg-[position:85%_52%] ${active === "home" ? "opacity-80" : "opacity-30"}`}
+          />
           <div className="absolute inset-0 bg-gradient-to-r from-background/95 via-background/55 to-background/10" />
           <nav
             aria-label="Breadcrumb"

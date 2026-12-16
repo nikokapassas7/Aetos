@@ -13,8 +13,8 @@
   --duration-hover: 150ms;
   --duration-modal: 220ms;
   --duration-modal-exit: 160ms;
-  --duration-drawer: 260ms;
-  --duration-drawer-exit: 200ms;
+  --duration-drawer: 220ms;
+  --duration-drawer-exit: 180ms;
   --duration-move: 240ms;
   --font-ui:
     "Instrument Sans Variable", ui-sans-serif, system-ui, -apple-system,
@@ -256,6 +256,69 @@ dialog.motion-drawer[open]::backdrop {
   }
 }
 
+/* Success confirmed in place: the confirmation fades in through a small
+   blur inside the same element, and its check settles from 80%. */
+.confirm-in {
+  animation: confirm-in var(--duration-modal) var(--ease-out-ui) both;
+}
+.confirm-in .confirm-check {
+  animation: check-pop var(--duration-move) var(--ease-out-ui) both;
+  animation-delay: 60ms;
+}
+@keyframes confirm-in {
+  from {
+    opacity: 0;
+    filter: blur(4px);
+  }
+}
+@keyframes check-pop {
+  from {
+    opacity: 0;
+    scale: 0.8;
+  }
+}
+
+/* Icon and label swaps cross-fade through a 4px blur (see Swap). */
+.swap-in {
+  animation: swap-in 150ms var(--ease-out-ui) both;
+}
+.swap-out {
+  animation: swap-out 150ms var(--ease-out-ui) both;
+  pointer-events: none;
+}
+@keyframes swap-in {
+  from {
+    opacity: 0;
+    filter: blur(4px);
+    scale: 0.85;
+  }
+}
+@keyframes swap-out {
+  to {
+    opacity: 0;
+    filter: blur(4px);
+    scale: 0.85;
+  }
+}
+
+/* Panels that open on request wipe in from the top instead of popping. */
+.reveal-wipe {
+  animation: reveal-wipe 180ms var(--ease-out-ui) both;
+}
+@keyframes reveal-wipe {
+  from {
+    clip-path: inset(0 0 100% 0 round 12px);
+    opacity: 0.4;
+  }
+  to {
+    clip-path: inset(0 0 0 0 round 12px);
+    opacity: 1;
+  }
+}
+details[open] > .reveal-wipe-panel {
+  animation: reveal-wipe 180ms var(--ease-out-ui) both;
+}
+
 /* Touch screens: form fields are at least 44px tall so a thumb can hit them. */
 @media (pointer: coarse) {
   select,
@@ -286,6 +349,21 @@ dialog.motion-drawer[open]::backdrop {
   }
   [data-slot="button"]:active {
     scale: none !important;
+  }
+  .confirm-in .confirm-check,
+  .swap-in,
+  .swap-out {
+    scale: none !important;
+  }
+  .reveal-wipe,
+  details[open] > .reveal-wipe-panel {
+    animation-name: aetos-fade-in !important;
+  }
+}
+
+@keyframes aetos-fade-in {
+  from {
+    opacity: 0;
   }
 }
 

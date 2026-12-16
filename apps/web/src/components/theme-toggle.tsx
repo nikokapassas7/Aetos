@@ -1,8 +1,9 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { Moon, Sun } from "lucide-react";
 import { themeStorageKey as storageKey } from "./theme-script";
+import { Swap } from "./ui/swap";
 
 type Theme = "light" | "dark";
 const themeEvent = "aetos-theme-change";
@@ -45,9 +46,12 @@ function getServerTheme(): Theme {
 
 export function ThemeToggle() {
   const theme = useSyncExternalStore(subscribeTheme, getTheme, getServerTheme);
+  // Only a click animates the icon, not the first paint after hydration.
+  const [clicked, setClicked] = useState(false);
 
   function toggleTheme() {
     const nextTheme = theme === "light" ? "dark" : "light";
+    setClicked(true);
     applyTheme(nextTheme);
     try {
       window.localStorage.setItem(storageKey, nextTheme);
@@ -69,7 +73,9 @@ export function ThemeToggle() {
       title={`Switch to ${nextTheme} mode`}
       type="button"
     >
-      <Icon aria-hidden="true" className="size-4" />
+      <Swap swapKey={clicked ? theme : "initial"}>
+        <Icon aria-hidden="true" className="size-4" />
+      </Swap>
     </button>
   );
 }
