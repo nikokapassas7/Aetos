@@ -317,7 +317,12 @@ function NewProjectDialog({
           >
             Cancel
           </Button>
-          <Button className="h-10 px-4" disabled={saving} type="submit">
+          <Button
+            className="h-10 px-4"
+            disabled={saving}
+            pending={saving}
+            type="submit"
+          >
             {saving ? "Creating…" : "Create project"}
           </Button>
         </div>

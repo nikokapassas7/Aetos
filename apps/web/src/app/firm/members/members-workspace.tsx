@@ -2,7 +2,7 @@
 
 import { useMutation, useQuery } from "convex/react";
 import { LoaderCircle, UserPlus, X } from "lucide-react";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { api } from "../../../../../../convex/_generated/api";
 import type { Id } from "../../../../../../convex/_generated/dataModel";
 import { Button } from "@/components/ui/button";
@@ -16,6 +16,33 @@ import {
   roleLabels,
 } from "@/components/workspace-shell";
 import { SegmentsPanel, SegmentPicker } from "./segments-panel";
+
+/** How long a row's "changed" note and its Undo stay up. */
+const NOTICE_MS = 6000;
+
+type RowNotice = {
+  memberId: string;
+  text: string;
+  tone: "ok" | "error";
+  undo?: () => Promise<void>;
+};
+
+function memberErrorMessage(cause: unknown, fallback: string) {
+  const value = cause instanceof Error ? cause.message : "";
+  if (value.includes("LAST_OWNER_REQUIRED"))
+    return "This workspace needs at least one owner, so this person keeps the owner role.";
+  if (value.includes("CANNOT_DEACTIVATE_SELF"))
+    return "You can’t remove your own access. Ask another Enterprise member to do it.";
+  if (value.includes("TOO_MANY_SEGMENTS"))
+    return "A person can be in at most 20 segments.";
+  if (value.includes("SEGMENT_NOT_FOUND"))
+    return "That segment was removed. Refresh the page and pick again.";
+  if (value.includes("MEMBER_NOT_FOUND"))
+    return "This person is no longer in the workspace. Refresh the page.";
+  if (value.includes("FORBIDDEN"))
+    return "Only Enterprise members and Segment Leads can change this. Ask one of them.";
+  return `${fallback} Check your connection and try again.`;
+}
 
 export function MembersWorkspace() {
   return (
@@ -63,6 +90,57 @@ function MembersContent() {
     workspace && canManage ? { firmId: workspace.firmId } : "skip",
   );
   const updateMember = useMutation(api.firms.updateMember);
+
+  type MemberPatch = {
+    role?: InviteRole;
+    segmentIds?: Id<"segments">[];
+    status?: "active" | "inactive";
+  };
+
+  /** Saves one member change and offers Undo beside the row. */
+  async function changeMember(
+    memberId: string,
+    patch: MemberPatch,
+    doneText: string,
+    undoPatch: MemberPatch,
+    failText: string,
+  ) {
+    if (!workspace) return false;
+    const firmId = workspace.firmId;
+    const membershipId = memberId as Id<"memberships">;
+    setBusy(true);
+    setNotice(null);
+    try {
+      await updateMember({ firmId, membershipId, ...patch });
+      setNotice({
+        memberId,
+        text: doneText,
+        tone: "ok",
+        undo: async () => {
+          setNotice(null);
+          try {
+            await updateMember({ firmId, membershipId, ...undoPatch });
+          } catch (cause) {
+            setNotice({
+              memberId,
+              text: memberErrorMessage(cause, "We couldn’t undo that."),
+              tone: "error",
+            });
+          }
+        },
+      });
+      return true;
+    } catch (cause) {
+      setNotice({
+        memberId,
+        text: memberErrorMessage(cause, failText),
+        tone: "error",
+      });
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  }
   const [email, setEmail] = useState("");
   const [role, setRole] = useState<InviteRole>("engineer");
   const [inviteSegment, setInviteSegment] = useState("");
@@ -70,6 +148,12 @@ function MembersContent() {
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [confirming, setConfirming] = useState<string | null>(null);
+  const [notice, setNotice] = useState<RowNotice | null>(null);
+  useEffect(() => {
+    if (!notice) return;
+    const timer = window.setTimeout(() => setNotice(null), NOTICE_MS);
+    return () => window.clearTimeout(timer);
+  }, [notice]);
 
   async function invite(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -252,23 +336,15 @@ function MembersContent() {
                     <SegmentPicker
                       disabled={busy}
                       label={label}
-                      onChange={async (segmentIds) => {
-                        setBusy(true);
-                        setError(null);
-                        try {
-                          await updateMember({
-                            firmId: workspace.firmId,
-                            membershipId: member._id as Id<"memberships">,
-                            segmentIds,
-                          });
-                        } catch {
-                          setError(
-                            "We couldn’t update this person’s segments.",
-                          );
-                        } finally {
-                          setBusy(false);
-                        }
-                      }}
+                      onChange={(segmentIds) =>
+                        void changeMember(
+                          member._id,
+                          { segmentIds },
+                          `Updated ${label}’s segments.`,
+                          { segmentIds: member.segmentIds as Id<"segments">[] },
+                          "We couldn’t update this person’s segments.",
+                        )
+                      }
                       segments={segmentData.segments}
                       value={member.segmentIds as Id<"segments">[]}
                     />
@@ -283,20 +359,15 @@ function MembersContent() {
                         aria-label={`Role for ${label}`}
                         className="h-9 rounded-lg border border-input bg-background px-2 text-[13px]"
                         disabled={busy}
-                        onChange={async (event) => {
-                          setBusy(true);
-                          setError(null);
-                          try {
-                            await updateMember({
-                              firmId: workspace.firmId,
-                              membershipId: member._id as Id<"memberships">,
-                              role: event.target.value as InviteRole,
-                            });
-                          } catch {
-                            setError("We couldn’t update this person’s role.");
-                          } finally {
-                            setBusy(false);
-                          }
+                        onChange={(event) => {
+                          const next = event.target.value as InviteRole;
+                          void changeMember(
+                            member._id,
+                            { role: next },
+                            `${label} is now ${roleLabels[next]}.`,
+                            { role: member.role as InviteRole },
+                            "We couldn’t update this person’s role.",
+                          );
                         }}
                         value={member.role}
                       >
@@ -319,22 +390,14 @@ function MembersContent() {
                             className="h-9 px-3"
                             disabled={busy}
                             onClick={async () => {
-                              setBusy(true);
-                              setError(null);
-                              try {
-                                await updateMember({
-                                  firmId: workspace.firmId,
-                                  membershipId: member._id as Id<"memberships">,
-                                  status: "inactive",
-                                });
-                                setConfirming(null);
-                              } catch {
-                                setError(
-                                  "We couldn’t remove this person’s access.",
-                                );
-                              } finally {
-                                setBusy(false);
-                              }
+                              const done = await changeMember(
+                                member._id,
+                                { status: "inactive" },
+                                `Removed ${label}’s access.`,
+                                { status: "active" },
+                                "We couldn’t remove this person’s access.",
+                              );
+                              if (done) setConfirming(null);
                             }}
                             type="button"
                             variant="destructive"
@@ -352,11 +415,11 @@ function MembersContent() {
                         </>
                       ) : (
                         <Button
-                          className="h-9 px-3 text-destructive hover:text-destructive"
+                          className="h-9 px-3 text-muted-foreground"
                           disabled={busy}
                           onClick={() => setConfirming(member._id)}
                           type="button"
-                          variant="outline"
+                          variant="ghost"
                         >
                           Remove access
                         </Button>
@@ -364,6 +427,25 @@ function MembersContent() {
                     </div>
                   )}
                 </div>
+                {notice?.memberId === member._id ? (
+                  <p
+                    className={`flex basis-full items-center gap-3 text-[13px] ${notice.tone === "error" ? "text-destructive" : "text-muted-foreground"}`}
+                    role={notice.tone === "error" ? "alert" : "status"}
+                  >
+                    {notice.text}
+                    {notice.undo ? (
+                      <Button
+                        className="h-7 px-2"
+                        disabled={busy}
+                        onClick={() => void notice.undo?.()}
+                        type="button"
+                        variant="outline"
+                      >
+                        Undo
+                      </Button>
+                    ) : null}
+                  </p>
+                ) : null}
               </li>
             );
           })}

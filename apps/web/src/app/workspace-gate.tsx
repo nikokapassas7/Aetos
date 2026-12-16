@@ -138,7 +138,12 @@ function WorkspaceContent() {
                   </p>
                 ) : null}
               </div>
-              <Button className="h-10 px-4" disabled={isSaving} type="submit">
+              <Button
+                className="h-10 px-4"
+                disabled={isSaving}
+                pending={isSaving}
+                type="submit"
+              >
                 {isSaving ? "Creating workspace…" : "Create workspace"}
               </Button>
             </form>

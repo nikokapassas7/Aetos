@@ -5,13 +5,14 @@ import { revLabel } from "@/lib/utils";
 import { useMutation, useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import Link from "next/link";
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useId, useState, type FormEvent, type ReactNode } from "react";
 import { api } from "../../../../../../../convex/_generated/api";
 import type { Id } from "../../../../../../../convex/_generated/dataModel";
 import { Button } from "@/components/ui/button";
 import { roleLabels } from "@/components/workspace-shell";
 import { ImpactPanel } from "./impact-panel";
 import { ProjectPage, secondaryLink } from "../project-page";
+import { formatDateTime } from "@/lib/format";
 
 type Scope = { firmId: Id<"firms">; projectId: Id<"projects"> };
 type Queue = FunctionReturnType<typeof api.projectChanges.queue>;
@@ -218,6 +219,9 @@ function ReviewWorkspace({ scope }: { scope: Scope }) {
   const queue = useQuery(api.projectChanges.queue, scope);
   const [filter, setFilter] = useState<"open" | "returned" | "decided">("open");
   const [signalLimit, setSignalLimit] = useState(25);
+  // One proposal's review form is open at a time; the rest stay compact.
+  const [openId, setOpenId] = useState<string | null | undefined>(undefined);
+  const [done, setDone] = useState<string | null>(null);
   if (queue === undefined)
     return (
       <p className="mt-8 text-sm text-muted-foreground" role="status">
@@ -232,6 +236,7 @@ function ReviewWorkspace({ scope }: { scope: Scope }) {
     ),
   };
   const shown = groups[filter];
+  const expandedId = openId === undefined ? shown[0]?._id : openId;
   return (
     <>
       {queue.reviewers.length === 0 ? (
@@ -257,7 +262,10 @@ function ReviewWorkspace({ scope }: { scope: Scope }) {
             <Button
               aria-pressed={filter === key}
               key={key}
-              onClick={() => setFilter(key)}
+              onClick={() => {
+                setFilter(key);
+                setOpenId(undefined);
+              }}
               size="sm"
               type="button"
               variant={filter === key ? "default" : "outline"}
@@ -266,6 +274,14 @@ function ReviewWorkspace({ scope }: { scope: Scope }) {
             </Button>
           ))}
         </div>
+        {done ? (
+          <p
+            className="mt-4 rounded-xl border border-primary/30 bg-primary/5 px-4 py-3 text-sm text-primary"
+            role="status"
+          >
+            {done}
+          </p>
+        ) : null}
         {shown.length === 0 ? (
           <p className="mt-4 rounded-xl border border-dashed border-border p-6 text-sm text-muted-foreground">
             {filter === "open"
@@ -279,7 +295,15 @@ function ReviewWorkspace({ scope }: { scope: Scope }) {
             {shown.map((proposal) => (
               <ProposalCard
                 canReview={queue.canReview}
+                expanded={expandedId === proposal._id}
                 key={proposal._id}
+                onDone={(text) => {
+                  setDone(text);
+                  setOpenId(undefined);
+                }}
+                onToggle={() =>
+                  setOpenId(expandedId === proposal._id ? null : proposal._id)
+                }
                 proposal={proposal}
                 scope={scope}
                 sources={queue.sources}
@@ -632,11 +656,19 @@ export function ProposalCard({
   scope,
   canReview,
   sources,
+  expanded = true,
+  onToggle,
+  onDone,
 }: {
   proposal: Proposal;
   scope: Scope;
   canReview: boolean;
   sources: Queue["sources"];
+  /** Compact cards show only the values; the details open on request. */
+  expanded?: boolean;
+  onToggle?: () => void;
+  /** Reports a finished decision, which moves the card out of the list. */
+  onDone?: (text: string) => void;
 }) {
   const decide = useMutation(api.projectChanges.decide);
   const withdraw = useMutation(api.projectChanges.withdraw);
@@ -645,20 +677,29 @@ export function ProposalCard({
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
+  const [pendingAction, setPendingAction] = useState<string | null>(null);
+  const [reasonError, setReasonError] = useState<string | null>(null);
+  const reasonId = useId();
 
-  async function run(task: () => Promise<unknown>, done: string) {
+  async function run(
+    task: () => Promise<unknown>,
+    done: string,
+    leavesList = false,
+  ) {
     setBusy(true);
     setError(null);
     setSuccess(null);
     try {
       await task();
-      setSuccess(done);
+      if (leavesList && onDone) onDone(done);
+      else setSuccess(done);
       return true;
     } catch (cause) {
       setError(changeErrorMessage(cause));
       return false;
     } finally {
       setBusy(false);
+      setPendingAction(null);
     }
   }
 
@@ -669,7 +710,36 @@ export function ProposalCard({
     const action = (submitter?.value || "approve") as
       "approve" | "edit" | "reject" | "return";
     const values = new FormData(event.currentTarget);
-    const reason = String(values.get("reason") || "");
+    const comment = String(values.get("reason") || "").trim();
+    setReasonError(null);
+    setError(null);
+    // A comment is only needed to send a change back or turn it down.
+    if ((action === "return" || action === "reject") && !comment) {
+      setReasonError(
+        action === "return"
+          ? "Add a comment so the proposer knows what to fix."
+          : "Add a comment saying why this is rejected.",
+      );
+      event.currentTarget
+        .querySelector<HTMLInputElement>("[name=reason]")
+        ?.focus();
+      return;
+    }
+    if (
+      (action === "approve" || action === "edit") &&
+      !values.get("reviewed")
+    ) {
+      setError(
+        "Tick the box to confirm you checked the value, units and source.",
+      );
+      return;
+    }
+    const reason =
+      comment ||
+      (action === "edit"
+        ? "Corrected and approved by the reviewer."
+        : "Approved as proposed.");
+    setPendingAction(action);
     let edited: { value?: Value; unit?: string } = {};
     if (action === "edit") {
       const parsed = parseValue(
@@ -678,6 +748,7 @@ export function ProposalCard({
       );
       if ("error" in parsed) {
         setError(parsed.error);
+        setPendingAction(null);
         return;
       }
       edited = {
@@ -700,6 +771,7 @@ export function ProposalCard({
         reject: "Rejected. The current value is unchanged.",
         return: "Returned to the proposer with your comment.",
       }[action],
+      true,
     );
   }
 
@@ -726,6 +798,7 @@ export function ProposalCard({
           reason: String(values.get("reason") || ""),
         }),
       "Resubmitted for review against the current value.",
+      proposal.status === "returned",
     );
   }
 
@@ -807,293 +880,345 @@ export function ProposalCard({
         </div>
       </div>
 
-      {proposal.stale ? (
-        <p
-          className="mt-3 rounded-lg border border-destructive/40 p-3 text-sm text-destructive"
-          role="alert"
-        >
-          The record changed after this was proposed. It can’t be approved until
-          the proposer brings it up to date{proposal.mine ? " below" : ""}.
-        </p>
+      {onToggle ? (
+        <div className="mt-3">
+          <Button
+            aria-expanded={expanded}
+            onClick={onToggle}
+            size="sm"
+            type="button"
+            variant={expanded ? "ghost" : "outline"}
+          >
+            {expanded
+              ? "Hide details"
+              : canReview && open
+                ? "Review"
+                : "Show details"}
+          </Button>
+        </div>
       ) : null}
 
-      <dl className="mt-3 grid gap-1 text-sm">
-        <div>
-          <dt className="inline text-muted-foreground">Reason: </dt>
-          <dd className="inline">{proposal.reason}</dd>
-        </div>
-        <div>
-          <dt className="inline text-muted-foreground">Source: </dt>
-          <dd className="inline">
-            {source
-              ? `${source.title} · ${revLabel(source.revision)} · ${source.sourceDate || "date not recorded"} · ${source.citation || "citation not recorded"} · ${source.status}`
-              : proposal.importRow
-                ? `${proposal.importRow.fileName}, row ${proposal.importRow.rowNumber}`
-                : "None cited"}
-            {source?.url ? (
-              <>
-                {" · "}
-                <a
-                  className="text-primary underline"
-                  href={source.url}
-                  rel="noopener noreferrer"
-                  target="_blank"
-                >
-                  Open source
-                </a>
-              </>
+      {expanded ? (
+        <>
+          {proposal.stale ? (
+            <p
+              className="mt-3 rounded-lg border border-destructive/40 p-3 text-sm text-destructive"
+              role="alert"
+            >
+              The record changed after this was proposed. It can’t be approved
+              until the proposer brings it up to date
+              {proposal.mine ? " below" : ""}.
+            </p>
+          ) : null}
+
+          <dl className="mt-3 grid gap-1 text-sm">
+            <div>
+              <dt className="inline text-muted-foreground">Reason: </dt>
+              <dd className="inline">{proposal.reason}</dd>
+            </div>
+            <div>
+              <dt className="inline text-muted-foreground">Source: </dt>
+              <dd className="inline">
+                {source
+                  ? `${source.title} · ${revLabel(source.revision)} · ${source.sourceDate || "date not recorded"} · ${source.citation || "citation not recorded"} · ${source.status}`
+                  : proposal.importRow
+                    ? `${proposal.importRow.fileName}, row ${proposal.importRow.rowNumber}`
+                    : "None cited"}
+                {source?.url ? (
+                  <>
+                    {" · "}
+                    <a
+                      className="text-primary underline"
+                      href={source.url}
+                      rel="noopener noreferrer"
+                      target="_blank"
+                    >
+                      Open source
+                    </a>
+                  </>
+                ) : null}
+              </dd>
+            </div>
+            {source?.newerSource ? (
+              <p className="text-amber-700 dark:text-amber-400">
+                A newer revision of this source exists: Rev{" "}
+                {source.newerSource.revision || "not recorded"},{" "}
+                {source.newerSource.sourceDate || "undated"}.
+              </p>
             ) : null}
-          </dd>
-        </div>
-        {source?.newerSource ? (
-          <p className="text-amber-700 dark:text-amber-400">
-            A newer revision of this source exists: Rev{" "}
-            {source.newerSource.revision || "not recorded"},{" "}
-            {source.newerSource.sourceDate || "undated"}.
-          </p>
-        ) : null}
-        <div>
-          <dt className="inline text-muted-foreground">Proposed by: </dt>
-          <dd className="inline">
-            {proposal.proposedByLabel} ·{" "}
-            {new Date(proposal.proposedAt).toLocaleString()}
-          </dd>
-        </div>
-        {proposal.decidedByLabel && !open ? (
-          <div>
-            <dt className="inline text-muted-foreground">Decision: </dt>
-            <dd className="inline">
-              {statusLabels[proposal.status]} by {proposal.decidedByLabel} ·{" "}
-              {proposal.decisionReason}
-            </dd>
-          </div>
-        ) : null}
-      </dl>
+            <div>
+              <dt className="inline text-muted-foreground">Proposed by: </dt>
+              <dd className="inline">
+                {proposal.proposedByLabel} ·{" "}
+                {formatDateTime(proposal.proposedAt)}
+              </dd>
+            </div>
+            {proposal.decidedByLabel && !open ? (
+              <div>
+                <dt className="inline text-muted-foreground">Decision: </dt>
+                <dd className="inline">
+                  {statusLabels[proposal.status]} by {proposal.decidedByLabel} ·{" "}
+                  {proposal.decisionReason}
+                </dd>
+              </div>
+            ) : null}
+          </dl>
 
-      <details className="mt-3 text-xs text-muted-foreground">
-        <summary className="cursor-pointer">
-          History ({proposal.events.length})
-        </summary>
-        <ol className="mt-2 grid gap-1">
-          {proposal.events.map((event) => (
-            <li key={event._id}>
-              {new Date(event.occurredAt).toLocaleString()} ·{" "}
-              {eventLabels[event.action]} by {event.actorLabel}
-              {event.value !== undefined
-                ? ` · ${show(event.value, event.unit)}`
-                : ""}{" "}
-              · {event.reason}
-            </li>
-          ))}
-        </ol>
-      </details>
+          <details className="mt-3 text-xs text-muted-foreground">
+            <summary className="cursor-pointer">
+              History ({proposal.events.length})
+            </summary>
+            <ol className="mt-2 grid gap-1">
+              {proposal.events.map((event) => (
+                <li key={event._id}>
+                  {formatDateTime(event.occurredAt)} ·{" "}
+                  {eventLabels[event.action]} by {event.actorLabel}
+                  {event.value !== undefined
+                    ? ` · ${show(event.value, event.unit)}`
+                    : ""}{" "}
+                  · {event.reason}
+                </li>
+              ))}
+            </ol>
+          </details>
 
-      {proposal.status === "pending" || proposal.status === "approved" ? (
-        <ImpactPanel
-          approved={proposal.status === "approved"}
-          proposalId={proposal._id}
-          scope={scope}
-        />
-      ) : null}
-
-      {error ? (
-        <p className="mt-3 text-sm text-destructive" role="alert">
-          {error}
-        </p>
-      ) : null}
-      {success ? (
-        <p className="mt-3 text-sm text-primary" role="status">
-          {success}
-        </p>
-      ) : null}
-
-      {canReview && open ? (
-        <form
-          className="mt-4 grid gap-2 border-t border-border pt-4"
-          onSubmit={onDecide}
-        >
-          <label className="text-sm font-medium">
-            Review comment
-            <input
-              className={inputClass}
-              maxLength={500}
-              name="reason"
-              required
+          {proposal.status === "pending" || proposal.status === "approved" ? (
+            <ImpactPanel
+              approved={proposal.status === "approved"}
+              proposalId={proposal._id}
+              scope={scope}
             />
-          </label>
-          {editing ? (
-            <div className="grid gap-2 sm:grid-cols-2">
+          ) : null}
+
+          {error ? (
+            <p className="mt-3 text-sm text-destructive" role="alert">
+              {error}
+            </p>
+          ) : null}
+          {success ? (
+            <p className="mt-3 text-sm text-primary" role="status">
+              {success}
+            </p>
+          ) : null}
+
+          {canReview && open ? (
+            <form
+              className="mt-4 grid gap-2 border-t border-border pt-4"
+              noValidate
+              onSubmit={onDecide}
+            >
+              <label className="text-sm font-medium" htmlFor={reasonId}>
+                Comment{" "}
+                <span className="font-normal text-muted-foreground">
+                  (needed to return or reject)
+                </span>
+              </label>
+              <input
+                aria-describedby={reasonError ? `${reasonId}-error` : undefined}
+                aria-invalid={reasonError ? true : undefined}
+                className={`${inputClass} mt-0`}
+                id={reasonId}
+                maxLength={500}
+                name="reason"
+                onChange={() => setReasonError(null)}
+              />
+              {reasonError ? (
+                <p
+                  className="text-sm text-destructive"
+                  id={`${reasonId}-error`}
+                  role="alert"
+                >
+                  {reasonError}
+                </p>
+              ) : null}
+              {editing ? (
+                <div className="grid gap-2 sm:grid-cols-2">
+                  <label className="text-sm font-medium">
+                    Corrected value
+                    <input
+                      className={inputClass}
+                      defaultValue={String(proposal.value)}
+                      name="editedValue"
+                      required
+                    />
+                  </label>
+                  {proposal.kind === "specification" ? (
+                    <label className="text-sm font-medium">
+                      Units
+                      <input
+                        className={inputClass}
+                        defaultValue={proposal.unit}
+                        name="editedUnit"
+                      />
+                    </label>
+                  ) : null}
+                </div>
+              ) : null}
+              <label className="flex gap-2 text-sm">
+                <input name="reviewed" type="checkbox" />I reviewed the value,
+                its units, the cited source and the current value it replaces.
+              </label>
+              {proposal.canApprove ? null : (
+                <p className="text-sm text-muted-foreground">
+                  {proposal.mine
+                    ? "An Engineer / Designer’s change needs approval from a Lead Engineer, Segment Lead or Enterprise reviewer. You can withdraw it below."
+                    : "An Engineer / Designer’s change needs approval from a Lead Engineer, Segment Lead or Enterprise reviewer. You can return or reject it."}
+                </p>
+              )}
+              <div className="flex flex-wrap items-center gap-2">
+                {!proposal.canApprove ? null : editing ? (
+                  <Button
+                    disabled={busy}
+                    pending={pendingAction === "edit"}
+                    type="submit"
+                    value="edit"
+                  >
+                    Approve corrected value
+                  </Button>
+                ) : (
+                  <Button
+                    disabled={busy || proposal.stale}
+                    pending={pendingAction === "approve"}
+                    type="submit"
+                    value="approve"
+                  >
+                    Approve
+                  </Button>
+                )}
+                {proposal.canApprove ? (
+                  <Button
+                    disabled={busy || proposal.stale}
+                    onClick={() => setEditing((value) => !value)}
+                    type="button"
+                    variant="outline"
+                  >
+                    {editing ? "Cancel edit" : "Edit before approving"}
+                  </Button>
+                ) : null}
+                <Button
+                  disabled={busy}
+                  pending={pendingAction === "return"}
+                  type="submit"
+                  value="return"
+                  variant="outline"
+                >
+                  Return to proposer
+                </Button>
+                {/* Set apart from the other actions so a slip can't reject. */}
+                <Button
+                  className="ml-auto"
+                  disabled={busy}
+                  pending={pendingAction === "reject"}
+                  type="submit"
+                  value="reject"
+                  variant="destructive"
+                >
+                  Reject
+                </Button>
+              </div>
+            </form>
+          ) : null}
+
+          {canResubmit ? (
+            <form
+              className="mt-4 grid gap-2 border-t border-border pt-4 sm:grid-cols-2"
+              onSubmit={onResubmit}
+            >
+              <p className="text-sm font-medium sm:col-span-2">
+                {proposal.status === "returned"
+                  ? "Answer the reviewer and resubmit"
+                  : "Bring this proposal up to date with the current value"}
+              </p>
               <label className="text-sm font-medium">
-                Corrected value
+                Proposed value
                 <input
                   className={inputClass}
                   defaultValue={String(proposal.value)}
-                  name="editedValue"
+                  name="value"
                   required
                 />
               </label>
               {proposal.kind === "specification" ? (
-                <label className="text-sm font-medium">
-                  Units
-                  <input
-                    className={inputClass}
-                    defaultValue={proposal.unit}
-                    name="editedUnit"
-                  />
-                </label>
+                <>
+                  <label className="text-sm font-medium">
+                    Units
+                    <input
+                      className={inputClass}
+                      defaultValue={proposal.unit}
+                      name="unit"
+                    />
+                  </label>
+                  <label className="text-sm font-medium">
+                    Cited source
+                    <select
+                      className={inputClass}
+                      defaultValue={proposal.sourceId}
+                      name="sourceId"
+                    >
+                      {sources.map((s) => (
+                        <option key={s._id} value={s._id}>
+                          {s.title} · {revLabel(s.revision)}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                </>
               ) : null}
-            </div>
-          ) : null}
-          <label className="flex gap-2 text-sm">
-            <input type="checkbox" required />I reviewed the value, its units,
-            the cited source and the current value it replaces.
-          </label>
-          {proposal.canApprove ? null : (
-            <p className="text-sm text-muted-foreground">
-              {proposal.mine
-                ? "An Engineer / Designer’s change needs approval from a Lead Engineer, Segment Lead or Enterprise reviewer. You can withdraw it below."
-                : "An Engineer / Designer’s change needs approval from a Lead Engineer, Segment Lead or Enterprise reviewer. You can return or reject it."}
-            </p>
-          )}
-          <div className="flex flex-wrap gap-2">
-            {!proposal.canApprove ? null : editing ? (
-              <Button disabled={busy} type="submit" value="edit">
-                Approve corrected value
-              </Button>
-            ) : (
-              <Button
-                disabled={busy || proposal.stale}
-                type="submit"
-                value="approve"
-              >
-                Approve
-              </Button>
-            )}
-            {proposal.canApprove ? (
-              <Button
-                disabled={busy || proposal.stale}
-                onClick={() => setEditing((value) => !value)}
-                type="button"
-                variant="outline"
-              >
-                {editing ? "Cancel edit" : "Edit before approving"}
-              </Button>
-            ) : null}
-            <Button
-              disabled={busy}
-              type="submit"
-              value="return"
-              variant="outline"
-            >
-              Return to proposer
-            </Button>
-            <Button
-              disabled={busy}
-              type="submit"
-              value="reject"
-              variant="destructive"
-            >
-              Reject
-            </Button>
-          </div>
-        </form>
-      ) : null}
-
-      {canResubmit ? (
-        <form
-          className="mt-4 grid gap-2 border-t border-border pt-4 sm:grid-cols-2"
-          onSubmit={onResubmit}
-        >
-          <p className="text-sm font-medium sm:col-span-2">
-            {proposal.status === "returned"
-              ? "Answer the reviewer and resubmit"
-              : "Bring this proposal up to date with the current value"}
-          </p>
-          <label className="text-sm font-medium">
-            Proposed value
-            <input
-              className={inputClass}
-              defaultValue={String(proposal.value)}
-              name="value"
-              required
-            />
-          </label>
-          {proposal.kind === "specification" ? (
-            <>
-              <label className="text-sm font-medium">
-                Units
+              <label className="text-sm font-medium sm:col-span-2">
+                Reason
                 <input
                   className={inputClass}
-                  defaultValue={proposal.unit}
-                  name="unit"
+                  maxLength={500}
+                  name="reason"
+                  required
                 />
               </label>
-              <label className="text-sm font-medium">
-                Cited source
-                <select
-                  className={inputClass}
-                  defaultValue={proposal.sourceId}
-                  name="sourceId"
-                >
-                  {sources.map((s) => (
-                    <option key={s._id} value={s._id}>
-                      {s.title} · {revLabel(s.revision)}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            </>
+              <div className="sm:col-span-2">
+                <Button disabled={busy} type="submit">
+                  Resubmit for review
+                </Button>
+              </div>
+            </form>
           ) : null}
-          <label className="text-sm font-medium sm:col-span-2">
-            Reason
-            <input
-              className={inputClass}
-              maxLength={500}
-              name="reason"
-              required
-            />
-          </label>
-          <div className="sm:col-span-2">
-            <Button disabled={busy} type="submit">
-              Resubmit for review
-            </Button>
-          </div>
-        </form>
-      ) : null}
 
-      {proposal.mine &&
-      (proposal.status === "pending" || proposal.status === "returned") ? (
-        <details className="mt-3 text-sm">
-          <summary className="cursor-pointer text-[13px] text-muted-foreground hover:text-foreground">
-            Withdraw this proposal
-          </summary>
-          <form
-            className="mt-2 flex flex-wrap items-end gap-2"
-            onSubmit={async (event) => {
-              event.preventDefault();
-              const reason = String(
-                new FormData(event.currentTarget).get("withdrawReason") || "",
-              );
-              await run(
-                () => withdraw({ ...scope, proposalId: proposal._id, reason }),
-                "Proposal withdrawn.",
-              );
-            }}
-          >
-            <label className="text-sm font-medium">
-              Withdraw reason
-              <input
-                className={inputClass}
-                maxLength={500}
-                name="withdrawReason"
-                required
-              />
-            </label>
-            <Button disabled={busy} type="submit" variant="outline">
-              Withdraw
-            </Button>
-          </form>
-        </details>
+          {proposal.mine &&
+          (proposal.status === "pending" || proposal.status === "returned") ? (
+            <details className="mt-3 text-sm">
+              <summary className="cursor-pointer text-[13px] text-muted-foreground hover:text-foreground">
+                Withdraw this proposal
+              </summary>
+              <form
+                className="mt-2 flex flex-wrap items-end gap-2"
+                onSubmit={async (event) => {
+                  event.preventDefault();
+                  const reason = String(
+                    new FormData(event.currentTarget).get("withdrawReason") ||
+                      "",
+                  );
+                  await run(
+                    () =>
+                      withdraw({ ...scope, proposalId: proposal._id, reason }),
+                    "Proposal withdrawn.",
+                    true,
+                  );
+                }}
+              >
+                <label className="text-sm font-medium">
+                  Withdraw reason
+                  <input
+                    className={inputClass}
+                    maxLength={500}
+                    name="withdrawReason"
+                    required
+                  />
+                </label>
+                <Button disabled={busy} type="submit" variant="outline">
+                  Withdraw
+                </Button>
+              </form>
+            </details>
+          ) : null}
+        </>
       ) : null}
     </li>
   );

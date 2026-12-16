@@ -16,6 +16,7 @@ import {
   type ProjectScope,
 } from "../project-page";
 import { dispositionLabels } from "../changes/impact-panel";
+import { formatDateTime } from "@/lib/format";
 
 type Status = "pending" | "returned" | "approved" | "rejected" | "withdrawn";
 
@@ -251,7 +252,7 @@ function Timeline({ scope }: { scope: ProjectScope }) {
               key={entry.proposalId}
             >
               <p className="text-xs text-muted-foreground">
-                {new Date(entry.when).toLocaleString()} ·{" "}
+                {formatDateTime(entry.when)} ·{" "}
                 {[entry.equipment.room, entry.equipment.system]
                   .filter(Boolean)
                   .join(" · ")}

@@ -61,6 +61,8 @@ Three requirement ID schemes exist. Use the rebaseline IDs (`FR-P0-001` style) f
 
 17. **Who approves a change (2026-11-13, product owner).** Approval still needs a named project reviewer. A Lead Engineer, Segment Lead or Enterprise reviewer may approve any change, their own included. An Engineer / Designer's change needs approval from one of those; an Engineer / Designer reviewer cannot approve their own change or another Engineer / Designer's, but can return or reject it. Enforced in `canApproveChange` in `convex/access.ts`; Home lists only changes the reviewer may approve.
 
+18. **UX audit fixes (2026-12-16, asked for by the product owner).** From the UX audit against `.agents/skills/charles-ux-animation`: approving a change no longer needs a comment (an empty comment is recorded as "Approved as proposed." or "Corrected and approved by the reviewer."); returning or rejecting still needs one, checked beside the field. Reject sits apart from the other review actions. Proposals are compact, with one review form open at a time, and a finished decision is confirmed above the list. Team role and segment changes save at once and offer Undo for 6 seconds beside the row. Dates use one style across the app. Dialogs and the equipment drawer animate in and out and respect reduced motion.
+
 ## Open decisions
 
 1. **Visit-first leftovers.** Deliverable package UI, CSV/DOCX export, AI extraction, coverage check, voice notes and the mobile field app are on hold until INC-009 unless re-prioritised.

@@ -251,7 +251,7 @@ function DetailsDialog({
   return (
     <dialog
       aria-labelledby="details-dialog-title"
-      className="m-auto max-h-[90vh] w-[min(34rem,calc(100vw-2rem))] rounded-2xl border border-border bg-card p-0 text-foreground shadow-[var(--shadow-1)] backdrop:bg-black/40"
+      className="motion-modal m-auto max-h-[90vh] w-[min(34rem,calc(100vw-2rem))] rounded-2xl border border-border bg-card p-0 text-foreground shadow-[var(--shadow-1)] backdrop:bg-black/40"
       onClose={onClose}
       ref={dialog}
     >
@@ -382,7 +382,7 @@ function DetailsDialog({
             <Button onClick={onClose} type="button" variant="ghost">
               Cancel
             </Button>
-            <Button disabled={saving} type="submit">
+            <Button disabled={saving} pending={saving} type="submit">
               {saving ? "Saving…" : "Save details"}
             </Button>
           </div>

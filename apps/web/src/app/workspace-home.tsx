@@ -275,10 +275,10 @@ function WorkItem({
           <Icon aria-hidden="true" className="size-4" />
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-sm font-medium group-hover:text-primary">
+          <span className="line-clamp-2 block text-sm font-medium break-words group-hover:text-primary">
             {title}
           </span>
-          <span className="mt-0.5 block truncate text-[13px] text-muted-foreground">
+          <span className="mt-0.5 line-clamp-2 block text-[13px] text-muted-foreground">
             {meta}
           </span>
           {detail ? (

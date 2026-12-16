@@ -9,6 +9,7 @@ import { api } from "../../../../../../../convex/_generated/api";
 import type { Id } from "../../../../../../../convex/_generated/dataModel";
 import { Button } from "@/components/ui/button";
 import { SignedInOnly, WorkspaceShell } from "@/components/workspace-shell";
+import { formatDateTime } from "@/lib/format";
 
 const MAX_FILE_BYTES = 20 * 1024 * 1024;
 const ALLOWED_TYPES = [
@@ -312,7 +313,7 @@ function EvidenceContent({ visitId }: { visitId: Id<"siteVisits"> }) {
                           <p className="mt-1 text-xs text-muted-foreground">
                             {(item.size / 1024 / 1024).toFixed(2)} MiB ·{" "}
                             {item.contentType} ·{" "}
-                            {new Date(item.createdAt).toLocaleString()}
+                            {formatDateTime(item.createdAt)}
                           </p>
                         </div>
                         <span className="rounded-full bg-secondary px-3 py-1 text-xs">
@@ -491,7 +492,7 @@ function EvidenceContent({ visitId }: { visitId: Id<"siteVisits"> }) {
                         <ul className="mt-2 space-y-1 text-xs text-muted-foreground">
                           {item.associationHistory.map((change, index) => (
                             <li key={`${item._id}-${index}`}>
-                              {new Date(change.changedAt).toLocaleString()} ·{" "}
+                              {formatDateTime(change.changedAt)} ·{" "}
                               {change.actor} ·{" "}
                               {change.equipmentId
                                 ? "Equipment association"

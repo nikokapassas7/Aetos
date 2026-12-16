@@ -408,7 +408,7 @@ function AddDeliverableDialog({
           <Button onClick={onClose} type="button" variant="outline">
             Cancel
           </Button>
-          <Button disabled={busy} type="submit">
+          <Button disabled={busy} pending={busy} type="submit">
             {busy ? "Adding…" : "Add"}
           </Button>
         </div>

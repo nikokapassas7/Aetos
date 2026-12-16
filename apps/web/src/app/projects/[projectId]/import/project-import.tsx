@@ -8,6 +8,7 @@ import { api } from "../../../../../../../convex/_generated/api";
 import type { Id } from "../../../../../../../convex/_generated/dataModel";
 import { Button } from "@/components/ui/button";
 import { ProjectPage, secondaryLink } from "../project-page";
+import { formatDateTime } from "@/lib/format";
 
 type Scope = { firmId: Id<"firms">; projectId: Id<"projects"> };
 type Preview = FunctionReturnType<typeof api.projectImport.preview>;
@@ -548,9 +549,9 @@ function ImportHistory({
                 <div>
                   <p className="font-medium">{item.fileName}</p>
                   <p className="text-xs text-muted-foreground">
-                    {new Date(item.importedAt).toLocaleString()} ·{" "}
-                    {item.counts.created} created · {item.counts.linked} linked
-                    · {item.counts.alreadyImported} already imported ·{" "}
+                    {formatDateTime(item.importedAt)} · {item.counts.created}{" "}
+                    created · {item.counts.linked} linked ·{" "}
+                    {item.counts.alreadyImported} already imported ·{" "}
                     {item.counts.skipped} skipped · {item.counts.unresolved}{" "}
                     unresolved · {item.counts.failed} failed
                   </p>

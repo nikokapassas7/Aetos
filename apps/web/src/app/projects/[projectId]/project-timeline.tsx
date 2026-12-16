@@ -648,7 +648,7 @@ function MilestoneDialog({
   return (
     <dialog
       aria-labelledby="milestone-dialog-title"
-      className="m-auto w-[min(30rem,calc(100vw-2rem))] rounded-2xl border border-border bg-card p-0 text-foreground shadow-[var(--shadow-1)] backdrop:bg-black/40"
+      className="motion-modal m-auto w-[min(30rem,calc(100vw-2rem))] rounded-2xl border border-border bg-card p-0 text-foreground shadow-[var(--shadow-1)] backdrop:bg-black/40"
       onClose={onClose}
       ref={dialog}
     >
@@ -781,7 +781,7 @@ function MilestoneDialog({
               <Button onClick={onClose} type="button" variant="ghost">
                 Cancel
               </Button>
-              <Button disabled={saving} type="submit">
+              <Button disabled={saving} pending={saving} type="submit">
                 {saving ? "Saving…" : "Save"}
               </Button>
             </div>

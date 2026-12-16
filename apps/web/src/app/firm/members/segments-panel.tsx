@@ -139,7 +139,12 @@ export function SegmentsPanel({
           required
           value={name}
         />
-        <Button className="h-10 gap-2 px-4" disabled={busy} type="submit">
+        <Button
+          className="h-10 gap-2 px-4"
+          disabled={busy}
+          pending={busy}
+          type="submit"
+        >
           <Plus aria-hidden="true" className="size-4" />
           Add segment
         </Button>

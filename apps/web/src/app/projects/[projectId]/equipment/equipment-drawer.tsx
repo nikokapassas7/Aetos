@@ -11,6 +11,9 @@ import { Modal, inputClass } from "@/components/ui/modal";
 import { EquipmentLineage } from "../equipment-lineage";
 import { EquipmentSpecifications } from "../equipment-specifications";
 
+/** Matches --duration-drawer-exit in globals.css. */
+const DRAWER_EXIT_MS = 200;
+
 type Row = FunctionReturnType<
   typeof api.projectLookup.search
 >["groups"][number]["rows"][number];
@@ -37,6 +40,13 @@ export function EquipmentDrawer({
     const el = ref.current;
     if (el && !el.open) el.showModal();
   }, []);
+  // Close the dialog first so it can slide out, then unmount it.
+  const close = () => {
+    if (ref.current?.open) ref.current.close();
+  };
+  const finishClose = () => {
+    window.setTimeout(onClose, DRAWER_EXIT_MS);
+  };
   const title = row
     ? row.equipmentTag || row.equipmentType || row.description
     : "Equipment";
@@ -46,11 +56,11 @@ export function EquipmentDrawer({
   return (
     <dialog
       aria-label={`${title} details`}
-      className="fixed inset-y-0 right-0 left-auto m-0 h-full max-h-none w-full max-w-[44rem] border-l border-border bg-card p-0 text-foreground shadow-[var(--shadow-1)] backdrop:bg-black/35"
+      className="motion-drawer fixed inset-y-0 right-0 left-auto m-0 h-full max-h-none w-full max-w-[44rem] border-l border-border bg-card p-0 text-foreground shadow-[var(--shadow-1)] backdrop:bg-black/35"
       onClick={(event) => {
-        if (event.target === event.currentTarget) onClose();
+        if (event.target === event.currentTarget) close();
       }}
-      onClose={onClose}
+      onClose={finishClose}
       ref={ref}
     >
       <div className="flex h-full flex-col">
@@ -80,7 +90,7 @@ export function EquipmentDrawer({
             aria-label="Close"
             autoFocus
             className="grid size-9 shrink-0 place-items-center rounded-lg text-muted-foreground hover:bg-secondary hover:text-foreground"
-            onClick={onClose}
+            onClick={close}
             type="button"
           >
             <X aria-hidden="true" className="size-5" />
@@ -274,7 +284,12 @@ function DraftDetails({
           >
             Cancel
           </Button>
-          <Button className="h-9 px-3" disabled={saving} type="submit">
+          <Button
+            className="h-9 px-3"
+            disabled={saving}
+            pending={saving}
+            type="submit"
+          >
             {saving ? "Saving…" : "Save details"}
           </Button>
         </div>
@@ -386,7 +401,12 @@ export function AddEquipmentDialog({
             >
               Done
             </Button>
-            <Button className="h-10 px-4" disabled={saving} type="submit">
+            <Button
+              className="h-10 px-4"
+              disabled={saving}
+              pending={saving}
+              type="submit"
+            >
               {saving ? "Saving…" : "Add item"}
             </Button>
           </div>

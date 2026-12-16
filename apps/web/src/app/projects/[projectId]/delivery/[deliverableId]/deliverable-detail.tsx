@@ -407,7 +407,12 @@ function Files({
                 Name a reviewer on the right first.
               </p>
             ) : null}
-            <Button disabled={busy || !row.reviewerSubject} type="submit">
+            <Button
+              disabled={busy || !row.reviewerSubject}
+              pending={busy}
+              pendingLabel="Uploading…"
+              type="submit"
+            >
               <Upload aria-hidden="true" />
               {busy ? "Uploading…" : "Submit for review"}
             </Button>
@@ -529,7 +534,7 @@ function Comments({
               {error}
             </p>
           ) : null}
-          <Button disabled={busy || !body.trim()} type="submit">
+          <Button disabled={busy || !body.trim()} pending={busy} type="submit">
             Comment
           </Button>
         </div>

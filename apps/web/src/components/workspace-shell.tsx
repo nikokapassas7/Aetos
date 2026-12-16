@@ -295,7 +295,7 @@ export function WorkspaceShell({
           {navItems.map((item) => (
             <Link
               aria-current={item.section === active ? "page" : undefined}
-              className={`flex h-9 shrink-0 items-center gap-2 rounded-lg px-3 text-[13px] ${
+              className={`flex h-9 shrink-0 items-center gap-2 rounded-lg px-3 text-[13px] pointer-coarse:h-11 ${
                 item.section === active
                   ? "bg-primary/[0.08] font-semibold text-primary"
                   : "font-medium text-muted-foreground hover:bg-secondary"

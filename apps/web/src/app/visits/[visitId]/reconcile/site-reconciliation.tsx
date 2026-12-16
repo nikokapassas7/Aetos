@@ -13,6 +13,7 @@ import {
   WorkspaceShell,
 } from "@/components/workspace-shell";
 import { REGISTER_FIELD_LABELS } from "../../../projects/[projectId]/changes/change-review";
+import { formatDateTime } from "@/lib/format";
 
 const inputClass =
   "mt-1 w-full rounded-lg border border-input bg-background px-3 py-2 text-sm font-normal";
@@ -171,36 +172,19 @@ function Content({ visitId }: { visitId: Id<"siteVisits"> }) {
               aria-label="Equipment to check"
               className="mt-6 rounded-2xl border border-border bg-card p-5"
             >
-              <h2 className="text-[15px] font-semibold">
-                Project equipment to check on this visit ({data.targets.length})
-              </h2>
-              <ul className="mt-2 grid gap-1 text-sm sm:grid-cols-2">
-                {data.equipment.map((item) => (
-                  <li key={item._id}>
-                    <label className="flex items-center gap-2">
-                      <input
-                        checked={data.targets.includes(item._id)}
-                        onChange={(event) =>
-                          run(() =>
-                            setTargets({
-                              firmId: workspace!.firmId,
-                              visitId,
-                              equipmentIds: event.target.checked
-                                ? [...data.targets, item._id]
-                                : data.targets.filter((id) => id !== item._id),
-                            }),
-                          )
-                        }
-                        type="checkbox"
-                      />
-                      {item.label}
-                      <span className="text-xs text-muted-foreground">
-                        {[item.room, item.system].filter(Boolean).join(" · ")}
-                      </span>
-                    </label>
-                  </li>
-                ))}
-              </ul>
+              <EquipmentChecklist
+                equipment={data.equipment}
+                onChange={(equipmentIds) =>
+                  run(() =>
+                    setTargets({
+                      firmId: workspace!.firmId,
+                      visitId,
+                      equipmentIds,
+                    }),
+                  )
+                }
+                targets={data.targets}
+              />
             </section>
 
             <section
@@ -402,7 +386,7 @@ function Content({ visitId }: { visitId: Id<"siteVisits"> }) {
                       </p>
                       <p className="text-xs text-muted-foreground">
                         {item.note} · {item.recordedByLabel} ·{" "}
-                        {new Date(item.recordedAt).toLocaleString()}
+                        {formatDateTime(item.recordedAt)}
                         {item.snapshot.evidenceNames.length
                           ? ` · Evidence: ${item.snapshot.evidenceNames.join(", ")}`
                           : ""}
@@ -513,5 +497,118 @@ function Content({ visitId }: { visitId: Id<"siteVisits"> }) {
         )}
       </div>
     </WorkspaceShell>
+  );
+}
+
+type ChecklistItem = {
+  _id: string;
+  label: string;
+  room?: string;
+  system?: string;
+};
+
+/**
+ * Equipment to check on a visit, grouped by room, with a filter and a
+ * select-all per room so a long list never has to be ticked one by one.
+ */
+function EquipmentChecklist<T extends ChecklistItem>({
+  equipment,
+  targets,
+  onChange,
+}: {
+  equipment: T[];
+  targets: T["_id"][];
+  onChange: (ids: T["_id"][]) => void;
+}) {
+  const [filter, setFilter] = useState("");
+  const query = filter.trim().toLowerCase();
+  const visible = query
+    ? equipment.filter((item) =>
+        [item.label, item.room, item.system]
+          .filter(Boolean)
+          .join(" ")
+          .toLowerCase()
+          .includes(query),
+      )
+    : equipment;
+  const groups = new Map<string, T[]>();
+  for (const item of visible) {
+    const key = item.room || "No room";
+    groups.set(key, [...(groups.get(key) ?? []), item]);
+  }
+  const chosen = new Set<string>(targets);
+  const setMany = (ids: T["_id"][], on: boolean) =>
+    onChange(
+      on
+        ? [...targets, ...ids.filter((id) => !chosen.has(id))]
+        : targets.filter((id) => !ids.includes(id)),
+    );
+  return (
+    <>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="text-[15px] font-semibold">
+          Project equipment to check on this visit ({targets.length} of{" "}
+          {equipment.length})
+        </h2>
+        <input
+          aria-label="Filter equipment"
+          className="h-9 w-full rounded-lg border border-input bg-background px-3 text-sm sm:w-64"
+          onChange={(event) => setFilter(event.target.value)}
+          placeholder="Filter by tag, room or system"
+          type="search"
+          value={filter}
+        />
+      </div>
+      {visible.length === 0 ? (
+        <p className="mt-3 text-sm text-muted-foreground">
+          No equipment matches “{filter}”.
+        </p>
+      ) : null}
+      <div className="mt-3 grid gap-4">
+        {[...groups].map(([room, items]) => {
+          const ids = items.map((item) => item._id);
+          const all = ids.every((id) => chosen.has(id));
+          return (
+            <fieldset key={room}>
+              <legend className="flex w-full items-center justify-between gap-3 border-b border-border pb-1.5 text-[13px] font-semibold">
+                <span>
+                  {room}{" "}
+                  <span className="font-normal text-muted-foreground">
+                    ({ids.filter((id) => chosen.has(id)).length} of {ids.length}
+                    )
+                  </span>
+                </span>
+                <button
+                  className="text-[13px] font-medium text-primary hover:underline"
+                  onClick={() => setMany(ids, !all)}
+                  type="button"
+                >
+                  {all ? "Clear all" : `Select all in ${room}`}
+                </button>
+              </legend>
+              <ul className="mt-2 grid gap-1 text-sm sm:grid-cols-2">
+                {items.map((item) => (
+                  <li key={item._id}>
+                    <label className="flex min-h-8 items-center gap-2">
+                      <input
+                        checked={chosen.has(item._id)}
+                        onChange={(event) =>
+                          setMany([item._id], event.target.checked)
+                        }
+                        type="checkbox"
+                      />
+                      {item.label}
+                      <span className="text-xs text-muted-foreground">
+                        {item.system}
+                      </span>
+                    </label>
+                  </li>
+                ))}
+              </ul>
+            </fieldset>
+          );
+        })}
+      </div>
+    </>
   );
 }

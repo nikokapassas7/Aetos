@@ -13,6 +13,7 @@ import {
   parseValue,
   useSpecVocabulary,
 } from "./changes/change-review";
+import { formatDateTime } from "@/lib/format";
 
 type Scope = {
   firmId: Id<"firms">;
@@ -345,7 +346,7 @@ export function EquipmentSpecifications(scope: Scope) {
             </p>
             <p className="text-xs text-muted-foreground">
               {source.check
-                ? `Last human check: ${new Date(source.check.checkedAt).toLocaleString()} · ${source.check.actorLabel || "Project member"} · ${source.check.reason}`
+                ? `Last human check: ${formatDateTime(source.check.checkedAt)} · ${source.check.actorLabel || "Project member"} · ${source.check.reason}`
                 : "No human source check recorded."}
             </p>
             <form
@@ -562,11 +563,14 @@ function ValueRow({ item }: { item: Specification }) {
         <span className="col-span-2 truncate text-xs text-muted-foreground sm:col-span-1">
           {sourceLine}
         </span>
-        <span
-          className={`hidden rounded-full border px-2 py-0.5 text-xs sm:inline ${item.sourceNeedsReview ? "border-warning/50 text-warning" : "border-primary/30 text-primary"}`}
-        >
-          {item.sourceNeedsReview ? "Source check" : "Current"}
-        </span>
+        {/* Only values that need attention get a badge; current is the norm. */}
+        {item.sourceNeedsReview ? (
+          <span className="hidden rounded-full border border-warning/50 px-2 py-0.5 text-xs text-warning sm:inline">
+            Source check
+          </span>
+        ) : (
+          <span className="hidden sm:inline" />
+        )}
       </summary>
       <div className="px-4 pb-4">
         <ValueCard item={item} />
@@ -611,18 +615,17 @@ function ValueCard({ item }: { item: Specification }) {
       <p className="text-xs text-muted-foreground">
         Last source check:{" "}
         {item.source?.check
-          ? new Date(item.source.check.checkedAt).toLocaleString()
+          ? formatDateTime(item.source.check.checkedAt)
           : "Never"}
       </p>
       <p className="mt-2 text-xs text-muted-foreground">
         Proposed by {item.createdByLabel || "Project member"} ·{" "}
-        {new Date(item.createdAt).toLocaleString()} · {item.reason}
+        {formatDateTime(item.createdAt)} · {item.reason}
       </p>
       {item.approval ? (
         <p className="mt-1 text-xs text-muted-foreground">
           Approved by {item.approval.reviewedByLabel || "Authorized reviewer"} ·{" "}
-          {new Date(item.approval.reviewedAt).toLocaleString()} ·{" "}
-          {item.approval.reason}
+          {formatDateTime(item.approval.reviewedAt)} · {item.approval.reason}
         </p>
       ) : null}
       <details className="mt-2 text-xs text-muted-foreground">

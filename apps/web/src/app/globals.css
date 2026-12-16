@@ -5,6 +5,17 @@
 @custom-variant dark (&:is(.dark *));
 
 :root {
+  /* Motion tokens. Every transition uses these (see the UX skill in
+     .agents/skills/charles-ux-animation). */
+  --ease-out-ui: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-in-out-ui: cubic-bezier(0.77, 0, 0.175, 1);
+  --duration-press: 150ms;
+  --duration-hover: 150ms;
+  --duration-modal: 220ms;
+  --duration-modal-exit: 160ms;
+  --duration-drawer: 260ms;
+  --duration-drawer-exit: 200ms;
+  --duration-move: 240ms;
   --font-ui:
     "Instrument Sans Variable", ui-sans-serif, system-ui, -apple-system,
     BlinkMacSystemFont, "Segoe UI", sans-serif;
@@ -169,18 +180,88 @@
     0 0 0 1px rgba(88, 123, 224, 0.2), 0 10px 30px rgba(59, 87, 154, 0.16);
 }
 
-/* Lift only cards that are links or buttons; working panels stay still. */
+/* Cards that are links get a border and shadow on hover. They do not move,
+   so the pointer never slides off the edge, and touch screens skip it. */
 .card-link {
   transition:
-    transform 160ms ease,
-    box-shadow 160ms ease,
-    border-color 160ms ease;
+    box-shadow var(--duration-hover) ease,
+    border-color var(--duration-hover) ease;
 }
 
-.card-link:hover {
-  transform: translateY(-2px);
-  border-color: color-mix(in oklch, var(--primary), transparent 60%);
-  box-shadow: var(--shadow-glow);
+@media (hover: hover) and (pointer: fine) {
+  .card-link:hover {
+    border-color: color-mix(in oklch, var(--primary), transparent 60%);
+    box-shadow: var(--shadow-glow);
+  }
+}
+
+/* Modals fade in from 97% scale; the side drawer slides in from the right.
+   Exits are shorter and use the same curve. Native <dialog> elements animate
+   their display and top-layer change with allow-discrete. */
+dialog.motion-modal,
+dialog.motion-drawer {
+  opacity: 0;
+  transition:
+    opacity var(--duration-modal-exit) var(--ease-out-ui),
+    scale var(--duration-modal-exit) var(--ease-out-ui),
+    translate var(--duration-drawer-exit) var(--ease-out-ui),
+    display var(--duration-drawer-exit) allow-discrete,
+    overlay var(--duration-drawer-exit) allow-discrete;
+}
+dialog.motion-modal {
+  scale: 0.97;
+}
+dialog.motion-drawer {
+  translate: 100% 0;
+}
+dialog.motion-modal[open],
+dialog.motion-drawer[open] {
+  opacity: 1;
+  scale: 1;
+  translate: 0 0;
+}
+dialog.motion-modal[open] {
+  transition-duration: var(--duration-modal);
+}
+dialog.motion-drawer[open] {
+  transition-duration: var(--duration-drawer);
+}
+@starting-style {
+  dialog.motion-modal[open] {
+    opacity: 0;
+    scale: 0.97;
+  }
+  dialog.motion-drawer[open] {
+    opacity: 0;
+    translate: 100% 0;
+  }
+}
+dialog.motion-modal::backdrop,
+dialog.motion-drawer::backdrop {
+  opacity: 0;
+  transition:
+    opacity var(--duration-modal-exit) var(--ease-out-ui),
+    display var(--duration-drawer-exit) allow-discrete,
+    overlay var(--duration-drawer-exit) allow-discrete;
+}
+dialog.motion-modal[open]::backdrop,
+dialog.motion-drawer[open]::backdrop {
+  opacity: 1;
+  transition-duration: var(--duration-modal);
+}
+@starting-style {
+  dialog.motion-modal[open]::backdrop,
+  dialog.motion-drawer[open]::backdrop {
+    opacity: 0;
+  }
+}
+
+/* Touch screens: form fields are at least 44px tall so a thumb can hit them. */
+@media (pointer: coarse) {
+  select,
+  input:not([type="checkbox"], [type="radio"], [type="file"]) {
+    min-height: 44px;
+  }
 }
 
 /* Dates, IDs, counts and other readouts. */
@@ -190,13 +271,21 @@
   letter-spacing: -0.01em;
 }
 
+/* Reduced motion: nothing slides or scales. Fades and colour changes stay,
+   and spinners keep turning so work in progress never looks frozen. */
 @media (prefers-reduced-motion: reduce) {
-  .card-link {
-    transition: none;
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
   }
-
-  .card-link:hover {
-    transform: none;
+  dialog.motion-modal,
+  dialog.motion-drawer {
+    translate: none !important;
+    scale: none !important;
+  }
+  [data-slot="button"]:active {
+    scale: none !important;
   }
 }
 

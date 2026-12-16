@@ -13,6 +13,7 @@ import {
   secondaryLink,
   type ProjectScope,
 } from "../project-page";
+import { formatDate, formatDateTime } from "@/lib/format";
 
 type Method = "email" | "portal" | "post" | "hand" | "other";
 
@@ -193,7 +194,7 @@ function Issues({ scope }: { scope: ProjectScope }) {
             </h3>
             <p className="text-xs text-muted-foreground">
               {pkg.purpose} · assembled by {pkg.createdByLabel},{" "}
-              {new Date(pkg.createdAt).toLocaleString()}
+              {formatDateTime(pkg.createdAt)}
               {pkg.reissueReason ? ` · Reissue: ${pkg.reissueReason}` : ""}
             </p>
             {pkg.override ? (
@@ -218,7 +219,7 @@ function Issues({ scope }: { scope: ProjectScope }) {
             <ul className="grid gap-2 text-xs">
               {pkg.transmittals.map((t) => (
                 <li className="rounded-lg border border-border p-2" key={t._id}>
-                  Sent {new Date(t.sentAt).toLocaleString()} by {t.method} to{" "}
+                  Sent {formatDateTime(t.sentAt)} by {t.method} to{" "}
                   {t.recipients
                     .map((r) =>
                       r.organisation ? `${r.name} (${r.organisation})` : r.name,
@@ -230,8 +231,7 @@ function Issues({ scope }: { scope: ProjectScope }) {
                   {t.events.map((event) => (
                     <p key={event._id}>
                       {event.action.replace("_", " ")}: {event.detail} (
-                      {event.actorLabel},{" "}
-                      {new Date(event.occurredAt).toLocaleDateString()})
+                      {event.actorLabel}, {formatDate(event.occurredAt)})
                     </p>
                   ))}
                   {data.canIssue ? (

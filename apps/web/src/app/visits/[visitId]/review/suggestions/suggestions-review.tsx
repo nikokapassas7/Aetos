@@ -7,6 +7,7 @@ import { api } from "../../../../../../../../convex/_generated/api";
 import type { Id } from "../../../../../../../../convex/_generated/dataModel";
 import { Button } from "@/components/ui/button";
 import { SignedInOnly, WorkspaceShell } from "@/components/workspace-shell";
+import { formatDateTime } from "@/lib/format";
 
 export function SuggestionReview({ visitId }: { visitId: string }) {
   return (
@@ -342,7 +343,7 @@ function SuggestionContent({ visitId }: { visitId: Id<"siteVisits"> }) {
                                 : ""}
                               {" · "}
                               {decision.actor} ·{" "}
-                              {new Date(decision.decidedAt).toLocaleString()}
+                              {formatDateTime(decision.decidedAt)}
                             </li>
                           ))}
                         </ol>
@@ -462,7 +463,7 @@ function SuggestionContent({ visitId }: { visitId: Id<"siteVisits"> }) {
                             : ""}
                           {" · "}
                           {decision.actor} ·{" "}
-                          {new Date(decision.decidedAt).toLocaleString()}
+                          {formatDateTime(decision.decidedAt)}
                         </p>
                         {decision.sourceEvidenceIds.length ? (
                           <p className="mt-1">

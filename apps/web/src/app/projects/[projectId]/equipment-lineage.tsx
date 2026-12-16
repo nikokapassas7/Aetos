@@ -3,6 +3,7 @@
 import { useQuery } from "convex/react";
 import { api } from "../../../../../../convex/_generated/api";
 import type { Id } from "../../../../../../convex/_generated/dataModel";
+import { formatDate } from "@/lib/format";
 
 export function EquipmentLineage(scope: {
   firmId: Id<"firms">;
@@ -26,7 +27,7 @@ export function EquipmentLineage(scope: {
             <p>
               {row.fileName}, row {row.rowNumber}{" "}
               <span className="text-xs text-muted-foreground">
-                · imported {new Date(row.importedAt).toLocaleDateString()} ·{" "}
+                · imported {formatDate(row.importedAt)} ·{" "}
                 {row.outcome.replace("_", " ")}
               </span>
             </p>

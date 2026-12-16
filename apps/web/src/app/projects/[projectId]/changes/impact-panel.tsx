@@ -6,6 +6,7 @@ import { api } from "../../../../../../../convex/_generated/api";
 import type { Id } from "../../../../../../../convex/_generated/dataModel";
 import { Button } from "@/components/ui/button";
 import { errorMessage, inputClass, type ProjectScope } from "../project-page";
+import { formatDate } from "@/lib/format";
 
 export const dispositionLabels: Record<string, string> = {
   open: "Not yet answered",
@@ -206,7 +207,7 @@ function ImpactLink({
       <p className="text-xs text-muted-foreground">
         {item.basis} · <strong>{dispositionLabels[item.disposition]}</strong>
         {item.reason
-          ? ` — ${item.reason} (${item.dispositionByLabel}, ${new Date(item.dispositionAt ?? 0).toLocaleDateString()})`
+          ? ` — ${item.reason} (${item.dispositionByLabel}, ${formatDate(item.dispositionAt ?? 0)})`
           : ""}
       </p>
       {approved ? (

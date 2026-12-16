@@ -59,7 +59,7 @@ export function SiteVisitButton({ scope }: { scope: ProjectScope }) {
       </Button>
       <dialog
         aria-labelledby="site-visit-dialog-title"
-        className="m-auto w-[min(28rem,calc(100vw-2rem))] rounded-2xl border border-border bg-card p-0 text-foreground shadow-[var(--shadow-1)] backdrop:bg-black/40"
+        className="motion-modal m-auto w-[min(28rem,calc(100vw-2rem))] rounded-2xl border border-border bg-card p-0 text-foreground shadow-[var(--shadow-1)] backdrop:bg-black/40"
         onClose={() => {
           setTitle("");
           setPlannedDate("");
@@ -106,7 +106,7 @@ export function SiteVisitButton({ scope }: { scope: ProjectScope }) {
             <Button onClick={close} type="button" variant="ghost">
               Cancel
             </Button>
-            <Button disabled={saving} type="submit">
+            <Button disabled={saving} pending={saving} type="submit">
               {saving ? "Setting up…" : "Set up visit"}
             </Button>
           </div>
