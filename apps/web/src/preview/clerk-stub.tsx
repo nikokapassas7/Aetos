@@ -84,3 +84,8 @@ export function SignIn() {
   return <p>Preview mode: you are signed in as a synthetic person.</p>;
 }
 export const SignUp = SignIn;
+
+/** The dev profile switcher reads this; the preview has no Clerk client, so it stays idle. */
+export function useClerk() {
+  return { loaded: false, client: null, session: null } as const;
+}
