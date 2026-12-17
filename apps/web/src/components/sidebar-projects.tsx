@@ -3,7 +3,7 @@
 import { ChevronDown } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useMemo, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { cn } from "@/lib/utils";
 
 const RECENT_LIMIT = 5;
@@ -117,28 +117,46 @@ export function useRecentProjects(
 /** Whether the Projects item is open; remembered per device, starts open. */
 export function useSidebarOpen() {
   const open = useStoredItem(openKey) !== "closed";
-  const toggle = () => writeItem(openKey, open ? "closed" : "open");
-  return { open, toggle };
+  // Only a click reveals the list with motion; page loads show it at rest.
+  const [clicked, setClicked] = useState(false);
+  const toggle = () => {
+    setClicked(!open);
+    writeItem(openKey, open ? "closed" : "open");
+  };
+  return { open, toggle, reveal: open && clicked };
 }
 
 export function SidebarProjectList({
   id,
   projects,
   currentId,
+  reveal = false,
 }: {
   id: string;
   projects: ProjectLink[];
   currentId?: string;
+  /** Wipe the list open (after a click). Closing is instant. */
+  reveal?: boolean;
 }) {
   if (!projects.length) {
     return (
-      <p className="py-1.5 pr-3 pl-11 text-xs text-muted-foreground" id={id}>
+      <p
+        className={cn(
+          "py-1.5 pr-3 pl-11 text-xs text-muted-foreground",
+          reveal && "reveal-wipe",
+        )}
+        id={id}
+      >
         No projects yet
       </p>
     );
   }
   return (
-    <ul aria-label="Recent projects" className="mt-0.5 mb-1" id={id}>
+    <ul
+      aria-label="Recent projects"
+      className={cn("mt-0.5 mb-1", reveal && "reveal-wipe")}
+      id={id}
+    >
       {projects.map((project) => {
         const current = project._id === currentId;
         return (

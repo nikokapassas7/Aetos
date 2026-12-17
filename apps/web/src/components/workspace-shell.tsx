@@ -263,6 +263,7 @@ export function WorkspaceShell({
                     currentId={currentProjectId}
                     id="sidebar-recent-projects"
                     projects={recentProjects}
+                    reveal={projectsOpen.reveal}
                   />
                 ) : null}
               </div>
