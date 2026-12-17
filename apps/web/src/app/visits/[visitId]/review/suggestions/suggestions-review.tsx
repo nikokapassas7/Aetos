@@ -129,7 +129,7 @@ function SuggestionContent({ visitId }: { visitId: Id<"siteVisits"> }) {
       <div className="max-w-5xl">
         <p className="mt-8">
           <Link
-            className="text-sm text-primary underline"
+            className="text-action text-sm"
             href={`/visits/${visitId}/review`}
           >
             ← Evidence review
@@ -233,7 +233,7 @@ function SuggestionContent({ visitId }: { visitId: Id<"siteVisits"> }) {
                             return (
                               <li key={evidenceId}>
                                 <Link
-                                  className="text-primary underline"
+                                  className="text-action"
                                   href={`/visits/${visitId}/review#evidence-${evidenceId}`}
                                 >
                                   Open {source?.sourceName ?? "source evidence"}
@@ -473,7 +473,7 @@ function SuggestionContent({ visitId }: { visitId: Id<"siteVisits"> }) {
                               );
                               return (
                                 <Link
-                                  className="mr-3 text-primary underline"
+                                  className="text-action mr-3"
                                   href={`/visits/${visitId}/review#evidence-${evidenceId}`}
                                   key={evidenceId}
                                 >

@@ -1,5 +1,7 @@
 "use client";
 
+import { buttonVariants } from "@/components/ui/button-variants";
+
 export default function ProjectError({
   reset,
 }: {
@@ -15,7 +17,7 @@ export default function ProjectError({
           your project list.
         </p>
         <button
-          className="mt-5 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground"
+          className={buttonVariants({ size: "lg", className: "mt-5" })}
           onClick={reset}
           type="button"
         >

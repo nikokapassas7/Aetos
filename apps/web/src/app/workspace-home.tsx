@@ -23,6 +23,7 @@ import {
   localToday,
 } from "@/components/ui/panel";
 import { ProjectRow } from "./projects/project-row";
+import { buttonVariants } from "@/components/ui/button-variants";
 
 function greeting() {
   const hour = new Date().getHours();
@@ -324,7 +325,7 @@ function FirstProject() {
             by room and system, with the document each value came from.
           </p>
           <Link
-            className="mt-6 inline-flex h-10 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground transition hover:brightness-110"
+            className={buttonVariants({ size: "lg", className: "mt-6" })}
             href="/projects?new=1"
           >
             Create a project

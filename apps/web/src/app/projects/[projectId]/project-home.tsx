@@ -17,6 +17,7 @@ import {
   markerState,
   useMilestones,
 } from "./project-timeline";
+import { buttonVariants } from "@/components/ui/button-variants";
 
 // The project home summarises work owned by other screens. It never edits:
 // every item links to the screen where the work is done.
@@ -255,17 +256,11 @@ function NeedsAttention({
           {items.length > MAX_ATTENTION ? (
             <p className="mt-3 text-xs text-muted-foreground">
               And {items.length - MAX_ATTENTION} more on the{" "}
-              <Link
-                className="text-primary hover:underline"
-                href={`${base}/delivery`}
-              >
+              <Link className="text-inline" href={`${base}/delivery`}>
                 Deliverables
               </Link>{" "}
               and{" "}
-              <Link
-                className="text-primary hover:underline"
-                href={`${base}/changes`}
-              >
+              <Link className="text-inline" href={`${base}/changes`}>
                 Changes
               </Link>{" "}
               tabs.
@@ -435,13 +430,19 @@ function RegisterCard({
       )}
       <div className="mt-4 flex flex-wrap gap-2">
         <Link
-          className="inline-flex h-8 items-center rounded-lg border border-border px-3 text-[13px] font-medium transition-colors hover:bg-secondary"
+          className={buttonVariants({
+            variant: "outline",
+            className: "px-3 text-[13px]",
+          })}
           href={`${base}/import`}
         >
           Import schedule
         </Link>
         <Link
-          className="inline-flex h-8 items-center rounded-lg border border-border px-3 text-[13px] font-medium transition-colors hover:bg-secondary"
+          className={buttonVariants({
+            variant: "outline",
+            className: "px-3 text-[13px]",
+          })}
           href={`${base}/equipment`}
         >
           Search equipment

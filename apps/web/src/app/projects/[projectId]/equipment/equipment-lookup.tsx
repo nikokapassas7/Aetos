@@ -25,6 +25,7 @@ import { ProjectActions } from "../project-page";
 import { useKeptValue } from "@/lib/use-kept-value";
 import { cn } from "@/lib/utils";
 import { AddEquipmentDialog, EquipmentDrawer } from "./equipment-drawer";
+import { buttonVariants } from "@/components/ui/button-variants";
 
 // Matches UNASSIGNED in convex/projectLookup.ts.
 const UNASSIGNED = "__unassigned__";
@@ -298,10 +299,7 @@ function LookupContent() {
       <p className="mt-2 text-sm text-muted-foreground">
         This project may have been removed or you may not have access to it.
       </p>
-      <Link
-        className="mt-4 inline-block text-sm text-primary underline"
-        href="/projects"
-      >
+      <Link className="text-action mt-4 text-sm" href="/projects">
         Back to projects
       </Link>
     </section>
@@ -344,10 +342,7 @@ function LookupContent() {
                   .join(" · ") || "All rooms and systems"}
               </p>
             </div>
-            <Link
-              className="shrink-0 text-xs text-primary underline"
-              href={fullHref}
-            >
+            <Link className="text-action shrink-0 text-xs" href={fullHref}>
               Full view
             </Link>
           </div>
@@ -399,7 +394,7 @@ function LookupContent() {
               Pop out
             </Button>
             <Link
-              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border bg-background px-3 text-sm font-medium hover:bg-muted"
+              className={buttonVariants({ variant: "outline", size: "md" })}
               href={`/projects/${projectId}/import`}
             >
               <FileUp aria-hidden="true" className="size-4" />
@@ -586,7 +581,7 @@ function Results({
         </p>
         <div className="mt-5 flex flex-wrap justify-center gap-2">
           <Link
-            className="inline-flex h-10 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:brightness-110"
+            className={buttonVariants({ size: "lg" })}
             href={`/projects/${projectId}/import`}
           >
             <FileUp aria-hidden="true" className="size-4" />

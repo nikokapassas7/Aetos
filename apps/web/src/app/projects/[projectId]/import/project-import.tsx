@@ -667,7 +667,7 @@ function ImportDetail({
             Send differences to change review
           </Button>
           <Link
-            className="text-xs text-primary underline"
+            className="text-action text-xs"
             href={`/projects/${scope.projectId}/changes`}
           >
             Open change review

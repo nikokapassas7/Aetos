@@ -97,7 +97,7 @@ function Body({ scope }: { scope: ProjectScope }) {
     return (
       <p className="mt-6 text-sm text-muted-foreground">
         This deliverable was not found.{" "}
-        <Link className="text-primary underline" href={back}>
+        <Link className="text-inline" href={back}>
           Back to deliverables
         </Link>
       </p>
@@ -106,7 +106,7 @@ function Body({ scope }: { scope: ProjectScope }) {
   return (
     <div className="mt-6">
       <Link
-        className="inline-flex items-center gap-1.5 text-[13px] text-muted-foreground hover:text-foreground"
+        className="text-action text-[13px] text-muted-foreground hover:bg-secondary hover:text-foreground"
         href={back}
       >
         <ArrowLeft aria-hidden="true" className="size-4" />
@@ -655,7 +655,7 @@ function ChangeLog({ view }: { view: View }) {
       )}
       {view.events.length > 6 ? (
         <button
-          className="mt-3 text-[13px] font-medium text-primary hover:underline"
+          className="text-action mt-3 text-[13px]"
           onClick={() => setAll(!all)}
           type="button"
         >

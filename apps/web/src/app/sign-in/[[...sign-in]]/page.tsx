@@ -1,6 +1,7 @@
 import { SignIn } from "@clerk/nextjs";
 import Link from "next/link";
 import { BrandLockup } from "@/components/brand-mark";
+import { buttonVariants } from "@/components/ui/button-variants";
 
 export default async function SignInPage({
   searchParams,
@@ -21,7 +22,7 @@ export default async function SignInPage({
             records are available until sign-in and firm access are configured.
           </p>
           <Link
-            className="mt-6 inline-flex rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground"
+            className={buttonVariants({ size: "lg", className: "mt-6" })}
             href="/"
           >
             Back to preview

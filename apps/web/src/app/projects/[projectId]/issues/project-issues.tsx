@@ -236,7 +236,7 @@ function Issues({ scope }: { scope: ProjectScope }) {
                   ))}
                   {data.canIssue ? (
                     <button
-                      className="mt-1 text-primary underline"
+                      className="text-action mt-1"
                       onClick={() => {
                         const detail = window.prompt(
                           "Receipt evidence (who confirmed, how)?",

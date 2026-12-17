@@ -126,7 +126,7 @@ function PreparationContent({ visitId }: { visitId: Id<"siteVisits"> }) {
       <div className="max-w-4xl">
         <p className="mt-8">
           <Link
-            className="text-sm text-primary underline"
+            className="text-action text-sm"
             href={
               visit?.project
                 ? `/projects/${visit.project._id}/visits`
@@ -167,7 +167,7 @@ function PreparationContent({ visitId }: { visitId: Id<"siteVisits"> }) {
               </p>
               <p className="mt-4">
                 <Link
-                  className="text-sm font-medium text-primary underline"
+                  className="text-action text-sm"
                   href={`/visits/${visitId}/review`}
                 >
                   Upload and review evidence

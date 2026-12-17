@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { BrandLockup } from "@/components/brand-mark";
 import { MembersWorkspace } from "./members-workspace";
+import { buttonVariants } from "@/components/ui/button-variants";
 
 export default function FirmMembersPage() {
   if (!process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY) {
@@ -14,7 +15,7 @@ export default function FirmMembersPage() {
             preview does not include account or firm membership data.
           </p>
           <Link
-            className="mt-6 inline-flex rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground transition hover:brightness-110"
+            className={buttonVariants({ size: "lg", className: "mt-6" })}
             href="/"
           >
             Return to dashboard

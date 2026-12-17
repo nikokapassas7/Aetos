@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { api } from "../../../../../../../convex/_generated/api";
 import type { Id } from "../../../../../../../convex/_generated/dataModel";
+import { buttonVariants } from "@/components/ui/button-variants";
 import { ProjectPage, type ProjectScope } from "../project-page";
 
 const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "medium" });
@@ -91,21 +92,21 @@ function VisitList({ scope }: { scope: ProjectScope }) {
                 value={visit.plannedDate}
                 visitId={visit._id}
               />
-              <div className="flex flex-wrap gap-3 text-sm">
+              <div className="flex flex-wrap gap-2">
                 <Link
-                  className="text-primary underline"
+                  className={buttonVariants({ variant: "outline", size: "sm" })}
                   href={`/visits/${visit._id}/prepare`}
                 >
                   Prepare
                 </Link>
                 <Link
-                  className="text-primary underline"
+                  className={buttonVariants({ variant: "outline", size: "sm" })}
                   href={`/visits/${visit._id}/review`}
                 >
                   Review evidence
                 </Link>
                 <Link
-                  className="text-primary underline"
+                  className={buttonVariants({ variant: "outline", size: "sm" })}
                   href={`/visits/${visit._id}/reconcile`}
                 >
                   Reconcile

@@ -17,6 +17,7 @@ import {
 } from "../project-page";
 import { dispositionLabels } from "../changes/impact-panel";
 import { formatDateTime } from "@/lib/format";
+import { buttonVariants } from "@/components/ui/button-variants";
 
 type Status = "pending" | "returned" | "approved" | "rejected" | "withdrawn";
 
@@ -38,7 +39,7 @@ export function ProjectImpact() {
     <ProjectPage
       actions={
         <Link
-          className="inline-flex h-9 items-center rounded-lg border border-border px-3 text-sm font-medium hover:bg-muted"
+          className={buttonVariants({ variant: "outline", size: "md" })}
           href={`/projects/${projectId}/changes`}
         >
           Back to change review
@@ -99,7 +100,7 @@ function Deliverables({ scope }: { scope: ProjectScope }) {
           : "No unanswered change impacts. "}
         This is not an assurance that every affected output has been found.{" "}
         <Link
-          className="text-primary underline"
+          className="text-inline"
           href={`/projects/${scope.projectId}/delivery`}
         >
           Stages and assignments
@@ -285,7 +286,7 @@ function Timeline({ scope }: { scope: ProjectScope }) {
                 </p>
               ) : null}
               <Link
-                className="mt-1 inline-block text-xs text-primary underline"
+                className="text-action mt-1 text-xs"
                 href={`/projects/${scope.projectId}/changes`}
               >
                 Open in change review

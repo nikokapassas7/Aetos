@@ -316,7 +316,7 @@ function Content({ visitId }: { visitId: Id<"siteVisits"> }) {
                     <p className="text-muted-foreground">
                       No uploaded evidence yet.{" "}
                       <Link
-                        className="text-primary underline"
+                        className="text-inline"
                         href={`/visits/${visitId}/review`}
                       >
                         Upload evidence
@@ -404,7 +404,7 @@ function Content({ visitId }: { visitId: Id<"siteVisits"> }) {
                         <p className="text-xs">
                           Change proposal: {item.proposalStatus}.{" "}
                           <Link
-                            className="text-primary underline"
+                            className="text-inline"
                             href={`/projects/${data.projectId}/changes`}
                           >
                             Open change review
@@ -579,7 +579,7 @@ function EquipmentChecklist<T extends ChecklistItem>({
                   </span>
                 </span>
                 <button
-                  className="text-[13px] font-medium text-primary hover:underline"
+                  className="text-action text-[13px]"
                   onClick={() => setMany(ids, !all)}
                   type="button"
                 >

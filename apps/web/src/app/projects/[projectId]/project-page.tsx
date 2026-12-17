@@ -20,6 +20,7 @@ import {
 } from "@/components/workspace-shell";
 import { ProjectHeader } from "./project-header";
 import { currentTab, ProjectTabs } from "./project-tabs";
+import { buttonVariants } from "@/components/ui/button-variants";
 
 export type ProjectScope = { firmId: Id<"firms">; projectId: Id<"projects"> };
 
@@ -27,8 +28,10 @@ export const inputClass =
   "mt-1 w-full rounded-lg border border-input bg-background px-3 py-2 text-sm font-normal";
 
 /** A quiet link styled like an outline button, for tab-bar actions. */
-export const secondaryLink =
-  "inline-flex h-9 items-center gap-1.5 rounded-lg border border-border bg-background px-3 text-sm font-medium hover:bg-muted";
+export const secondaryLink = buttonVariants({
+  variant: "outline",
+  size: "md",
+});
 
 type FrameContext = {
   scope: ProjectScope;
@@ -110,10 +113,7 @@ function FrameContent({ children }: { children: ReactNode }) {
             <p className="mt-2 text-sm text-muted-foreground">
               This project may have been removed or you may not have access.
             </p>
-            <Link
-              className="mt-4 inline-block text-sm text-primary underline"
-              href="/projects"
-            >
+            <Link className="text-action mt-4 text-sm" href="/projects">
               Back to projects
             </Link>
           </section>

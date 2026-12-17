@@ -195,6 +195,54 @@
   }
 }
 
+/* Text actions: links and small buttons that read as text, never as a
+   web link. No underline; on hover they get a soft tinted pill, the same
+   treatment everywhere. .text-action stands alone (its own line or next to
+   buttons); .text-inline sits inside a sentence. Both live in the components
+   layer so spacing utilities on the element still win. */
+@layer components {
+  .text-action,
+  .text-inline {
+    color: var(--primary);
+    font-weight: 500;
+    text-decoration: none;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    transition:
+      background-color var(--duration-hover) var(--ease-out-ui),
+      color var(--duration-hover) var(--ease-out-ui);
+  }
+  .text-action {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    margin-inline: -0.375rem;
+    padding: 0.125rem 0.375rem;
+  }
+  .text-inline {
+    margin-inline: -0.125rem;
+    padding-inline: 0.125rem;
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
+  }
+  .text-action:focus-visible,
+  .text-inline:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 1px;
+  }
+  .text-action:disabled,
+  .text-action[aria-disabled="true"] {
+    opacity: 0.5;
+    pointer-events: none;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .text-action:hover,
+    .text-inline:hover {
+      background-color: color-mix(in oklch, var(--primary), transparent 90%);
+    }
+  }
+}
+
 /* Modals fade in from 97% scale; the side drawer slides in from the right.
    Exits are shorter and use the same curve. Native <dialog> elements animate
    their display and top-layer change with allow-discrete. */

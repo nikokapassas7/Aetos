@@ -57,10 +57,7 @@ export function PanelLink({
   children: ReactNode;
 }) {
   return (
-    <Link
-      className="inline-flex items-center gap-1 text-[13px] font-medium text-primary hover:underline"
-      href={href}
-    >
+    <Link className="text-action text-[13px]" href={href}>
       {children}
       <ArrowRight aria-hidden="true" className="size-3.5" />
     </Link>

@@ -16,10 +16,18 @@ import {
   UsersRound,
 } from "lucide-react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useEffect, type ReactNode } from "react";
 import { api } from "../../../../convex/_generated/api";
 import { BrandLockup } from "@/components/brand-mark";
+import {
+  SidebarExpandButton,
+  SidebarProjectList,
+  useRecentProjects,
+  useSidebarOpen,
+} from "@/components/sidebar-projects";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { buttonVariants } from "@/components/ui/button-variants";
 
 export type WorkspaceSection = "home" | "projects" | "team";
 export type Crumb = { label: string; href?: string };
@@ -81,7 +89,7 @@ export function SignedInOnly({ children }: { children: ReactNode }) {
             Your firm’s projects stay protected until you sign in.
           </p>
           <Link
-            className="mt-6 inline-flex rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground transition hover:brightness-110"
+            className={buttonVariants({ size: "lg", className: "mt-6" })}
             href="/sign-in"
           >
             Sign in
@@ -144,6 +152,10 @@ export function WorkspaceShell({
     workspace ? { firmId: workspace.firmId } : "skip",
   );
   const { user } = useUser();
+  const pathname = usePathname();
+  const { currentId: currentProjectId, recent: recentProjects } =
+    useRecentProjects(workspace?.firmId, projects);
+  const projectsOpen = useSidebarOpen();
   const canManageTeam =
     workspace?.role === "owner" || workspace?.role === "admin";
   const firmName = workspace?.name ?? "Your firm";
@@ -204,30 +216,58 @@ export function WorkspaceShell({
           <p className="px-3 pb-2 text-xs font-semibold tracking-[0.14em] text-muted-foreground uppercase">
             Workspace
           </p>
-          {navItems.map((item) => (
-            <Link
-              aria-current={item.section === active ? "page" : undefined}
-              className={`mt-1 flex h-10 items-center gap-3 rounded-lg px-3 text-[13px] transition-colors ${
-                item.section === active
-                  ? "bg-primary/[0.08] font-semibold text-primary"
-                  : "font-medium text-muted-foreground hover:bg-secondary hover:text-foreground"
-              }`}
-              href={item.href}
-              key={item.href}
-            >
-              <item.icon
-                aria-hidden="true"
-                className="size-[17px]"
-                strokeWidth={1.9}
-              />
-              {item.label}
-              {item.count !== undefined ? (
-                <span className="ml-auto rounded-md bg-secondary px-1.5 py-0.5 text-xs font-semibold text-muted-foreground">
-                  {item.count}
-                </span>
-              ) : null}
-            </Link>
-          ))}
+          {navItems.map((item) => {
+            const isActive = item.section === active;
+            const expandable = item.section === "projects";
+            return (
+              <div key={item.href}>
+                <div
+                  className={`group/row mt-1 flex h-10 items-center rounded-lg text-[13px] transition-colors duration-(--duration-hover) ${
+                    isActive
+                      ? "bg-primary/[0.08] font-semibold text-primary"
+                      : "font-medium text-muted-foreground hover:bg-secondary hover:text-foreground"
+                  }`}
+                >
+                  <Link
+                    aria-current={
+                      isActive && pathname === item.href ? "page" : undefined
+                    }
+                    className="flex h-full min-w-0 flex-1 items-center gap-3 rounded-lg px-3 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+                    href={item.href}
+                  >
+                    <item.icon
+                      aria-hidden="true"
+                      className="size-[17px] shrink-0"
+                      strokeWidth={1.9}
+                    />
+                    <span className="truncate">{item.label}</span>
+                    {item.count !== undefined ? (
+                      <span className="ml-auto rounded-md bg-secondary px-1.5 py-0.5 text-xs font-semibold text-muted-foreground">
+                        {item.count}
+                      </span>
+                    ) : null}
+                  </Link>
+                  {expandable ? (
+                    <span className="pr-1.5">
+                      <SidebarExpandButton
+                        controls="sidebar-recent-projects"
+                        label="projects"
+                        onToggle={projectsOpen.toggle}
+                        open={projectsOpen.open}
+                      />
+                    </span>
+                  ) : null}
+                </div>
+                {expandable && projectsOpen.open && recentProjects ? (
+                  <SidebarProjectList
+                    currentId={currentProjectId}
+                    id="sidebar-recent-projects"
+                    projects={recentProjects}
+                  />
+                ) : null}
+              </div>
+            );
+          })}
         </nav>
 
         <div className="mt-auto border-t border-border/70 p-4">
@@ -376,7 +416,7 @@ export function NoWorkspace() {
         invitation.
       </p>
       <Link
-        className="mt-6 inline-flex rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground transition hover:brightness-110"
+        className={buttonVariants({ size: "lg", className: "mt-6" })}
         href="/"
       >
         Set up a workspace

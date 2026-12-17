@@ -216,7 +216,7 @@ function EvidenceContent({ visitId }: { visitId: Id<"siteVisits"> }) {
       <div className="max-w-5xl">
         <p className="mt-8">
           <Link
-            className="text-sm text-primary underline"
+            className="text-action text-sm"
             href={`/visits/${visitId}/prepare`}
           >
             ← Visit preparation
@@ -242,7 +242,7 @@ function EvidenceContent({ visitId }: { visitId: Id<"siteVisits"> }) {
               </p>
               <p className="mt-4">
                 <Link
-                  className="text-sm font-medium text-primary underline"
+                  className="text-action text-sm"
                   href={`/visits/${visitId}/reconcile`}
                 >
                   Reconcile with the project record
@@ -415,7 +415,7 @@ function EvidenceContent({ visitId }: { visitId: Id<"siteVisits"> }) {
                             Transfer incomplete. This file is not confirmed as
                             stored.
                           </span>
-                          <label className="cursor-pointer underline">
+                          <label className="text-action text-amber-800 hover:bg-amber-500/15 dark:text-amber-200">
                             Retry with the same file
                             <input
                               accept="image/jpeg,image/png,image/webp,application/pdf"
@@ -466,7 +466,7 @@ function EvidenceContent({ visitId }: { visitId: Id<"siteVisits"> }) {
                         <div className="mt-4 rounded-lg border border-border p-3">
                           {item.contentType === "application/pdf" ? (
                             <a
-                              className="text-primary underline"
+                              className="text-action"
                               href={previewUrl}
                               rel="noreferrer"
                               target="_blank"

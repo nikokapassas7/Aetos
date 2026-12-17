@@ -225,7 +225,7 @@ export function EquipmentSpecifications(scope: Scope) {
             ))}
           </ul>
           <Link
-            className="mt-2 inline-block text-[13px] font-medium text-primary hover:underline"
+            className="text-action mt-2 text-[13px]"
             href={`/projects/${scope.projectId}/changes`}
           >
             Open change review →
@@ -329,7 +329,7 @@ export function EquipmentSpecifications(scope: Scope) {
             </p>
             {source.url ? (
               <a
-                className="text-primary underline"
+                className="text-action"
                 href={source.url}
                 target="_blank"
                 rel="noopener noreferrer"
@@ -598,7 +598,7 @@ function ValueCard({ item }: { item: Specification }) {
       </p>
       {item.source?.url ? (
         <a
-          className="text-primary underline"
+          className="text-action"
           href={item.source.url}
           target="_blank"
           rel="noopener noreferrer"

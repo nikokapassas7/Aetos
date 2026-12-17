@@ -1,6 +1,6 @@
 "use client";
 
-import { revLabel } from "@/lib/utils";
+import { cn, revLabel } from "@/lib/utils";
 
 import { useMutation, useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
@@ -17,6 +17,7 @@ import {
 import { api } from "../../../../../../../convex/_generated/api";
 import type { Id } from "../../../../../../../convex/_generated/dataModel";
 import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button-variants";
 import {
   CONFIRM_HOLD_MS,
   collapseAway,
@@ -469,7 +470,7 @@ function Reviewers({ queue, scope }: { queue: Queue; scope: Scope }) {
               {queue.canManageReviewers ? (
                 <button
                   aria-label={`Remove ${reviewer.label} as reviewer`}
-                  className="text-xs text-muted-foreground underline"
+                  className="text-action text-xs text-muted-foreground hover:bg-secondary hover:text-foreground"
                   disabled={busy}
                   onClick={() => void update(reviewer.subject, false)}
                   type="button"
@@ -1035,7 +1036,7 @@ export function ProposalCard({
                   <>
                     {" · "}
                     <a
-                      className="text-primary underline"
+                      className="text-inline"
                       href={source.url}
                       rel="noopener noreferrer"
                       target="_blank"
@@ -1225,7 +1226,10 @@ export function ProposalCard({
                     {editing ? "Approve corrected value" : "Approve"}
                   </Button>
                   <button
-                    className="h-10 rounded-lg px-2 text-sm font-medium text-primary hover:underline disabled:opacity-50"
+                    className={cn(
+                      buttonVariants({ variant: "ghost", size: "lg" }),
+                      "text-primary hover:text-primary",
+                    )}
                     disabled={busy || proposal.stale}
                     onClick={() => setEditing((value) => !value)}
                     type="button"
@@ -1233,7 +1237,10 @@ export function ProposalCard({
                     {editing ? "Cancel edit" : "Edit value first"}
                   </button>
                   <button
-                    className="ml-auto h-10 rounded-lg px-2 text-sm font-medium text-muted-foreground hover:text-foreground disabled:opacity-50"
+                    className={cn(
+                      buttonVariants({ variant: "ghost", size: "lg" }),
+                      "ml-auto text-muted-foreground",
+                    )}
                     disabled={busy}
                     onClick={() => {
                       setSendingBack(true);

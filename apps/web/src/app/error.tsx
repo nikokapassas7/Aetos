@@ -1,6 +1,7 @@
 "use client";
 
 import { BrandLockup } from "@/components/brand-mark";
+import { buttonVariants } from "@/components/ui/button-variants";
 
 export default function AppError({ reset }: { reset: () => void }) {
   return (
@@ -15,7 +16,7 @@ export default function AppError({ reset }: { reset: () => void }) {
           out and back in.
         </p>
         <button
-          className="mt-6 inline-flex h-10 items-center rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary/80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          className={buttonVariants({ size: "lg", className: "mt-6" })}
           onClick={reset}
           type="button"
         >
