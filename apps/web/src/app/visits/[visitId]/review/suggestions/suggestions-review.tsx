@@ -201,7 +201,7 @@ function SuggestionContent({ visitId }: { visitId: Id<"siteVisits"> }) {
                               : `Engineer decision: ${suggestion.status}`}
                           </h2>
                         </div>
-                        <span className="rounded-full bg-secondary px-3 py-1 text-xs">
+                        <span className="rounded-md bg-secondary px-3 py-1 text-xs">
                           Revision {suggestion.revision}
                         </span>
                       </div>

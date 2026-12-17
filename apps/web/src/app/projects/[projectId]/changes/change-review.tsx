@@ -197,7 +197,7 @@ function Badge({
 }) {
   return (
     <span
-      className={`inline-flex items-center rounded-full border px-2 py-0.5 text-xs leading-4 font-medium whitespace-nowrap ${
+      className={`inline-flex items-center rounded-sm border px-2 py-0.5 text-xs leading-4 font-medium whitespace-nowrap ${
         tone === "bad"
           ? "border-destructive/40 text-destructive"
           : tone === "warn"
@@ -462,7 +462,7 @@ function Reviewers({ queue, scope }: { queue: Queue; scope: Scope }) {
         <ul className="mt-3 flex flex-wrap gap-2 text-sm">
           {queue.reviewers.map((reviewer) => (
             <li
-              className="flex items-center gap-2 rounded-full border border-border px-3 py-1"
+              className="flex items-center gap-2 rounded-md border border-border px-3 py-1"
               key={reviewer.subject}
             >
               {reviewer.label}

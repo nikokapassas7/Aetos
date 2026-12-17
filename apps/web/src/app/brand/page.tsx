@@ -13,7 +13,7 @@ export default function BrandPage() {
       <div className="mx-auto max-w-5xl">
         <header className="flex items-center justify-between">
           <BrandLockup />
-          <span className="rounded-full border border-border px-3 py-1.5 text-xs font-medium text-muted-foreground">
+          <span className="rounded-md border border-border px-3 py-1.5 text-xs font-medium text-muted-foreground">
             Brand foundation · 01
           </span>
         </header>
@@ -22,7 +22,7 @@ export default function BrandPage() {
           <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(5,7,14,0.97)_0%,rgba(5,7,14,0.82)_48%,rgba(5,7,14,0.22)_100%)]" />
           <div className="absolute inset-0 bg-[url('/brand/aurora-hero.jpg')] bg-cover bg-[position:70%_55%] opacity-70" />
           <div className="relative max-w-2xl">
-            <div className="inline-flex items-center gap-3 rounded-full border border-white/20 bg-white/[0.07] px-4 py-2">
+            <div className="inline-flex items-center gap-3 rounded-md border border-white/20 bg-white/[0.07] px-4 py-2">
               <BrandMark className="size-6 brightness-0 invert" title="" />
               <span className="text-xs font-medium tracking-wide text-white/85">
                 Aetos Engineering Solutions

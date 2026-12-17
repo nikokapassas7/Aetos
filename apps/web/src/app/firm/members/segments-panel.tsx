@@ -109,7 +109,7 @@ export function SegmentsPanel({
             ) : (
               <li key={segment._id}>
                 <button
-                  className="rounded-full border border-border bg-muted/40 px-3 py-1 text-[13px] font-medium hover:bg-muted"
+                  className="rounded-md border border-border bg-muted/40 px-3 py-1 text-[13px] font-medium hover:bg-muted"
                   onClick={() => {
                     setEditing(segment._id);
                     setDraft(segment.name);

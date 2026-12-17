@@ -452,7 +452,7 @@ function LookupContent() {
                 <button
                   aria-pressed={state === option.value}
                   className={cn(
-                    "h-8 rounded-full border px-3 text-[13px] font-medium transition",
+                    "h-8 rounded-md border px-3 text-[13px] font-medium transition",
                     state === option.value
                       ? "border-primary/40 bg-primary/10 text-primary"
                       : "border-border text-muted-foreground hover:text-foreground",
@@ -865,7 +865,7 @@ function Badge({
   return (
     <span
       className={cn(
-        "inline-flex items-center rounded-full border px-2 py-0.5 text-xs leading-4 font-medium whitespace-nowrap",
+        "inline-flex items-center rounded-sm border px-2 py-0.5 text-xs leading-4 font-medium whitespace-nowrap",
         tone === "primary" && "border-primary/40 text-primary",
         tone === "warning" && "border-warning/50 text-warning",
         tone === "dashed" && "border-dashed border-muted-foreground/60",

@@ -312,7 +312,7 @@ function TimelineRail({
           style={{ left: `${todayPos}%`, top: axis - 9 }}
         >
           <span className="block size-[18px] rounded-full border-[3px] border-card bg-primary shadow-sm" />
-          <span className="absolute top-full left-1/2 mt-1 -translate-x-1/2 rounded-full bg-primary px-2 py-0.5 text-xs font-semibold whitespace-nowrap text-primary-foreground">
+          <span className="absolute top-full left-1/2 mt-1 -translate-x-1/2 rounded-sm bg-primary px-2 py-0.5 text-xs font-semibold whitespace-nowrap text-primary-foreground">
             Today
           </span>
         </li>

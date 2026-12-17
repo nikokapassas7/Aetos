@@ -160,7 +160,7 @@ function PreparationContent({ visitId }: { visitId: Id<"siteVisits"> }) {
                 Lead engineer:{" "}
                 {visit.leadSubject === user?.id ? "you" : "assigned engineer"}
               </p>
-              <p className="mt-4 inline-flex rounded-full bg-secondary px-3 py-1.5 text-xs font-medium text-secondary-foreground">
+              <p className="mt-4 inline-flex rounded-md bg-secondary px-3 py-1.5 text-xs font-medium text-secondary-foreground">
                 {visit.equipmentListState === "imported"
                   ? `${visit.equipment.length} equipment items`
                   : "Equipment list needed"}

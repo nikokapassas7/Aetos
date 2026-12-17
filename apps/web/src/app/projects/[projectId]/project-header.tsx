@@ -81,7 +81,7 @@ export function ProjectHeader({ scope }: { scope: ProjectScope }) {
             {!details.canEdit ? (
               <span
                 className={cn(
-                  "rounded-full border px-2.5 py-1 font-semibold",
+                  "rounded-sm border px-2.5 py-1 font-semibold",
                   light
                     ? "border-white/40 bg-white/15"
                     : "border-amber-500/40 bg-amber-500/10 text-amber-800 dark:text-amber-200",
@@ -94,7 +94,7 @@ export function ProjectHeader({ scope }: { scope: ProjectScope }) {
             {details.segment ? (
               <span
                 className={cn(
-                  "rounded-full border px-2.5 py-1 font-semibold",
+                  "rounded-sm border px-2.5 py-1 font-semibold",
                   light
                     ? "border-white/40 bg-white/15"
                     : "border-border bg-muted text-muted-foreground",
@@ -106,7 +106,7 @@ export function ProjectHeader({ scope }: { scope: ProjectScope }) {
             {phase ? (
               <span
                 className={cn(
-                  "rounded-full border px-2.5 py-1 font-semibold",
+                  "rounded-sm border px-2.5 py-1 font-semibold",
                   light
                     ? "border-white/40 bg-white/15"
                     : "border-primary/30 bg-primary/10 text-primary",
@@ -118,7 +118,7 @@ export function ProjectHeader({ scope }: { scope: ProjectScope }) {
             {details.status !== "active" ? (
               <span
                 className={cn(
-                  "rounded-full border px-2.5 py-1 font-semibold",
+                  "rounded-sm border px-2.5 py-1 font-semibold",
                   light
                     ? "border-white/40 bg-white/15"
                     : "border-border bg-muted text-muted-foreground",

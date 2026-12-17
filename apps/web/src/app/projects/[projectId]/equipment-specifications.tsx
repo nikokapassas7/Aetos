@@ -565,7 +565,7 @@ function ValueRow({ item }: { item: Specification }) {
         </span>
         {/* Only values that need attention get a badge; current is the norm. */}
         {item.sourceNeedsReview ? (
-          <span className="hidden rounded-full border border-warning/50 px-2 py-0.5 text-xs text-warning sm:inline">
+          <span className="hidden rounded-sm border border-warning/50 px-2 py-0.5 text-xs text-warning sm:inline">
             Source check
           </span>
         ) : (
@@ -587,7 +587,7 @@ function ValueCard({ item }: { item: Specification }) {
           {fieldLabel(item.field)}: {String(item.value)}
           {item.unit ? ` ${item.unit}` : ""}
         </strong>
-        <span className="rounded-full border border-border px-2 py-1 text-xs">
+        <span className="rounded-sm border border-border px-2 py-1 text-xs">
           {item.status === "current" ? "Current · approved" : item.status}
         </span>
       </div>

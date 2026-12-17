@@ -150,7 +150,7 @@ function DeliverableList({ scope }: { scope: ProjectScope }) {
             <button
               aria-pressed={stage === chip.key}
               className={cn(
-                "inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-[13px] font-medium transition-colors",
+                "inline-flex h-8 items-center gap-1.5 rounded-md border px-3 text-[13px] font-medium transition-colors",
                 stage === chip.key
                   ? "border-primary bg-primary text-primary-foreground"
                   : "border-border bg-card hover:bg-secondary",

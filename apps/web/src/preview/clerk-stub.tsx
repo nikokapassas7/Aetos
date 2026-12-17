@@ -64,7 +64,7 @@ export function UserButton() {
   return (
     <select
       aria-label="Preview as"
-      className="h-8 rounded-full border border-border bg-background px-2 text-xs"
+      className="h-8 rounded-md border border-border bg-background px-2 text-xs"
       onChange={(event) => {
         window.localStorage.setItem(PREVIEW_SUBJECT_KEY, event.target.value);
         window.location.reload();
