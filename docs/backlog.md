@@ -2,7 +2,7 @@
 
 On 2026-12-18 the product owner asked for a clean version of the app before AI work: everything marked red (fluff) in the business logic map is deleted, and everything marked yellow (questionable) is removed from the app and parked here. See decision 21 in [product direction](product-direction.md) for the rules that replaced them.
 
-**Restore point:** git tag `pre-clean-reframe` (commit 9111f90 on `ux/nav-and-buttons`) holds the full code for every item below. Bring an item back by reading its code there, not by reverting the reframe.
+**Restore point:** commit 9111f90 (the tip of branch `ux/nav-and-buttons`) holds the full code for every item below. Bring an item back by reading its code there, not by reverting the reframe.
 
 ## Parked (yellow): may come back
 

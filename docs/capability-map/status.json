@@ -196,7 +196,7 @@
           "id": "D3",
           "name": "Backlog: link a change to affected deliverables (removed from app 18 Dec)",
           "status": "planned",
-          "evidence": "Parked in docs/backlog.md; code at tag pre-clean-reframe.",
+          "evidence": "Parked in docs/backlog.md; code at commit 9111f90.",
           "traces": "FR-P1-003",
           "inc": "INC-006"
         },
