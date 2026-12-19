@@ -82,7 +82,7 @@ function ProjectsContent() {
             </Button>
           ) : null
         }
-        description="Each project holds its equipment record, deliverables, change review and site visits."
+        description="Each project holds its equipment record, deliverables and change review."
         eyebrow={workspace?.name ?? "Your firm"}
         title="Projects"
       />
@@ -170,7 +170,7 @@ function ProjectsContent() {
             <ul className="divide-y divide-border/70">
               {visible.map((project) => (
                 <li key={project._id}>
-                  <ProjectRow project={project} today={today} />
+                  <ProjectRow project={project} />
                 </li>
               ))}
             </ul>
@@ -206,7 +206,7 @@ function NewProjectDialog({
   onClose: () => void;
   onCreated: (projectId: Id<"projects">) => void;
 }) {
-  const createProject = useMutation(api.preparation.createProject);
+  const createProject = useMutation(api.projects.createProject);
   const segmentData = useQuery(api.segments.list, open ? { firmId } : "skip");
   const segments = (segmentData?.segments ?? []).filter(
     (segment) =>
@@ -227,7 +227,6 @@ function NewProjectDialog({
         name: text("name"),
         siteName: text("site"),
         number: text("number") || undefined,
-        description: text("description") || undefined,
         segmentId: (text("segment") || undefined) as Id<"segments"> | undefined,
       });
       onClose();
@@ -243,7 +242,7 @@ function NewProjectDialog({
 
   return (
     <Modal
-      description="You can add equipment, deliverables and key dates next."
+      description="You can add equipment and deliverables next."
       onClose={onClose}
       open={open}
       title="New project"
@@ -293,16 +292,6 @@ function NewProjectDialog({
             </select>
           </label>
         ) : null}
-        <label className="text-sm font-medium sm:col-span-2">
-          Brief description{" "}
-          <span className="text-muted-foreground">(optional)</span>
-          <textarea
-            className={`${inputClass} h-auto py-2`}
-            maxLength={500}
-            name="description"
-            rows={2}
-          />
-        </label>
         {error ? (
           <p className="text-sm text-destructive sm:col-span-2" role="alert">
             {error}

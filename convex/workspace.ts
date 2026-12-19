@@ -1,12 +1,7 @@
 import { v } from "convex/values";
 import type { Doc, Id } from "./_generated/dataModel";
 import { query, type QueryCtx } from "./_generated/server";
-import {
-  canApproveChange,
-  projectAccessFor,
-  proposerRole,
-  requireFirmMembership,
-} from "./access";
+import { projectAccessFor, requireFirmMembership } from "./access";
 
 /**
  * Firm-level reads for the signed-in Home and the Projects list. Read-only:
@@ -21,10 +16,7 @@ const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 function label(equipment: Doc<"projectEquipment"> | null) {
   return equipment
-    ? equipment.equipmentTag ||
-        equipment.equipmentType ||
-        equipment.description ||
-        "Equipment"
+    ? equipment.equipmentTag || equipment.equipmentType || "Equipment"
     : "Equipment";
 }
 
@@ -76,40 +68,32 @@ export const overview = query({
     const reviews = [];
     const returned = [];
     for (const project of projects) {
-      const [equipment, pending, deliverables, milestones, myReturned] =
-        await Promise.all([
-          ctx.db
-            .query("projectEquipment")
-            .withIndex("by_project", (q) => q.eq("projectId", project._id))
-            .take(MAX_PER_PROJECT * 4),
-          ctx.db
-            .query("projectChangeProposals")
-            .withIndex("by_project_and_status", (q) =>
-              q.eq("projectId", project._id).eq("status", "pending"),
-            )
-            .take(MAX_PER_PROJECT),
-          ctx.db
-            .query("projectDeliverables")
-            .withIndex("by_project", (q) => q.eq("projectId", project._id))
-            .take(MAX_PER_PROJECT),
-          ctx.db
-            .query("projectMilestones")
-            .withIndex("by_project", (q) => q.eq("projectId", project._id))
-            .take(MAX_PER_PROJECT),
-          ctx.db
-            .query("projectChangeProposals")
-            .withIndex("by_project_and_status", (q) =>
-              q.eq("projectId", project._id).eq("status", "returned"),
-            )
-            .take(MAX_PER_PROJECT),
-        ]);
+      const [equipment, pending, deliverables, myReturned] = await Promise.all([
+        ctx.db
+          .query("projectEquipment")
+          .withIndex("by_project", (q) => q.eq("projectId", project._id))
+          .take(MAX_PER_PROJECT * 4),
+        ctx.db
+          .query("projectChangeProposals")
+          .withIndex("by_project_and_status", (q) =>
+            q.eq("projectId", project._id).eq("status", "pending"),
+          )
+          .take(MAX_PER_PROJECT),
+        ctx.db
+          .query("projectDeliverables")
+          .withIndex("by_project", (q) => q.eq("projectId", project._id))
+          .take(MAX_PER_PROJECT),
+        ctx.db
+          .query("projectChangeProposals")
+          .withIndex("by_project_and_status", (q) =>
+            q.eq("projectId", project._id).eq("status", "returned"),
+          )
+          .take(MAX_PER_PROJECT),
+      ]);
       const open = deliverables.filter(
         (d) => d.active && d.workStatus !== "accepted",
       );
       const overdue = open.filter((d) => d.dueDate && d.dueDate < args.today);
-      const next = milestones
-        .filter((m) => m.status === "planned")
-        .sort((a, b) => a.date.localeCompare(b.date))[0];
       rows.push({
         _id: project._id,
         name: project.name,
@@ -126,26 +110,14 @@ export const overview = query({
           ? (segmentNames.get(project.segmentId) ?? null)
           : null,
         canEdit: access.get(project._id) === "edit",
-        nextMilestone: next
-          ? {
-              title: next.title,
-              date: next.date,
-              missed: next.date < args.today,
-            }
+        baselineLabel: project.baselinedAt
+          ? (project.baselineLabel ?? "Baseline")
           : null,
         createdAt: project.createdAt,
       });
       if (reviewerOf.has(project._id))
         for (const proposal of pending) {
           if (reviews.length >= MAX_REVIEWS) break;
-          // Only changes this reviewer may approve are waiting on them.
-          if (
-            !canApproveChange(
-              membership.role,
-              await proposerRole(ctx, args.firmId, proposal.proposedBy),
-            )
-          )
-            continue;
           reviews.push({
             proposalId: proposal._id,
             projectId: project._id,

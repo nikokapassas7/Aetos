@@ -42,8 +42,8 @@ const stateOptions: { value: StateFilter; label: string }[] = [
   { value: "all", label: "Any status" },
   { value: "attention", label: "Needs attention" },
   { value: "proposed", label: "Waiting for review" },
-  { value: "needs_source_check", label: "Needs source check" },
-  { value: "gaps", label: "Missing values or location" },
+  { value: "needs_source_check", label: "Needs re-check" },
+  { value: "gaps", label: "Missing values or room" },
   { value: "current", label: "Fully current" },
 ];
 
@@ -64,7 +64,6 @@ function LookupContent() {
   const q = searchParams.get("q") ?? "";
   const filters = {
     discipline: searchParams.get("discipline") ?? "",
-    buildingArea: searchParams.get("area") ?? "",
     room: searchParams.get("room") ?? "",
     system: searchParams.get("system") ?? "",
   };
@@ -105,7 +104,7 @@ function LookupContent() {
 
   const workspace = useQuery(api.firms.getMyWorkspace, {});
   const projects = useQuery(
-    api.preparation.listProjects,
+    api.projects.listProjects,
     workspace ? { firmId: workspace.firmId } : "skip",
   );
   const project = projects?.find((item) => item._id === projectId);
@@ -117,7 +116,6 @@ function LookupContent() {
           projectId,
           text: q || undefined,
           discipline: filters.discipline || undefined,
-          buildingArea: filters.buildingArea || undefined,
           room: filters.room || undefined,
           system: filters.system || undefined,
           state,
@@ -145,7 +143,6 @@ function LookupContent() {
     update({
       q: undefined,
       discipline: undefined,
-      area: undefined,
       room: undefined,
       system: undefined,
       state: undefined,
@@ -213,19 +210,11 @@ function LookupContent() {
         value={filters.discipline}
       />
       <FacetSelect
-        label="Building / area"
-        onChange={(value) => update({ area: value })}
-        options={facets?.buildingAreas}
-        unassigned={facets?.unassigned.buildingArea}
-        unassignedLabel="No building / area"
-        value={filters.buildingArea}
-      />
-      <FacetSelect
         label="Room"
         onChange={(value) => update({ room: value })}
         options={facets?.rooms}
         unassigned={facets?.unassigned.room}
-        unassignedLabel="Unassigned location"
+        unassignedLabel="Unassigned room"
         value={filters.room}
       />
       <FacetSelect
@@ -333,8 +322,7 @@ function LookupContent() {
               </h1>
               <p className="text-xs text-muted-foreground">
                 {[
-                  filters.buildingArea && labelFor(filters.buildingArea),
-                  filters.room && labelFor(filters.room, "Unassigned location"),
+                  filters.room && labelFor(filters.room, "Unassigned room"),
                   filters.system &&
                     labelFor(filters.system, "Unassigned system"),
                 ]
@@ -576,8 +564,8 @@ function Results({
         <h2 className="text-base font-semibold">No equipment yet</h2>
         <p className="mx-auto mt-1 max-w-md text-[13px] leading-6 text-muted-foreground">
           Start from your equipment schedule. Import a CSV export of it, or add
-          items one at a time. Values become current once a named reviewer
-          approves them.
+          items one at a time. Edit freely until you baseline the record; after
+          that, changes go through review.
         </p>
         <div className="mt-5 flex flex-wrap justify-center gap-2">
           <Link
@@ -707,7 +695,8 @@ function Results({
       ) : null}
       <p className="mt-8 text-xs text-muted-foreground">
         Values are entered and approved by people in this workspace. Nothing is
-        synced from another system, and source checks are made by hand.
+        synced from another system. A value needs a re-check when it has no
+        source or its source has a newer revision.
       </p>
     </div>
   );
@@ -726,12 +715,12 @@ function LookupRow({
   open: boolean;
   onOpen: () => void;
 }) {
-  const title = row.equipmentTag || row.equipmentType || row.description;
+  const title = row.equipmentTag || row.equipmentType;
   const context =
     groupBy === "room"
       ? row.system || "No system"
       : row.room
-        ? `${row.buildingArea ? `${row.buildingArea} › ` : ""}${row.room}`
+        ? row.room
         : "No room";
   const gaps = row.keyValues.some((item) => item.state === "no_value");
   const proposed = row.keyValues.some((item) => item.proposal);
@@ -769,13 +758,12 @@ function LookupRow({
           </span>
           <span className="block truncate text-xs text-muted-foreground">
             {context}
-            {row.location ? ` · ${row.location}` : ""}
           </span>
         </span>
         <KeyValues compact={compact} row={row} />
         <span className="flex flex-wrap items-start gap-1.5 md:flex-col md:items-end">
           {proposed ? <Badge tone="dashed">Change proposed</Badge> : null}
-          {sourceCheck ? <Badge tone="warning">Source check</Badge> : null}
+          {sourceCheck ? <Badge tone="warning">Needs re-check</Badge> : null}
           {row.missingFields.length ? (
             <Badge tone="warning">Missing {row.missingFields[0]}</Badge>
           ) : null}
@@ -793,7 +781,7 @@ function modelText(row: Row) {
   const model = row.model;
   if (!model) return undefined;
   if (model.value !== undefined)
-    return `Model ${String(model.value)}${model.state === "needs_source_check" ? " (needs source check)" : ""}`;
+    return `Model ${String(model.value)}${model.state === "needs_source_check" ? " (needs re-check)" : ""}`;
   if (model.proposal)
     return `Model proposed: ${String(model.proposal.value)} (not approved)`;
   return undefined;
@@ -827,7 +815,7 @@ function formatValue(value: string | number | boolean, unit?: string) {
 function KeyValueCell({ item }: { item: KeyValue }) {
   const source = item.source;
   const sourceLine = source
-    ? `${source.title} · ${source.revision || "revision not recorded"}`
+    ? `${source.title} · ${source.revision || "revision not recorded"}${source.newerRevision ? " · newer revision exists" : ""}`
     : "No cited source";
   return (
     <div className="min-w-0" data-state={item.state} title={sourceLine}>

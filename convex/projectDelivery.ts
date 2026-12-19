@@ -3,9 +3,7 @@ import type { Doc, Id } from "./_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
 import { mutation, query } from "./_generated/server";
 import {
-  type FirmRole,
   requireFirmMembership,
-  requireFirmRole,
   requireProjectAccess,
   subjectHasProjectAccess,
   memberLabel,
@@ -13,198 +11,21 @@ import {
 import {
   dateChecked,
   deliverableIn,
-  impactStatus,
   labelOf,
   ownerChecked,
   text,
-} from "./projectImpact";
+} from "./projectShared";
 
-// Design stages and deliverable assignments (INC-007). Stage and deliverable
-// templates are copied into a project when instantiated, so editing a template
-// or a project's stages never touches another project or finished work. This
-// is a coordination view by stage and deliverable, not a Kanban board.
+// Design stages and deliverables (INC-007). A project's stages are a simple
+// ordered list. This is a coordination view by stage and deliverable, not a
+// Kanban board.
 
 type Scope = { firmId: Id<"firms">; projectId: Id<"projects"> };
 type Identity = { subject: string; name?: string; email?: string };
-type Template = {
-  ref: string;
-  name: string;
-  version: number;
-  source: "starter" | "firm";
-  stages: {
-    name: string;
-    deliverables: { title: string; discipline?: string }[];
-  }[];
-};
 
 const MAX_LISTED = 200;
 const MAX_STAGES = 30;
 const projectScope = { firmId: v.id("firms"), projectId: v.id("projects") };
-
-// Editable starting points. Nothing is forced on a project: instantiate, then
-// rename, add or drop stages and deliverables.
-const STARTERS: Template[] = [
-  {
-    ref: "starter:mechanical",
-    name: "Mechanical design (starter)",
-    version: 1,
-    source: "starter",
-    stages: [
-      {
-        name: "Concept",
-        deliverables: [
-          {
-            title: "Design basis and load assumptions",
-            discipline: "Mechanical",
-          },
-          { title: "Cooling concept schematic", discipline: "Mechanical" },
-        ],
-      },
-      {
-        name: "Design development",
-        deliverables: [
-          { title: "Equipment schedule", discipline: "Mechanical" },
-          { title: "Cooling layout plans", discipline: "Mechanical" },
-          { title: "Piping and flow diagrams", discipline: "Mechanical" },
-        ],
-      },
-      {
-        name: "Construction documents",
-        deliverables: [
-          { title: "Mechanical plans and sections", discipline: "Mechanical" },
-          {
-            title: "Mechanical specification sections",
-            discipline: "Mechanical",
-          },
-        ],
-      },
-    ],
-  },
-  {
-    ref: "starter:electrical",
-    name: "Electrical design (starter)",
-    version: 1,
-    source: "starter",
-    stages: [
-      {
-        name: "Concept",
-        deliverables: [
-          {
-            title: "Load schedule and demand estimate",
-            discipline: "Electrical",
-          },
-        ],
-      },
-      {
-        name: "Design development",
-        deliverables: [
-          { title: "Single-line diagram", discipline: "Electrical" },
-          { title: "Panel and equipment schedules", discipline: "Electrical" },
-        ],
-      },
-      {
-        name: "Construction documents",
-        deliverables: [
-          { title: "Electrical plans", discipline: "Electrical" },
-          {
-            title: "Electrical specification sections",
-            discipline: "Electrical",
-          },
-        ],
-      },
-    ],
-  },
-];
-
-const stagesValidator = v.array(
-  v.object({
-    name: v.string(),
-    deliverables: v.array(
-      v.object({ title: v.string(), discipline: v.optional(v.string()) }),
-    ),
-  }),
-);
-
-function cleanStages(stages: Template["stages"]) {
-  if (!stages.length || stages.length > MAX_STAGES)
-    throw new Error("INVALID_DETAILS");
-  return stages.map((stage) => {
-    if (stage.deliverables.length > 100) throw new Error("INVALID_DETAILS");
-    return {
-      name: text(stage.name, 100, true)!,
-      deliverables: stage.deliverables.map((item) => ({
-        title: text(item.title, 200, true)!,
-        discipline: text(item.discipline, 100),
-      })),
-    };
-  });
-}
-
-async function firmTemplates(ctx: QueryCtx, firmId: Id<"firms">) {
-  const rows = await ctx.db
-    .query("projectStageTemplates")
-    .withIndex("by_firm_and_key", (q) => q.eq("firmId", firmId))
-    .take(500);
-  const latest = new Map<string, Doc<"projectStageTemplates">>();
-  for (const row of rows) {
-    const known = latest.get(row.key);
-    if (!known || known.version < row.version) latest.set(row.key, row);
-  }
-  return [...latest.values()].map((row): Template => ({
-    ref: row._id,
-    name: row.name,
-    version: row.version,
-    source: "firm",
-    stages: row.stages,
-  }));
-}
-
-export const templates = query({
-  args: { firmId: v.id("firms") },
-  handler: async (ctx, args) => {
-    const { membership } = await requireFirmMembership(ctx, args.firmId);
-    return {
-      canSave: canSaveTemplates(membership.role),
-      templates: [...STARTERS, ...(await firmTemplates(ctx, args.firmId))],
-    };
-  },
-});
-
-// Saves a firm template. Saving under an existing name adds a new version;
-// earlier versions, and projects built from them, are unchanged.
-// Firm-wide stage templates: Enterprise and Segment Leads.
-function canSaveTemplates(role: FirmRole) {
-  return role === "owner" || role === "admin" || role === "segment_lead";
-}
-
-export const saveTemplate = mutation({
-  args: { firmId: v.id("firms"), name: v.string(), stages: stagesValidator },
-  returns: v.id("projectStageTemplates"),
-  handler: async (ctx, args) => {
-    const { identity } = await requireFirmRole(ctx, args.firmId, [
-      "owner",
-      "admin",
-      "segment_lead",
-    ]);
-    const name = text(args.name, 100, true)!;
-    const key = name.toLowerCase().replace(/\s+/g, " ");
-    const earlier = await ctx.db
-      .query("projectStageTemplates")
-      .withIndex("by_firm_and_key", (q) =>
-        q.eq("firmId", args.firmId).eq("key", key),
-      )
-      .take(200);
-    return ctx.db.insert("projectStageTemplates", {
-      firmId: args.firmId,
-      key,
-      version: earlier.reduce((max, row) => Math.max(max, row.version), 0) + 1,
-      name,
-      stages: cleanStages(args.stages),
-      createdBy: identity.subject,
-      createdAt: Date.now(),
-    });
-  },
-});
 
 export async function logEvent(
   ctx: MutationCtx,
@@ -236,9 +57,17 @@ async function stageIn(
   return stage;
 }
 
-export const instantiate = mutation({
-  args: { ...projectScope, templateRef: v.string() },
-  returns: v.object({ stages: v.number(), deliverables: v.number() }),
+export const createDeliverable = mutation({
+  args: {
+    ...projectScope,
+    title: v.string(),
+    discipline: v.optional(v.string()),
+    ownerSubject: v.optional(v.string()),
+    reviewerSubject: v.optional(v.string()),
+    dueDate: v.optional(v.string()),
+    stageId: v.optional(v.id("projectStages")),
+  },
+  returns: v.id("projectDeliverables"),
   handler: async (ctx, args) => {
     const { identity } = await requireProjectAccess(
       ctx,
@@ -246,73 +75,43 @@ export const instantiate = mutation({
       args.projectId,
       "edit",
     );
-    const template = (
-      [...STARTERS, ...(await firmTemplates(ctx, args.firmId))] as Template[]
-    ).find((item) => item.ref === args.templateRef);
-    // A firm template may be picked at an older version by id; look it up.
-    let chosen = template;
-    if (!chosen && !args.templateRef.startsWith("starter:")) {
-      const row = await ctx.db.get(
-        args.templateRef as Id<"projectStageTemplates">,
-      );
-      if (row && row.firmId === args.firmId)
-        chosen = {
-          ref: row._id,
-          name: row.name,
-          version: row.version,
-          source: "firm",
-          stages: row.stages,
-        };
-    }
-    if (!chosen) throw new Error("FORBIDDEN");
+    const owner = await ownerChecked(ctx, args, args.ownerSubject);
+    const reviewer = await ownerChecked(ctx, args, args.reviewerSubject);
+    const dueDate = dateChecked(args.dueDate);
+    if (args.stageId) await stageIn(ctx, args, args.stageId);
     const existing = await ctx.db
-      .query("projectStages")
+      .query("projectDeliverables")
       .withIndex("by_project", (q) => q.eq("projectId", args.projectId))
-      .take(MAX_STAGES + 1);
-    if (existing.length + chosen.stages.length > MAX_STAGES)
-      throw new Error("RECORD_LIMIT_REACHED");
+      .take(MAX_LISTED);
+    if (existing.length >= MAX_LISTED) throw new Error("RECORD_LIMIT_REACHED");
     const now = Date.now();
-    let deliverables = 0;
-    let order = existing.reduce((max, row) => Math.max(max, row.order), 0);
-    for (const stage of chosen.stages) {
-      order += 1;
-      const stageId = await ctx.db.insert("projectStages", {
-        firmId: args.firmId,
-        projectId: args.projectId,
-        name: stage.name,
-        order,
-        templateId:
-          chosen.source === "firm"
-            ? (chosen.ref as Id<"projectStageTemplates">)
-            : undefined,
-        templateRef: chosen.ref,
-        templateVersion: chosen.version,
-        createdBy: identity.subject,
-        createdAt: now,
-      });
-      for (const item of stage.deliverables) {
-        const id = await ctx.db.insert("projectDeliverables", {
-          firmId: args.firmId,
-          projectId: args.projectId,
-          title: item.title,
-          discipline: item.discipline,
-          stageId,
-          workStatus: "not_started",
-          rooms: [],
-          systems: [],
-          equipmentIds: [],
-          active: true,
-          createdBy: identity.subject,
-          createdAt: now,
-          updatedAt: now,
-        });
-        await logEvent(ctx, (await ctx.db.get(id))!, "created", identity, {
-          reason: `From ${chosen.name} v${chosen.version}`,
-        });
-        deliverables += 1;
-      }
-    }
-    return { stages: chosen.stages.length, deliverables };
+    const id = await ctx.db.insert("projectDeliverables", {
+      firmId: args.firmId,
+      projectId: args.projectId,
+      title: text(args.title, 200, true)!,
+      discipline: text(args.discipline, 100),
+      ownerSubject: owner.subject,
+      ownerLabel: owner.label,
+      reviewerSubject: reviewer.subject,
+      reviewerLabel: reviewer.label,
+      dueDate,
+      stageId: args.stageId,
+      workStatus: "not_started",
+      active: true,
+      createdBy: identity.subject,
+      createdAt: now,
+      updatedAt: now,
+    });
+    await ctx.db.insert("projectDeliverableEvents", {
+      firmId: args.firmId,
+      projectId: args.projectId,
+      deliverableId: id,
+      action: "created",
+      actor: identity.subject,
+      actorLabel: labelOf(identity),
+      occurredAt: now,
+    });
+    return id;
   },
 });
 
@@ -517,7 +316,6 @@ export const matrix = query({
       .query("projectDeliverables")
       .withIndex("by_project", (q) => q.eq("projectId", args.projectId))
       .take(MAX_LISTED);
-    const impacts = await impactStatus(ctx, args.projectId);
     const cache = new Map<string, boolean>();
     const view = async (deliverable: Doc<"projectDeliverables">) => {
       const ownerActive = await ownerState(
@@ -536,7 +334,6 @@ export const matrix = query({
         ...deliverable,
         workStatus: deliverable.workStatus ?? ("not_started" as const),
         overdue: dueState(deliverable, today),
-        unresolvedImpacts: impacts.counts.get(deliverable._id) ?? 0,
         needsReassignment: !ownerActive || !reviewerActive,
       };
     };
@@ -653,15 +450,6 @@ export const myWork = query({
       const stage = deliverable.stageId
         ? await ctx.db.get(deliverable.stageId)
         : null;
-      const equipment = [];
-      for (const id of deliverable.equipmentIds.slice(0, 5)) {
-        const item = await ctx.db.get(id);
-        if (item)
-          equipment.push({
-            _id: item._id,
-            label: item.equipmentTag || item.equipmentType || "Equipment",
-          });
-      }
       items.push({
         deliverableId: deliverable._id,
         projectId: deliverable.projectId,
@@ -674,9 +462,6 @@ export const myWork = query({
         dueDate: deliverable.dueDate,
         overdue: dueState(deliverable, today),
         workStatus: deliverable.workStatus ?? ("not_started" as const),
-        rooms: deliverable.rooms,
-        systems: deliverable.systems,
-        equipment,
       });
     }
     items.sort(

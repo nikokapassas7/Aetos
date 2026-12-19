@@ -171,7 +171,7 @@ This repository is a web-only foundation for Aetos Flow, a project workspace for
 - Keep raw evidence and source attribution for extracted fields and accepted changes.
 - Distinguish device-saved, queued, server-uploaded, processed, and reviewed states. Never equate a local save with a successful upload.
 - `Not Observed` does not mean missing. Only a human can confirm missing equipment.
-- Every current engineering value cites a source and revision, and changes only through an explicit human approval. Superseded values stay in history; nothing is silently overwritten.
+- Before a project is baselined (for example at IFC), people who can edit it change equipment details and values directly, and every edit is logged. After the baseline, every change is a proposal that needs a cited source with its revision and an explicit approval by a Lead Engineer, Segment Lead or Enterprise member on the project (decision 21). Superseded values stay in history; nothing is silently overwritten.
 - The project record is the product centre. Site-visit observations reconcile into it as reviewable proposals, never direct edits.
 - Coordination is organised by design stage, deliverable, room/system and equipment. Do not make a Kanban board the primary navigation.
 - Within site visits, one lead engineer owns a visit. Prefer a simple, reviewable workflow over speculative platform features.

@@ -8,18 +8,13 @@ test("project leaders edit details; engineers can read them", async () => {
   await f.admin.mutation(api.projectDetails.update, {
     ...scope(f),
     number: "P-2041",
-    description: "Synthetic fit-out of two floors.",
     status: "on_hold",
-    customMilestoneTypes: ["Fire review", "fire review", " Utility sign-off "],
   });
   const asEngineer = await f.engineer.query(api.projectDetails.get, scope(f));
   expect(asEngineer).toMatchObject({
     number: "P-2041",
-    description: "Synthetic fit-out of two floors.",
     status: "on_hold",
-    customMilestoneTypes: ["Fire review", "Utility sign-off"],
     canManage: false,
-    bannerUrl: null,
   });
   await expect(
     f.engineer.mutation(api.projectDetails.update, {
@@ -30,7 +25,7 @@ test("project leaders edit details; engineers can read them", async () => {
   await expect(
     f.admin.mutation(api.projectDetails.update, {
       ...scope(f),
-      description: "x".repeat(501),
+      number: "x".repeat(41),
     }),
   ).rejects.toThrow("INVALID_DETAILS");
   await expect(
@@ -38,48 +33,50 @@ test("project leaders edit details; engineers can read them", async () => {
   ).rejects.toThrow("FORBIDDEN");
 });
 
-test("a banner must be an allowed image type and is removable", async () => {
-  const f = await fixture();
-  const image = await f.t.run((ctx) =>
-    ctx.storage.store(new Blob(["png"], { type: "image/png" })),
-  );
+test("only an approver baselines the record, and lifting it allows direct edits again", async () => {
+  const f = await fixture({ baselined: false });
+  expect(
+    (await f.engineer.query(api.projectDetails.get, scope(f))).baseline,
+  ).toBeNull();
   await expect(
-    f.engineer.mutation(api.projectDetails.setBanner, {
+    f.engineer.mutation(api.projectDetails.setBaseline, {
       ...scope(f),
-      storageId: image,
+      locked: true,
+      label: "IFC",
     }),
   ).rejects.toThrow("FORBIDDEN");
-  await f.admin.mutation(api.projectDetails.setBanner, {
+  await f.checker.mutation(api.projectDetails.setBaseline, {
     ...scope(f),
-    storageId: image,
+    locked: true,
+    label: "IFC",
   });
-  const shown = await f.engineer.query(api.projectDetails.get, scope(f));
-  expect(shown.bannerUrl).toBeTruthy();
-  await f.admin.mutation(api.projectDetails.removeBanner, scope(f));
-  const cleared = await f.engineer.query(api.projectDetails.get, scope(f));
-  expect(cleared.bannerUrl).toBeNull();
+  expect(
+    (await f.engineer.query(api.projectDetails.get, scope(f))).baseline,
+  ).toMatchObject({ label: "IFC", byLabel: "Synthetic Checker" });
+  await f.checker.mutation(api.projectDetails.setBaseline, {
+    ...scope(f),
+    locked: false,
+  });
+  expect(
+    (await f.engineer.query(api.projectDetails.get, scope(f))).baseline,
+  ).toBeNull();
 });
 
-test("a new project can start with a number, description and milestone types", async () => {
+test("a new project can start with a number", async () => {
   const f = await fixture();
-  const { projectId } = await f.owner.mutation(api.preparation.createProject, {
+  const { projectId } = await f.owner.mutation(api.projects.createProject, {
     firmId: f.firmId,
     name: "Harbour Clinic HVAC",
     siteName: "12 Wharf Rd",
     number: "P-3010",
-    description: "Synthetic HVAC replacement.",
-    customMilestoneTypes: ["Fire review"],
   });
   const details = await f.owner.query(api.projectDetails.get, {
     firmId: f.firmId,
     projectId,
   });
-  expect(details).toMatchObject({
-    number: "P-3010",
-    customMilestoneTypes: ["Fire review"],
-  });
+  expect(details).toMatchObject({ number: "P-3010", baseline: null });
   await expect(
-    f.owner.mutation(api.preparation.createProject, {
+    f.owner.mutation(api.projects.createProject, {
       firmId: f.firmId,
       name: "Bad",
       siteName: "Site",

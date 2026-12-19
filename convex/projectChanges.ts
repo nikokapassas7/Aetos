@@ -2,21 +2,16 @@ import { v } from "convex/values";
 import type { Doc, Id } from "./_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
 import { mutation, query } from "./_generated/server";
-import {
-  memberLabel,
-  projectAccessFor,
-  requireFirmMembership,
-  requireProjectAccess,
-  canApproveChange,
-  proposerRole,
-} from "./access";
+import { requireProjectAccess, canApproveChange } from "./access";
 import { MAX_LENGTHS } from "./projectRegister";
 import { matchesValueType, valueTypeValidator, type ValueType } from "./values";
 
-// Change review (INC-005). An engineer proposes a source-backed change to an
-// equipment record; a named project reviewer approves, edits and approves,
-// rejects or returns it. Nothing changes the record until approval, and an
-// approval made against a value that has since moved on is refused.
+// Change review (INC-005, decision 21). Once a project is baselined, an
+// engineer proposes a source-backed change to an equipment record; a Lead
+// Engineer, Segment Lead or Enterprise member on the project approves, edits
+// and approves, rejects or returns it. Nothing changes the record until
+// approval, and an approval made against a value that has since moved on is
+// refused.
 
 type Scope = { firmId: Id<"firms">; projectId: Id<"projects"> };
 type Value = string | number | boolean;
@@ -111,12 +106,7 @@ async function sourceIn(
     source.projectId !== scope.projectId
   )
     throw new Error("FORBIDDEN");
-  const check = await ctx.db
-    .query("projectSourceChecks")
-    .withIndex("by_source", (q) => q.eq("sourceId", sourceId))
-    .order("desc")
-    .first();
-  return { ...source, status: check?.status ?? ("unverified" as const), check };
+  return source;
 }
 
 // The approved value a proposal would replace, as it stands now.
@@ -201,7 +191,6 @@ export async function createProposal(
     unit?: string;
     sourceId?: Id<"projectSources">;
     importRowId?: Id<"projectImportRows">;
-    discrepancyId?: Id<"siteDiscrepancies">;
     reason: string;
     idempotencyKey: string;
   },
@@ -253,12 +242,6 @@ export async function createProposal(
     unit: clean.unit,
     sourceId: input.sourceId,
     importRowId: input.importRowId,
-    origin: input.discrepancyId
-      ? "visit"
-      : input.importRowId
-        ? "import"
-        : "manual",
-    discrepancyId: input.discrepancyId,
     reason,
     expectedApprovalId:
       "expectedApprovalId" in before ? before.expectedApprovalId : undefined,
@@ -395,10 +378,7 @@ export const decide = mutation({
     if (proposal.status !== "pending") throw new Error("NOT_PENDING");
     if (
       (args.action === "approve" || args.action === "edit") &&
-      !canApproveChange(
-        membership.role,
-        await proposerRole(ctx, args.firmId, proposal.proposedBy),
-      )
+      !canApproveChange(membership.role)
     )
       throw new Error("APPROVER_ROLE");
     const reason = text(args.reason, 500, true)!;
@@ -439,13 +419,10 @@ export const decide = mutation({
     let revisionId: Id<"projectSpecRevisions"> | undefined;
     let approvalId: Id<"projectSpecApprovals"> | undefined;
     if (proposal.kind === "specification") {
-      // Same evidence bar as a direct approval (INC-002).
+      // An approved value cites a source and its revision.
       if (!proposal.sourceId) throw new Error("SOURCE_REQUIRED");
       const source = await sourceIn(ctx, args, proposal.sourceId);
-      if (!source.revision || !source.sourceDate || !source.citation)
-        throw new Error("SOURCE_METADATA_REQUIRED");
-      if (source.status !== "available" || !source.check)
-        throw new Error("SOURCE_NOT_VERIFIED");
+      if (!source.revision) throw new Error("SOURCE_METADATA_REQUIRED");
       revisionId = await ctx.db.insert("projectSpecRevisions", {
         firmId: args.firmId,
         projectId: args.projectId,
@@ -467,7 +444,6 @@ export const decide = mutation({
         field: proposal.field,
         revisionId,
         previousApprovalId: proposal.expectedApprovalId,
-        sourceCheckId: source.check._id,
         reason,
         reviewedBy: identity.subject,
         reviewedByLabel: labelOf(identity, "Project reviewer"),
@@ -496,9 +472,6 @@ export const decide = mutation({
       status: "approved",
       value: final.value,
       unit: final.unit,
-      editedFrom: edited
-        ? { value: proposal.value, unit: proposal.unit }
-        : undefined,
       revisionId,
       approvalId,
     });
@@ -611,70 +584,6 @@ export const resubmit = mutation({
   },
 });
 
-export const setReviewer = mutation({
-  args: { ...projectScope, subject: v.string(), active: v.boolean() },
-  returns: v.null(),
-  handler: async (ctx, args) => {
-    const { identity, membership } = await requireFirmMembership(
-      ctx,
-      args.firmId,
-    );
-    const project = await ctx.db.get(args.projectId);
-    if (!project || project.firmId !== args.firmId)
-      throw new Error("FORBIDDEN");
-    // Enterprise, or the Segment Lead over this project, names reviewers.
-    if (!(await projectAccessFor(ctx, membership, project)).canAssignPeople)
-      throw new Error("FORBIDDEN");
-    const member = await ctx.db
-      .query("memberships")
-      .withIndex("by_firm_and_subject", (q) =>
-        q.eq("firmId", args.firmId).eq("subject", args.subject),
-      )
-      .unique();
-    if (!member || (args.active && member.status !== "active"))
-      throw new Error("FORBIDDEN");
-    const existing = await ctx.db
-      .query("projectReviewers")
-      .withIndex("by_project_and_subject", (q) =>
-        q.eq("projectId", args.projectId).eq("subject", args.subject),
-      )
-      .first();
-    const now = Date.now();
-    const label =
-      member.subject === identity.subject
-        ? labelOf(identity, memberLabel(member))
-        : memberLabel(member);
-    if (!existing) {
-      if (!args.active) return null;
-      await ctx.db.insert("projectReviewers", {
-        firmId: args.firmId,
-        projectId: args.projectId,
-        subject: args.subject,
-        label,
-        active: true,
-        addedBy: identity.subject,
-        addedAt: now,
-      });
-      return null;
-    }
-    if (existing.active === args.active) return null;
-    await ctx.db.patch(
-      existing._id,
-      args.active
-        ? {
-            active: true,
-            label,
-            addedBy: identity.subject,
-            addedAt: now,
-            removedBy: undefined,
-            removedAt: undefined,
-          }
-        : { active: false, removedBy: identity.subject, removedAt: now },
-    );
-    return null;
-  },
-});
-
 function normalTitle(title: string) {
   return title.trim().toLowerCase().replace(/\s+/g, " ");
 }
@@ -713,11 +622,7 @@ function equipmentSummary(equipment: Doc<"projectEquipment"> | null) {
   return equipment
     ? {
         _id: equipment._id,
-        label:
-          equipment.equipmentTag ||
-          equipment.equipmentType ||
-          equipment.description ||
-          "Equipment",
+        label: equipment.equipmentTag || equipment.equipmentType || "Equipment",
         equipmentType: equipment.equipmentType,
         room: equipment.room,
         system: equipment.system,
@@ -731,14 +636,12 @@ export const queue = query({
     equipmentId: v.optional(v.id("projectEquipment")),
   },
   handler: async (ctx, args) => {
-    const { identity, membership, canAssignPeople, reviewer } =
-      await requireProjectAccess(ctx, args.firmId, args.projectId, "view");
-    const roles = new Map<string, Doc<"memberships">["role"] | undefined>();
-    const roleOf = async (subject: string) => {
-      if (!roles.has(subject))
-        roles.set(subject, await proposerRole(ctx, args.firmId, subject));
-      return roles.get(subject);
-    };
+    const { identity, membership, reviewer } = await requireProjectAccess(
+      ctx,
+      args.firmId,
+      args.projectId,
+      "view",
+    );
     let proposals: Doc<"projectChangeProposals">[];
     if (args.equipmentId) {
       await equipmentIn(ctx, args, args.equipmentId);
@@ -786,7 +689,6 @@ export const queue = query({
         sourceDate: source.sourceDate,
         citation: source.citation,
         url: source.url,
-        status: source.status,
         newerSource: newerSourceFor(source, sources),
       };
     };
@@ -840,72 +742,14 @@ export const queue = query({
             : undefined,
         events,
         mine: proposal.proposedBy === identity.subject,
-        canApprove:
-          reviewer &&
-          canApproveChange(membership.role, await roleOf(proposal.proposedBy)),
+        canApprove: reviewer && canApproveChange(membership.role),
       });
     }
 
-    // Approved values whose cited source has a newer revision or failed its
-    // last check. Signals only: the approved value stays current.
-    const signals = [];
-    const approvals = await ctx.db
-      .query("projectSpecApprovals")
-      .withIndex("by_project", (q) => q.eq("projectId", args.projectId))
-      .order("desc")
-      .take(1000);
-    const seen = new Set<string>();
-    for (const approval of approvals) {
-      if (args.equipmentId && approval.equipmentId !== args.equipmentId)
-        continue;
-      const key = `${approval.equipmentId}:${approval.field}`;
-      if (seen.has(key)) continue;
-      seen.add(key);
-      const revision = await ctx.db.get(approval.revisionId);
-      if (!revision?.sourceId) continue;
-      const source = await sourceView(revision.sourceId);
-      if (!source) continue;
-      const problem =
-        source.status === "superseded" ||
-        source.status === "missing" ||
-        source.status === "inaccessible";
-      if (!source.newerSource && !problem) continue;
-      signals.push({
-        equipment: equipmentSummary(await ctx.db.get(approval.equipmentId)),
-        field: approval.field,
-        value: revision.value,
-        unit: revision.unit,
-        valueType: revision.valueType,
-        source,
-      });
-    }
-
-    const reviewerRows = await ctx.db
-      .query("projectReviewers")
-      .withIndex("by_project", (q) => q.eq("projectId", args.projectId))
-      .take(50);
     return {
       canReview: reviewer,
-      canManageReviewers: canAssignPeople,
       viewer: identity.subject,
-      reviewers: await Promise.all(
-        reviewerRows
-          .filter((row) => row.active)
-          .map(async (row) => {
-            const member = await ctx.db
-              .query("memberships")
-              .withIndex("by_firm_and_subject", (q) =>
-                q.eq("firmId", args.firmId).eq("subject", row.subject),
-              )
-              .unique();
-            return {
-              subject: row.subject,
-              label: member?.name || row.label,
-            };
-          }),
-      ),
       proposals: items,
-      signals,
       sources: sources.map((source) => ({
         _id: source._id,
         title: source.title,

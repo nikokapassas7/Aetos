@@ -405,7 +405,7 @@ test("malformed files are rejected whole and bad rows are reported without block
   });
   expect(detail.rows[1]).toMatchObject({
     outcome: "failed",
-    errors: ["Needs an equipment type or description."],
+    errors: ["Needs an equipment type."],
   });
   expect(detail.rows[2].errors[0]).toContain("row 2");
 
@@ -468,120 +468,4 @@ test("rows from another project's import do not count as already imported", asyn
   );
   expect(result.counts).toMatchObject({ created: 3, alreadyImported: 0 });
   expect(await projectEquipment(t, otherProjectId)).toHaveLength(3);
-});
-
-test("visit equipment links to a project record without changing visit data or deliverable snapshots", async () => {
-  const { t, engineer, peer, firmId, projectId, otherProjectId } =
-    await fixture();
-  const { visitId, visitEquipmentId } = await t.run(async (ctx) => {
-    const visitId = await ctx.db.insert("siteVisits", {
-      firmId,
-      projectId,
-      title: "Synthetic survey",
-      leadSubject: "engineer",
-      equipmentListState: "imported",
-      createdAt: 1,
-    });
-    const visitEquipmentId = await ctx.db.insert("equipment", {
-      firmId,
-      visitId,
-      sourceRowNumber: 2,
-      sourceHeaders: ["Tag", "Location"],
-      sourceValues: ["P-01", "Plant Room"],
-      equipmentTag: "P-01",
-      location: "Plant Room",
-      createdAt: 1,
-    });
-    return { visitId, visitEquipmentId };
-  });
-  await engineer.mutation(api.deliverables.createDraft, {
-    firmId,
-    visitId,
-    expectedRevision: 0,
-    idempotencyKey: "draft-1",
-  });
-  const before = await t.run(async (ctx) => ({
-    row: await ctx.db.get(visitEquipmentId),
-    packages: await ctx.db.query("deliverablePackages").collect(),
-  }));
-
-  const imported = await engineer.mutation(
-    api.projectImport.commit,
-    commitArgs({ firmId, projectId }),
-  );
-  const detail = await engineer.query(api.projectImport.getImport, {
-    firmId,
-    projectId,
-    importId: imported.importId,
-  });
-  const pump = detail.rows[2].equipment!;
-
-  const bridge = await engineer.query(api.projectImport.listVisitEquipment, {
-    firmId,
-    projectId,
-  });
-  expect(bridge[0].rows[0]).toMatchObject({
-    visitEquipmentId,
-    candidates: [expect.objectContaining({ _id: pump._id })],
-  });
-
-  expect(bridge[0].rows[0].linked).toBeUndefined();
-  const otherRecord = await engineer.mutation(api.projectRegister.create, {
-    firmId,
-    projectId: otherProjectId,
-    equipmentType: "Pump",
-  });
-  await expect(
-    engineer.mutation(api.projectImport.linkVisitEquipment, {
-      firmId,
-      projectId,
-      visitEquipmentId,
-      equipmentId: otherRecord.equipmentId,
-    }),
-  ).rejects.toThrow("FORBIDDEN");
-  await expect(
-    peer.mutation(api.projectImport.linkVisitEquipment, {
-      firmId,
-      projectId,
-      visitEquipmentId,
-      equipmentId: pump._id,
-    }),
-  ).rejects.toThrow("FORBIDDEN");
-
-  const link = await engineer.mutation(api.projectImport.linkVisitEquipment, {
-    firmId,
-    projectId,
-    visitEquipmentId,
-    equipmentId: pump._id,
-  });
-  expect(link.alreadyLinked).toBe(false);
-  const repeat = await engineer.mutation(api.projectImport.linkVisitEquipment, {
-    firmId,
-    projectId,
-    visitEquipmentId,
-    equipmentId: pump._id,
-  });
-  expect(repeat).toMatchObject({ linkId: link.linkId, alreadyLinked: true });
-  await expect(
-    engineer.mutation(api.projectImport.linkVisitEquipment, {
-      firmId,
-      projectId,
-      visitEquipmentId,
-      equipmentId: detail.rows[0].equipment!._id,
-    }),
-  ).rejects.toThrow("VISIT_EQUIPMENT_ALREADY_LINKED");
-
-  const after = await t.run(async (ctx) => ({
-    row: await ctx.db.get(visitEquipmentId),
-    packages: await ctx.db.query("deliverablePackages").collect(),
-  }));
-  expect(after).toEqual(before);
-  const lineage = await engineer.query(api.projectImport.equipmentLineage, {
-    firmId,
-    projectId,
-    equipmentId: pump._id,
-  });
-  expect(lineage.visitRows).toMatchObject([
-    { visitTitle: "Synthetic survey", sourceRowNumber: 2, rowAvailable: true },
-  ]);
 });

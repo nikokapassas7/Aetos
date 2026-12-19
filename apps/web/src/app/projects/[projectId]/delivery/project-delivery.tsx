@@ -15,7 +15,6 @@ import {
   errorMessage,
   ProjectActions,
   ProjectPage,
-  secondaryLink,
   type ProjectScope,
 } from "../project-page";
 
@@ -99,7 +98,7 @@ function DeliverableList({ scope }: { scope: ProjectScope }) {
     data.unstaged.length,
   );
   if (total === 0 && data.stages.length === 0)
-    return <StartFromTemplate scope={scope} />;
+    return <StartEmpty scope={scope} />;
 
   const chips = [
     { key: "all", label: "All", count: total },
@@ -116,12 +115,6 @@ function DeliverableList({ scope }: { scope: ProjectScope }) {
   return (
     <div>
       <ProjectActions>
-        <Link
-          className={secondaryLink}
-          href={`/projects/${scope.projectId}/issues`}
-        >
-          Issued packages
-        </Link>
         <Button
           className="h-9 px-3"
           onClick={() => setManaging(true)}
@@ -307,7 +300,7 @@ function AddDeliverableDialog({
   onClose: () => void;
   defaultStage?: Id<"projectStages">;
 }) {
-  const create = useMutation(api.projectImpact.createDeliverable);
+  const create = useMutation(api.projectDelivery.createDeliverable);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -505,20 +498,16 @@ function StagesDialog({
   );
 }
 
-function StartFromTemplate({ scope }: { scope: ProjectScope }) {
-  const templates = useQuery(api.projectDelivery.templates, {
-    firmId: scope.firmId,
-  });
-  const instantiate = useMutation(api.projectDelivery.instantiate);
+function StartEmpty({ scope }: { scope: ProjectScope }) {
   const addStage = useMutation(api.projectDelivery.addStage);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  async function run(task: () => Promise<unknown>) {
+  async function start() {
     setBusy(true);
     setError(null);
     try {
-      await task();
+      await addStage({ ...scope, name: "Design" });
     } catch (cause) {
       setError(errorMessage(cause));
     } finally {
@@ -530,36 +519,19 @@ function StartFromTemplate({ scope }: { scope: ProjectScope }) {
     <div className="mt-6">
       <EmptyState
         action={
-          <div className="flex flex-wrap justify-center gap-2">
-            {templates?.templates.map((template) => (
-              <Button
-                disabled={busy}
-                key={template.ref}
-                onClick={() =>
-                  run(() =>
-                    instantiate({ ...scope, templateRef: template.ref }),
-                  )
-                }
-                type="button"
-                variant="outline"
-              >
-                {template.name}
-              </Button>
-            ))}
-            <Button
-              disabled={busy}
-              onClick={() => run(() => addStage({ ...scope, name: "Design" }))}
-              type="button"
-              variant="ghost"
-            >
-              Start empty
-            </Button>
-          </div>
+          <Button
+            disabled={busy}
+            onClick={() => void start()}
+            type="button"
+            variant="outline"
+          >
+            Add a first stage
+          </Button>
         }
         title="No deliverables yet"
       >
-        Start from a list of typical deliverables. It is copied into this
-        project, so you can rename or remove anything.
+        Add a stage, such as Design or Tender, then the drawings and
+        calculations it needs.
       </EmptyState>
       {error ? (
         <p className="mt-3 text-sm text-destructive" role="alert">

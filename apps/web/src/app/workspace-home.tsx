@@ -232,7 +232,7 @@ export function WorkspaceHome({
             <ul className="divide-y divide-border/70">
               {projects.slice(0, 6).map((project) => (
                 <li key={project._id}>
-                  <ProjectRow project={project} today={today} />
+                  <ProjectRow project={project} />
                 </li>
               ))}
             </ul>
@@ -308,8 +308,8 @@ function FirstProject() {
     },
     {
       icon: UserCheck,
-      title: "Name a reviewer",
-      detail: "The person who approves engineering values.",
+      title: "Baseline the record",
+      detail: "At IFC, lock it so changes need a lead's approval.",
     },
   ];
   return (

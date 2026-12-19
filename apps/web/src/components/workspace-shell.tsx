@@ -148,7 +148,7 @@ export function WorkspaceShell({
     if (workspace) void syncProfile({}).catch(() => undefined);
   }, [workspace?.firmId]); // eslint-disable-line react-hooks/exhaustive-deps
   const projects = useQuery(
-    api.preparation.listProjects,
+    api.projects.listProjects,
     workspace ? { firmId: workspace.firmId } : "skip",
   );
   const { user } = useUser();

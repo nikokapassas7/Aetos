@@ -1,31 +1,22 @@
 /// <reference types="vite/client" />
 import { expect, test } from "vitest";
 import { api } from "../../convex/_generated/api";
-import {
-  approvedChange,
-  fixture,
-  scope,
-  type Fixture,
-} from "./project-fixture";
+import { fixture, scope, type Fixture } from "./project-fixture";
 
-const TODAY = "2026-11-04";
-
-// A project with one stage holding two required deliverables owned by the
+// A project with one stage holding two deliverables owned by the
 // engineer and reviewed by the checker.
 async function staged(f: Fixture) {
   const stageId = await f.engineer.mutation(api.projectDelivery.addStage, {
     ...scope(f),
     name: "Design development",
   });
-  const make = (title: string, extra: { required?: boolean } = {}) =>
-    f.engineer.mutation(api.projectImpact.createDeliverable, {
+  const make = (title: string) =>
+    f.engineer.mutation(api.projectDelivery.createDeliverable, {
       ...scope(f),
       title,
       stageId,
       ownerSubject: "engineer",
       reviewerSubject: "checker",
-      rooms: ["Data Hall 1"],
-      ...extra,
     });
   return {
     stageId,
@@ -33,8 +24,6 @@ async function staged(f: Fixture) {
     schedule: await make("Schedule"),
   };
 }
-const readiness = (f: Fixture) =>
-  f.engineer.query(api.projectReview.readiness, { ...scope(f), today: TODAY });
 const submit = (
   f: Fixture,
   deliverableId: Awaited<ReturnType<typeof staged>>["layout"],
@@ -142,7 +131,7 @@ test("submitting needs a reviewer and the submitter's own access", async () => {
     ...scope(f),
     name: "Concept",
   });
-  const id = await f.engineer.mutation(api.projectImpact.createDeliverable, {
+  const id = await f.engineer.mutation(api.projectDelivery.createDeliverable, {
     ...scope(f),
     title: "No reviewer",
     stageId,
@@ -157,163 +146,6 @@ test("submitting needs a reviewer and the submitter's own access", async () => {
       documentRef: "x",
       expectedSeq: 0,
     }),
-  ).rejects.toThrow("FORBIDDEN");
-});
-
-test("dependencies refuse loops; blockers need a resolution", async () => {
-  const f = await fixture();
-  const { layout, schedule } = await staged(f);
-  const third = await f.engineer.mutation(api.projectImpact.createDeliverable, {
-    ...scope(f),
-    title: "Specs",
-  });
-  const dep = (a: typeof layout, b: typeof layout) =>
-    f.engineer.mutation(api.projectReview.addDependency, {
-      ...scope(f),
-      deliverableId: a,
-      dependsOnId: b,
-    });
-  await dep(layout, schedule);
-  await dep(schedule, third);
-  await expect(dep(third, layout)).rejects.toThrow("DEPENDENCY_CYCLE");
-  await expect(dep(layout, layout)).rejects.toThrow("DEPENDENCY_CYCLE");
-  await dep(layout, schedule); // repeating is harmless
-  const view = await f.engineer.query(api.projectReview.forDeliverable, {
-    ...scope(f),
-    deliverableId: layout,
-  });
-  expect(view.dependencies).toHaveLength(1);
-
-  const blocker = await f.engineer.mutation(api.projectReview.raiseBlocker, {
-    ...scope(f),
-    deliverableId: layout,
-    description: "Waiting on vendor data",
-  });
-  await expect(
-    f.engineer.mutation(api.projectReview.resolveBlocker, {
-      ...scope(f),
-      blockerId: blocker,
-      resolution: " ",
-    }),
-  ).rejects.toThrow("INVALID_DETAILS");
-  await f.engineer.mutation(api.projectReview.resolveBlocker, {
-    ...scope(f),
-    blockerId: blocker,
-    resolution: "Vendor data received",
-  });
-});
-
-test("readiness is never green without accepted required work and nothing open", async () => {
-  const f = await fixture();
-  // A stage with nothing required is not configured, not ready.
-  const empty = await f.engineer.mutation(api.projectDelivery.addStage, {
-    ...scope(f),
-    name: "Empty",
-  });
-  const { stageId, layout, schedule } = await staged(f);
-  let data = await readiness(f);
-  expect(data.note).toContain("does not replace professional");
-  expect(data.stages.find((s) => s.stageId === empty)!.state).toBe(
-    "not_configured",
-  );
-  const state = () =>
-    readiness(f).then((r) => r.stages.find((s) => s.stageId === stageId)!);
-  expect(await state()).toMatchObject({
-    state: "incomplete",
-    requiredCount: 2,
-    acceptedCount: 0,
-  });
-
-  // Overdue.
-  await f.engineer.mutation(api.projectDelivery.assign, {
-    ...scope(f),
-    deliverableId: layout,
-    dueDate: "2026-11-01",
-  });
-  expect((await state()).state).toBe("overdue");
-
-  // Accept layout; schedule still pending.
-  await accept(f, await submit(f, layout, "A", 0));
-  expect(await state()).toMatchObject({
-    state: "incomplete",
-    acceptedCount: 1,
-  });
-
-  // A dependency and a blocker block the stage even when output is accepted.
-  await f.engineer.mutation(api.projectReview.addDependency, {
-    ...scope(f),
-    deliverableId: schedule,
-    dependsOnId: layout,
-  });
-  const blocker = await f.engineer.mutation(api.projectReview.raiseBlocker, {
-    ...scope(f),
-    deliverableId: schedule,
-    description: "RFI 12 open",
-  });
-  await accept(f, await submit(f, schedule, "A", 0));
-  let current = await state();
-  expect(current.state).toBe("blocked");
-  expect(
-    current.deliverables.find((d) => d.deliverableId === schedule)!.reasons,
-  ).toEqual([{ kind: "blocker", text: "Blocker: RFI 12 open" }]);
-  await f.engineer.mutation(api.projectReview.resolveBlocker, {
-    ...scope(f),
-    blockerId: blocker,
-    resolution: "Answered",
-  });
-
-  // An unanswered change impact keeps the stage from going green.
-  const change = await approvedChange(f, 20, "c1");
-  await f.engineer.mutation(api.projectImpact.suggestImpacts, {
-    ...scope(f),
-    proposalId: change,
-  });
-  current = await state();
-  expect(current.state).toBe("blocked");
-  expect(
-    current.deliverables.flatMap((d) => d.reasons.map((r) => r.kind)),
-  ).toEqual(["impact", "impact"]);
-  const links = (
-    await f.engineer.query(api.projectImpact.forChange, {
-      ...scope(f),
-      proposalId: change,
-    })
-  ).links;
-  for (const link of links)
-    await f.engineer.mutation(api.projectImpact.recordDisposition, {
-      ...scope(f),
-      linkId: link._id,
-      disposition: "not_affected",
-      reason: "Layout unaffected by load change",
-    });
-  expect(await state()).toMatchObject({ state: "ready", acceptedCount: 2 });
-
-  // Starting a new revision takes it off green; optional work is ignored.
-  await f.engineer.mutation(api.projectReview.startRevision, {
-    ...scope(f),
-    deliverableId: layout,
-    reason: "Client change",
-  });
-  expect((await state()).state).not.toBe("ready");
-  await f.engineer.mutation(api.projectReview.setRequired, {
-    ...scope(f),
-    deliverableId: layout,
-    required: false,
-  });
-  // Schedule still waits on the layout it depends on, even though optional.
-  expect((await state()).state).toBe("blocked");
-  await f.engineer.mutation(api.projectReview.removeDependency, {
-    ...scope(f),
-    deliverableId: schedule,
-    dependsOnId: layout,
-  });
-  expect(await state()).toMatchObject({
-    state: "ready",
-    requiredCount: 1,
-    optionalCount: 1,
-  });
-  await expect(
-    f.peer.query(api.projectReview.readiness, { ...scope(f), today: TODAY }),
   ).rejects.toThrow("FORBIDDEN");
 });
 

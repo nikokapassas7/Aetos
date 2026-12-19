@@ -3,13 +3,14 @@ import type { Doc, Id } from "./_generated/dataModel";
 import { query } from "./_generated/server";
 import { requireProjectAccess } from "./access";
 import { getMissingFields } from "./projectRegister";
+import { hasNewerRevision } from "./projectSpecifications";
 import {
   MAX_KEY_VALUES,
   MODEL_FIELDS,
   keyValuesForType,
 } from "./lookupKeyValues";
 
-/** Filter value meaning "records with no room / system / area / discipline". */
+/** Filter value meaning "records with no room / system / discipline". */
 export const UNASSIGNED = "__unassigned__";
 
 const MAX_EQUIPMENT = 500;
@@ -17,13 +18,6 @@ const MAX_ROWS_READ = 4000;
 const DEFAULT_PAGE = 50;
 const MAX_PAGE = 200;
 
-const sourceStatus = v.union(
-  v.literal("available"),
-  v.literal("unverified"),
-  v.literal("missing"),
-  v.literal("inaccessible"),
-  v.literal("superseded"),
-);
 const valueState = v.union(
   v.literal("current"),
   v.literal("needs_source_check"),
@@ -43,8 +37,8 @@ const sourceSummary = v.object({
   title: v.string(),
   revision: v.optional(v.string()),
   citation: v.optional(v.string()),
-  status: sourceStatus,
-  checkedAt: v.optional(v.number()),
+  // A later revision of the same document exists: the value needs a re-check.
+  newerRevision: v.boolean(),
 });
 const keyValue = v.object({
   label: v.string(),
@@ -67,11 +61,8 @@ const row = v.object({
   equipmentTag: v.optional(v.string()),
   discipline: v.optional(v.string()),
   equipmentType: v.optional(v.string()),
-  description: v.optional(v.string()),
-  buildingArea: v.optional(v.string()),
   room: v.optional(v.string()),
   system: v.optional(v.string()),
-  location: v.optional(v.string()),
   typeGroup: v.string(),
   model: v.optional(keyValue),
   keyValues: v.array(keyValue),
@@ -116,8 +107,9 @@ function formatValue(value: string | number | boolean, unit?: string) {
 
 /**
  * Bounded, permission-scoped room/system lookup over a project's equipment.
- * Every value shown is either an approved revision (with its source's latest
- * human check) or clearly labelled as a proposal; nothing is inferred.
+ * Every value shown is either the current value (flagged for a re-check when
+ * its source has a newer revision or no source) or clearly labelled as a
+ * proposal; nothing is inferred.
  */
 export const search = query({
   args: {
@@ -125,7 +117,6 @@ export const search = query({
     projectId: v.id("projects"),
     text: v.optional(v.string()),
     discipline: v.optional(v.string()),
-    buildingArea: v.optional(v.string()),
     room: v.optional(v.string()),
     system: v.optional(v.string()),
     state: v.optional(stateFilter),
@@ -142,12 +133,10 @@ export const search = query({
     groups: v.array(group),
     facets: v.object({
       disciplines: v.array(v.string()),
-      buildingAreas: v.array(v.string()),
       rooms: v.array(v.string()),
       systems: v.array(v.string()),
       unassigned: v.object({
         discipline: v.boolean(),
-        buildingArea: v.boolean(),
         room: v.boolean(),
         system: v.boolean(),
       }),
@@ -176,37 +165,31 @@ export const search = query({
       if (rows.length > MAX_ROWS_READ) throw new Error("LOOKUP_LIMIT_REACHED");
       return rows.filter((item) => item.firmId === args.firmId);
     };
-    const [revisions, approvals, checks, sources, openChanges] =
-      await Promise.all([
-        ctx.db
-          .query("projectSpecRevisions")
-          .withIndex("by_project", (q) => q.eq("projectId", args.projectId))
-          .take(MAX_ROWS_READ + 1)
-          .then(scoped),
-        ctx.db
-          .query("projectSpecApprovals")
-          .withIndex("by_project", (q) => q.eq("projectId", args.projectId))
-          .take(MAX_ROWS_READ + 1)
-          .then(scoped),
-        ctx.db
-          .query("projectSourceChecks")
-          .withIndex("by_project", (q) => q.eq("projectId", args.projectId))
-          .take(MAX_ROWS_READ + 1)
-          .then(scoped),
-        ctx.db
-          .query("projectSources")
-          .withIndex("by_project", (q) => q.eq("projectId", args.projectId))
-          .take(MAX_ROWS_READ + 1)
-          .then(scoped),
-        // INC-005 proposals awaiting review show as Proposed, like drafts.
-        ctx.db
-          .query("projectChangeProposals")
-          .withIndex("by_project_and_status", (q) =>
-            q.eq("projectId", args.projectId).eq("status", "pending"),
-          )
-          .take(MAX_ROWS_READ + 1)
-          .then(scoped),
-      ]);
+    const [revisions, approvals, sources, openChanges] = await Promise.all([
+      ctx.db
+        .query("projectSpecRevisions")
+        .withIndex("by_project", (q) => q.eq("projectId", args.projectId))
+        .take(MAX_ROWS_READ + 1)
+        .then(scoped),
+      ctx.db
+        .query("projectSpecApprovals")
+        .withIndex("by_project", (q) => q.eq("projectId", args.projectId))
+        .take(MAX_ROWS_READ + 1)
+        .then(scoped),
+      ctx.db
+        .query("projectSources")
+        .withIndex("by_project", (q) => q.eq("projectId", args.projectId))
+        .take(MAX_ROWS_READ + 1)
+        .then(scoped),
+      // INC-005 proposals awaiting review show as Proposed, like drafts.
+      ctx.db
+        .query("projectChangeProposals")
+        .withIndex("by_project_and_status", (q) =>
+          q.eq("projectId", args.projectId).eq("status", "pending"),
+        )
+        .take(MAX_ROWS_READ + 1)
+        .then(scoped),
+    ]);
     const openChange = new Map<string, Doc<"projectChangeProposals">>();
     for (const change of openChanges) {
       if (change.kind !== "specification") continue;
@@ -216,25 +199,13 @@ export const search = query({
         openChange.set(key, change);
     }
 
-    // Latest human check per source; no check means unverified.
-    const latestCheck = new Map<
-      Id<"projectSources">,
-      Doc<"projectSourceChecks">
-    >();
-    for (const check of checks) {
-      const previous = latestCheck.get(check.sourceId);
-      if (!previous || check._creationTime > previous._creationTime)
-        latestCheck.set(check.sourceId, check);
-    }
     const sourceSummaries = new Map<Id<"projectSources">, SourceSummary>();
     for (const source of sources) {
-      const check = latestCheck.get(source._id);
       sourceSummaries.set(source._id, {
         title: source.title,
         revision: source.revision,
         citation: source.citation,
-        status: check?.status ?? "unverified",
-        checkedAt: check?.checkedAt,
+        newerRevision: hasNewerRevision(source, sources),
       });
     }
 
@@ -298,7 +269,7 @@ export const search = query({
           label,
           field,
           state:
-            source?.status === "available" ? "current" : "needs_source_check",
+            source && !source.newerRevision ? "current" : "needs_source_check",
           value: current.value,
           unit: current.unit,
           source,
@@ -366,12 +337,9 @@ export const search = query({
       const haystack = [
         record.equipmentTag,
         record.equipmentType,
-        record.description,
         record.discipline,
-        record.buildingArea,
         record.room,
         record.system,
-        record.location,
         ...approvedText,
       ]
         .filter(Boolean)
@@ -382,11 +350,8 @@ export const search = query({
         equipmentTag: record.equipmentTag,
         discipline: record.discipline,
         equipmentType: record.equipmentType,
-        description: record.description,
-        buildingArea: record.buildingArea,
         room: record.room,
         system: record.system,
-        location: record.location,
         typeGroup: config?.type ?? "Other",
         model,
         keyValues,
@@ -405,12 +370,10 @@ export const search = query({
       );
     const facets = {
       disciplines: distinct(equipment.map((r) => r.discipline)),
-      buildingAreas: distinct(equipment.map((r) => r.buildingArea)),
       rooms: distinct(equipment.map((r) => r.room)),
       systems: distinct(equipment.map((r) => r.system)),
       unassigned: {
         discipline: equipment.some((r) => !r.discipline),
-        buildingArea: equipment.some((r) => !r.buildingArea),
         room: equipment.some((r) => !r.room),
         system: equipment.some((r) => !r.system),
       },
@@ -426,7 +389,6 @@ export const search = query({
     const state = args.state ?? "all";
     const matches = rows.filter((item) => {
       if (!matchesFacet(item.discipline, args.discipline)) return false;
-      if (!matchesFacet(item.buildingArea, args.buildingArea)) return false;
       if (!matchesFacet(item.room, args.room)) return false;
       if (!matchesFacet(item.system, args.system)) return false;
       if (!tokens.every((token) => item.haystack.includes(token))) return false;
@@ -464,12 +426,10 @@ export const search = query({
       if (!item.room)
         return {
           key: "r:unassigned",
-          label: "Unassigned location",
+          label: "Unassigned room",
           unassigned: true,
         };
-      const label = item.buildingArea
-        ? `${item.buildingArea} › ${item.room}`
-        : item.room;
+      const label = item.room;
       return { key: `r:${label.toLowerCase()}`, label, unassigned: false };
     };
     const grouped = new Map<
@@ -492,8 +452,8 @@ export const search = query({
     for (const entry of orderedGroups)
       entry.rows.sort((a, b) =>
         sortText(
-          a.equipmentTag || a.equipmentType || a.description || "",
-          b.equipmentTag || b.equipmentType || b.description || "",
+          a.equipmentTag || a.equipmentType || "",
+          b.equipmentTag || b.equipmentType || "",
         ),
       );
 

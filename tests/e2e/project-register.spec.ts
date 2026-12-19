@@ -20,8 +20,3 @@ test("register tab requires sign-in", async ({ page }) => {
   await page.goto("/projects/synthetic-project/register");
   await expect(page).toHaveURL(/sign-in/);
 });
-
-test("project site visits require sign-in", async ({ page }) => {
-  await page.goto("/projects/synthetic-project/visits");
-  await expect(page).toHaveURL(/sign-in/);
-});

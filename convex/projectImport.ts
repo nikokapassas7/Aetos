@@ -15,11 +15,8 @@ export const IMPORT_FIELDS = [
   "equipmentTag",
   "discipline",
   "equipmentType",
-  "description",
-  "buildingArea",
   "room",
   "system",
-  "location",
 ] as const;
 type ImportField = (typeof IMPORT_FIELDS)[number];
 type RowFields = Partial<Record<ImportField, string>>;
@@ -80,9 +77,7 @@ function sameValues(a: string[], b: string[]) {
 }
 
 function equipmentLabel(record: Doc<"projectEquipment">) {
-  return (
-    record.equipmentTag || record.equipmentType || record.description || ""
-  );
+  return record.equipmentTag || record.equipmentType || "";
 }
 
 function candidateSummary(record: Doc<"projectEquipment">) {
@@ -90,10 +85,8 @@ function candidateSummary(record: Doc<"projectEquipment">) {
     _id: record._id,
     label: equipmentLabel(record),
     equipmentType: record.equipmentType,
-    buildingArea: record.buildingArea,
     room: record.room,
     system: record.system,
-    location: record.location,
   };
 }
 
@@ -114,9 +107,9 @@ function validateMapping(headers: string[], mapping: Mapping) {
     if (index < 0) errors.push(`Column “${column}” is not in the file.`);
     else columns.set(field as ImportField, index);
   }
-  if (!columns.has("equipmentType") && !columns.has("description"))
+  if (!columns.has("equipmentType"))
     errors.push(
-      "Map an equipment type or description column so every record can be identified.",
+      "Map an equipment type column so every record can be identified.",
     );
   return { columns, errors };
 }
@@ -132,8 +125,7 @@ function readRow(columns: Map<ImportField, number>, values: string[]) {
 
 function rowErrors(fields: RowFields) {
   const errors: string[] = [];
-  if (!fields.equipmentType && !fields.description)
-    errors.push("Needs an equipment type or description.");
+  if (!fields.equipmentType) errors.push("Needs an equipment type.");
   for (const [field, maxLength] of Object.entries(MAX_LENGTHS)) {
     const value = fields[field as ImportField];
     if (value && value.length > maxLength)
@@ -218,9 +210,7 @@ async function classify(
     const duplicateKey = fields.sourceKey
       ? `source:${fields.sourceKey.toLowerCase()}`
       : fields.equipmentTag
-        ? [fields.equipmentTag, fields.buildingArea ?? "", fields.room ?? ""]
-            .join("|")
-            .toLowerCase()
+        ? [fields.equipmentTag, fields.room ?? ""].join("|").toLowerCase()
         : null;
     if (duplicateKey) {
       const earlier = seen.get(duplicateKey);
@@ -696,157 +686,6 @@ export const equipmentLineage = query({
         sourceValues: row.sourceValues,
       });
     }
-    const links = await ctx.db
-      .query("projectEquipmentVisitLinks")
-      .withIndex("by_equipment", (q) => q.eq("equipmentId", equipmentId))
-      .take(50);
-    const visitRows = [];
-    for (const link of links) {
-      const [visit, visitRow] = await Promise.all([
-        ctx.db.get(link.visitId),
-        ctx.db.get(link.visitEquipmentId),
-      ]);
-      visitRows.push({
-        linkId: link._id,
-        visitId: link.visitId,
-        visitTitle: visit?.title,
-        visitEquipmentId: link.visitEquipmentId,
-        sourceRowNumber: visitRow?.sourceRowNumber,
-        equipmentTag: visitRow?.equipmentTag,
-        description: visitRow?.description,
-        rowAvailable: Boolean(visitRow),
-        linkedBy: link.linkedBy,
-        linkedAt: link.linkedAt,
-      });
-    }
-    return { importRows, visitRows };
-  },
-});
-
-// Legacy visit bridge: link a visit's imported equipment row to a project
-// record. Visit rows, evidence, decisions and deliverable snapshots are never
-// modified or merged; the link is a separate, human-chosen record.
-
-export const listVisitEquipment = query({
-  args: { firmId: v.id("firms"), projectId: v.id("projects") },
-  handler: async (ctx, { firmId, projectId }) => {
-    const { identity, manager } = await requireProjectAccess(
-      ctx,
-      firmId,
-      projectId,
-      "edit",
-    );
-    const visits = (
-      await ctx.db
-        .query("siteVisits")
-        .withIndex("by_project", (q) => q.eq("projectId", projectId))
-        .take(50)
-    ).filter(
-      (visit) =>
-        visit.firmId === firmId &&
-        (manager || visit.leadSubject === identity.subject),
-    );
-    const existing = await ctx.db
-      .query("projectEquipment")
-      .withIndex("by_project", (q) => q.eq("projectId", projectId))
-      .take(MAX_EXISTING_EQUIPMENT);
-    const byTag = new Map<string, Doc<"projectEquipment">[]>();
-    for (const record of existing) {
-      const tag = record.equipmentTag?.toLowerCase();
-      if (tag) byTag.set(tag, [...(byTag.get(tag) ?? []), record]);
-    }
-    const result = [];
-    for (const visit of visits) {
-      const rows = await ctx.db
-        .query("equipment")
-        .withIndex("by_visit", (q) => q.eq("visitId", visit._id))
-        .take(500);
-      const items = [];
-      for (const row of rows) {
-        const link = await ctx.db
-          .query("projectEquipmentVisitLinks")
-          .withIndex("by_visit_equipment", (q) =>
-            q.eq("visitEquipmentId", row._id),
-          )
-          .first();
-        const linked = link ? await ctx.db.get(link.equipmentId) : null;
-        items.push({
-          visitEquipmentId: row._id,
-          sourceRowNumber: row.sourceRowNumber,
-          equipmentTag: row.equipmentTag,
-          description: row.description,
-          location: row.location,
-          linked: linked ? candidateSummary(linked) : undefined,
-          candidates: row.equipmentTag
-            ? (byTag.get(row.equipmentTag.toLowerCase()) ?? [])
-                .slice(0, 10)
-                .map(candidateSummary)
-            : [],
-        });
-      }
-      result.push({ visitId: visit._id, title: visit.title, rows: items });
-    }
-    return result;
-  },
-});
-
-export const linkVisitEquipment = mutation({
-  args: {
-    firmId: v.id("firms"),
-    projectId: v.id("projects"),
-    visitEquipmentId: v.id("equipment"),
-    equipmentId: v.id("projectEquipment"),
-  },
-  handler: async (ctx, args) => {
-    const { identity, manager } = await requireProjectAccess(
-      ctx,
-      args.firmId,
-      args.projectId,
-      "edit",
-    );
-    const visitRow = await ctx.db.get(args.visitEquipmentId);
-    const visit = visitRow ? await ctx.db.get(visitRow.visitId) : null;
-    if (
-      !visitRow ||
-      !visit ||
-      visit.firmId !== args.firmId ||
-      visit.projectId !== args.projectId ||
-      (!manager && visit.leadSubject !== identity.subject)
-    )
-      throw new Error("FORBIDDEN");
-    const target = await ctx.db.get(args.equipmentId);
-    if (!target || target.projectId !== args.projectId)
-      throw new Error("FORBIDDEN");
-    const existing = await ctx.db
-      .query("projectEquipmentVisitLinks")
-      .withIndex("by_visit_equipment", (q) =>
-        q.eq("visitEquipmentId", visitRow._id),
-      )
-      .first();
-    if (existing) {
-      if (existing.equipmentId === target._id)
-        return { linkId: existing._id, alreadyLinked: true };
-      throw new Error("VISIT_EQUIPMENT_ALREADY_LINKED");
-    }
-    const now = Date.now();
-    const linkId = await ctx.db.insert("projectEquipmentVisitLinks", {
-      firmId: args.firmId,
-      projectId: args.projectId,
-      equipmentId: target._id,
-      visitId: visit._id,
-      visitEquipmentId: visitRow._id,
-      linkedBy: identity.subject,
-      linkedAt: now,
-    });
-    await ctx.db.insert("projectEquipmentEvents", {
-      firmId: args.firmId,
-      projectId: args.projectId,
-      equipmentId: target._id,
-      action: "visit_equipment_linked",
-      visitEquipmentId: visitRow._id,
-      actor: identity.subject,
-      occurredAt: now,
-    });
-    return { linkId, alreadyLinked: false };
+    return { importRows };
   },
 });

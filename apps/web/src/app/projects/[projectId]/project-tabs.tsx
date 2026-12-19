@@ -13,21 +13,14 @@ type Tab = {
 };
 
 const tabs: Tab[] = [
-  { key: "overview", label: "Overview", path: "" },
   {
     key: "equipment",
     label: "Equipment",
     path: "/equipment",
     includes: ["/import", "/register"],
   },
-  { key: "changes", label: "Changes", path: "/changes", includes: ["/impact"] },
-  {
-    key: "deliverables",
-    label: "Deliverables",
-    path: "/delivery",
-    includes: ["/issues"],
-  },
-  { key: "visits", label: "Site visits", path: "/visits" },
+  { key: "changes", label: "Changes", path: "/changes" },
+  { key: "deliverables", label: "Deliverables", path: "/delivery" },
 ];
 
 function matches(rest: string, path: string) {
@@ -40,11 +33,7 @@ export function currentTab(projectId: string, pathname: string): Tab {
   const rest = pathname.startsWith(base) ? pathname.slice(base.length) : "";
   return (
     tabs.find((tab) =>
-      tab.path === ""
-        ? rest === "" || rest === "/"
-        : [tab.path, ...(tab.includes ?? [])].some((path) =>
-            matches(rest, path),
-          ),
+      [tab.path, ...(tab.includes ?? [])].some((path) => matches(rest, path)),
     ) ?? tabs[0]
   );
 }

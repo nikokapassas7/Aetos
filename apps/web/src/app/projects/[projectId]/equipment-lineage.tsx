@@ -12,10 +12,10 @@ export function EquipmentLineage(scope: {
 }) {
   const lineage = useQuery(api.projectImport.equipmentLineage, scope);
   if (!lineage) return null;
-  if (!lineage.importRows.length && !lineage.visitRows.length)
+  if (!lineage.importRows.length)
     return (
       <p className="mt-4 text-xs text-muted-foreground">
-        Entered by hand; not linked to an imported schedule row or site visit.
+        Entered by hand; not linked to an imported schedule row.
       </p>
     );
   return (
@@ -39,14 +39,6 @@ export function EquipmentLineage(scope: {
                 </div>
               ))}
             </dl>
-          </li>
-        ))}
-        {lineage.visitRows.map((row) => (
-          <li key={row.linkId}>
-            Site visit “{row.visitTitle ?? "Unavailable visit"}”
-            {row.rowAvailable
-              ? `, row ${row.sourceRowNumber}${row.equipmentTag ? ` (${row.equipmentTag})` : ""}`
-              : ", row no longer in the visit list"}
           </li>
         ))}
       </ul>

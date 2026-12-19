@@ -44,8 +44,8 @@ test("Home lists only projects the person can open, with reviews for named revie
   });
   expect(engineer.reviews).toEqual([]);
 
-  // Named reviewers also see the project in the classic project list.
-  const listed = await f.checker.query(api.preparation.listProjects, {
+  // A Lead Engineer on the project sees it in the project list.
+  const listed = await f.checker.query(api.projects.listProjects, {
     firmId,
   });
   expect(listed.map((p) => p._id)).toEqual([projectId]);
@@ -67,9 +67,4 @@ test("syncProfile shows colleagues a name instead of an email address", async ()
   expect(members.members.find((m) => m.subject === "checker")?.name).toBe(
     "Synthetic Checker",
   );
-  const queue = await f.owner.query(api.projectChanges.queue, {
-    firmId: f.firmId,
-    projectId: f.projectId,
-  });
-  expect(queue.reviewers.map((r) => r.label)).toContain("Synthetic Checker");
 });

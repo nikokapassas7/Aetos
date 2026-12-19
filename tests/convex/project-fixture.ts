@@ -4,9 +4,11 @@ import { api } from "../../convex/_generated/api";
 import schema from "../../convex/schema";
 const modules = import.meta.glob("../../convex/**/*.{ts,js}");
 
-// Synthetic firm: an owner and an admin (Enterprise, both on the project), two engineers and a named reviewer who
-// is a Lead Engineer with no other tie to the project.
-export async function fixture() {
+// Synthetic firm: an owner and an admin (Enterprise, both on the project), two
+// engineers and a Lead Engineer ("checker") on the project. By default the
+// project is baselined, so engineering changes go through review (decision 21);
+// pass { baselined: false } for the free-edit stage before the baseline.
+export async function fixture({ baselined = true } = {}) {
   const t = convexTest(schema, modules);
   const ids = await t.run(async (ctx) => {
     const firmId = await ctx.db.insert("firms", {
@@ -47,6 +49,14 @@ export async function fixture() {
       siteName: "Synthetic",
       createdBy: "engineer",
       createdAt: 1,
+      ...(baselined
+        ? {
+            baselinedAt: 1,
+            baselinedBy: "owner",
+            baselinedByLabel: "Synthetic Owner",
+            baselineLabel: "IFC",
+          }
+        : {}),
     });
     const equipmentId = await ctx.db.insert("projectEquipment", {
       firmId,
@@ -61,7 +71,7 @@ export async function fixture() {
     // Enterprise members edit only projects they are on (2026-11-11). The
     // owner and admin here are on this project; read-only cases are covered
     // in segments.test.ts.
-    for (const subject of ["owner", "admin"])
+    for (const subject of ["owner", "admin", "checker"])
       await ctx.db.insert("projectMembers", {
         firmId,
         projectId,
@@ -82,12 +92,6 @@ export async function fixture() {
     checker: t.withIdentity({ subject: "checker", name: "Synthetic Checker" }),
     foreign: t.withIdentity({ subject: "foreign" }),
   };
-  await f.owner.mutation(api.projectChanges.setReviewer, {
-    firmId: f.firmId,
-    projectId: f.projectId,
-    subject: "checker",
-    active: true,
-  });
   return f;
 }
 export type Fixture = Awaited<ReturnType<typeof fixture>>;
@@ -101,26 +105,16 @@ export async function verifiedSource(
   revision = "B",
   sourceDate = "2026-10-20",
 ) {
-  const sourceId = await f.engineer.mutation(
-    api.projectSpecifications.addSource,
-    {
-      ...scope(f),
-      title: "Synthetic CRAC selection",
-      revision,
-      sourceDate,
-      citation: "Page 2, row CRAC-1",
-    },
-  );
-  await f.checker.mutation(api.projectSpecifications.checkSource, {
+  return await f.engineer.mutation(api.projectSpecifications.addSource, {
     ...scope(f),
-    sourceId,
-    status: "available",
-    reason: "Opened and read the selection",
+    title: "Synthetic CRAC selection",
+    revision,
+    sourceDate,
+    citation: "Page 2, row CRAC-1",
   });
-  return sourceId;
 }
 
-// Proposes a CRAC capacity and has the named reviewer approve it.
+// Proposes a CRAC capacity and has the Lead Engineer approve it.
 export async function approvedChange(
   f: Fixture,
   value: number,

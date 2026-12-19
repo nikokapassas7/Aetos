@@ -10,11 +10,10 @@ import type { UserIdentity } from "convex/server";
 import type { Id } from "./_generated/dataModel";
 import type { MutationCtx } from "./_generated/server";
 import { seedSyntheticProject } from "./lookupSeed";
-import * as preparation from "./preparation";
 import * as projectChanges from "./projectChanges";
 import * as projectDelivery from "./projectDelivery";
 import * as projectDetails from "./projectDetails";
-import * as projectMilestones from "./projectMilestones";
+import * as projects from "./projects";
 import * as segments from "./segments";
 
 export type DemoRoleKey =
@@ -97,7 +96,7 @@ function warn(step: string, error: unknown) {
 
 /**
  * Create the synthetic company, team, projects, deliverables, change
- * proposals and a planned visit. Expects an empty database.
+ * proposals. Expects an empty database.
  */
 export async function seedDemo(
   ctx: MutationCtx,
@@ -113,7 +112,6 @@ export async function seedDemo(
   const reviewerP = person("engineer");
   const electricalP = person("electrical");
   const owner = as(ctx, ownerP);
-  const lead = as(ctx, leadP);
 
   const now = Date.now();
   const firmId = await ctx.db.insert("firms", {
@@ -171,28 +169,42 @@ export async function seedDemo(
     ...scope,
     name: "DC-1 Data Centre Fit-out",
     number: "NL-2041",
-    description: "Synthetic two-hall data centre fit-out used for the demo.",
   });
   // The Lead Engineer leads the project day to day.
   await ctx.db.patch(projectId, { createdBy: leadP.subject });
 
-  for (const subject of [reviewerP.subject, ownerP.subject])
-    await owner(projectChanges.setReviewer, {
+  const plan: [string, string[]][] = [
+    [
+      "Concept",
+      ["Design basis and load assumptions", "Cooling concept schematic"],
+    ],
+    [
+      "Design development",
+      [
+        "Equipment schedule",
+        "Cooling layout plans",
+        "Piping and flow diagrams",
+      ],
+    ],
+    [
+      "Construction documents",
+      ["Mechanical plans and sections", "Mechanical specification sections"],
+    ],
+  ];
+  const deliverables: { _id: Id<"projectDeliverables"> }[] = [];
+  for (const [stageName, titles] of plan) {
+    const stageId = await owner<Id<"projectStages">>(projectDelivery.addStage, {
       ...scope,
-      subject,
-      active: true,
+      name: stageName,
     });
-
-  await owner(projectDelivery.instantiate, {
-    ...scope,
-    templateRef: "starter:mechanical",
-  });
-  const matrix = await owner<{
-    stages?: { deliverables?: { _id: Id<"projectDeliverables"> }[] }[];
-  } | null>(projectDelivery.matrix, { ...scope, today: isoDay(0) });
-  const deliverables = (matrix?.stages ?? []).flatMap(
-    (stage) => stage.deliverables ?? [],
-  );
+    for (const title of titles)
+      deliverables.push({
+        _id: await owner<Id<"projectDeliverables">>(
+          projectDelivery.createDeliverable,
+          { ...scope, title, discipline: "Mechanical", stageId },
+        ),
+      });
+  }
   let offset = -6;
   for (const [index, deliverable] of deliverables.slice(0, 6).entries()) {
     await owner(projectDelivery.assign, {
@@ -205,6 +217,14 @@ export async function seedDemo(
     }).catch((error: unknown) => warn("assign", error));
     offset += 5;
   }
+
+  // The record is baselined at IFC, so changes now go through review.
+  await ctx.db.patch(projectId, {
+    baselinedAt: now,
+    baselinedBy: leadP.subject,
+    baselinedByLabel: leadP.name,
+    baselineLabel: "IFC",
+  });
 
   // A few change proposals so review queues have content.
   const equipment = await ctx.db
@@ -240,18 +260,8 @@ export async function seedDemo(
     }).catch((error: unknown) => warn("propose", error));
   }
 
-  const { visitId } = await lead<{ visitId: Id<"siteVisits"> }>(
-    preparation.createVisit,
-    { firmId, projectId, title: "Hall B condition survey" },
-  );
-  await owner(projectMilestones.setVisitDate, {
-    ...scope,
-    visitId,
-    plannedDate: isoDay(9),
-  }).catch((error: unknown) => warn("visit date", error));
-
   const { projectId: clinic } = await owner<{ projectId: Id<"projects"> }>(
-    preparation.createProject,
+    projects.createProject,
     {
       firmId,
       name: "Harbour Clinic Power Upgrade",

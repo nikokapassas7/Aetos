@@ -83,23 +83,9 @@ export async function requireFirmRole(
   return access;
 }
 
-export async function isProjectReviewer(
-  ctx: AccessContext,
-  projectId: Id<"projects">,
-  subject: string,
-) {
-  const row = await ctx.db
-    .query("projectReviewers")
-    .withIndex("by_project_and_subject", (q) =>
-      q.eq("projectId", projectId).eq("subject", subject),
-    )
-    .first();
-  return Boolean(row?.active);
-}
-
 /**
  * Whether someone is "on" a project: put on it by a Segment Lead or
- * Enterprise, its creator, a named reviewer, or the lead of one of its visits.
+ * Enterprise, or its creator.
  */
 export async function isOnProject(
   ctx: AccessContext,
@@ -113,32 +99,17 @@ export async function isOnProject(
       q.eq("projectId", project._id).eq("subject", subject),
     )
     .first();
-  if (member?.active) return true;
-  if (await isProjectReviewer(ctx, project._id, subject)) return true;
-  const ledVisit = await ctx.db
-    .query("siteVisits")
-    .withIndex("by_project_and_lead", (q) =>
-      q.eq("projectId", project._id).eq("leadSubject", subject),
-    )
-    .first();
-  return Boolean(ledVisit);
+  return Boolean(member?.active);
 }
 
 /**
- * Who may approve a proposed change (product owner, 2026-11-13): a Lead
- * Engineer, Segment Lead or Enterprise reviewer may approve any change,
- * their own included. An Engineer / Designer's change needs one of those;
- * an Engineer / Designer reviewer cannot approve their own change or another
- * Engineer / Designer's. A proposer who has left the firm counts as an
- * Engineer / Designer, the strict case.
+ * Who may approve a change (product owner, 2026-12-18, decision 21): role
+ * decides. A Lead Engineer, Segment Lead or Enterprise member who can edit the
+ * project approves any change, their own included. Engineers / Designers
+ * propose but do not approve. There is no separate named reviewer list.
  */
-export function canApproveChange(
-  approverRole: FirmRole,
-  proposerRole: FirmRole | undefined,
-) {
-  return (
-    approverRole !== "engineer" || (proposerRole ?? "engineer") !== "engineer"
-  );
+export function canApproveChange(approverRole: FirmRole) {
+  return approverRole !== "engineer";
 }
 
 /** The firm role of whoever proposed a change, if they are still a member. */
@@ -180,8 +151,7 @@ export async function projectAccessFor(
   project: Doc<"projects">,
 ) {
   const subject = membership.subject;
-  const reviewer = await isProjectReviewer(ctx, project._id, subject);
-  const onProject = reviewer || (await isOnProject(ctx, project, subject));
+  const onProject = await isOnProject(ctx, project, subject);
   const inSegment = Boolean(
     project.segmentId && membership.segmentIds?.includes(project.segmentId),
   );
@@ -193,21 +163,23 @@ export async function projectAccessFor(
   );
   return {
     level,
-    reviewer,
+    // Approves changes and locks the baseline: role decides (decision 21).
+    reviewer: level === "edit" && canApproveChange(membership.role),
     onProject,
     inSegment,
-    // Leads a project: milestones, details, work assignment, issuing.
+    // Leads a project: details, baseline, work assignment.
     manager: level === "edit" && membership.role !== "engineer",
-    // Puts people on the project and names its reviewers.
+    // Puts people on the project.
     canAssignPeople:
       isEnterprise(membership.role) ||
       (membership.role === "segment_lead" && level === "edit"),
   };
 }
 
-// "review" means technical approval authority: only a named project reviewer
-// (decision 2026-10-28), whatever their firm role. A read-only member can run
-// no mutation on the project, whatever permission the caller asked for.
+// "review" means technical approval authority: a Lead Engineer, Segment Lead
+// or Enterprise member who can edit the project (decision 21). A read-only
+// member can run no mutation on the project, whatever permission the caller
+// asked for.
 export async function requireProjectAccess(
   ctx: AccessContext,
   firmId: Id<"firms">,
@@ -248,23 +220,6 @@ export async function subjectHasProjectAccess(
   const rights = await projectAccessFor(ctx, membership, project);
   // Work goes only to people who can change the project.
   return rights.level === "edit";
-}
-
-/**
- * Visit screens: the visit lead, or anyone who can open its project. Changes
- * (any mutation) need edit rights on the project unless you lead the visit.
- */
-export async function canOpenVisit(
-  ctx: AccessContext,
-  membership: Doc<"memberships">,
-  visit: Doc<"siteVisits">,
-) {
-  if (visit.leadSubject === membership.subject) return true;
-  const project = await ctx.db.get(visit.projectId);
-  if (!project || project.firmId !== membership.firmId) return false;
-  const { level } = await projectAccessFor(ctx, membership, project);
-  const writing = typeof (ctx.db as { insert?: unknown }).insert === "function";
-  return writing ? level === "edit" : level !== "none";
 }
 
 /**

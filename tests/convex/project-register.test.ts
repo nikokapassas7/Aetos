@@ -73,7 +73,7 @@ async function fixture() {
   };
 }
 
-test("project creator creates an incomplete equipment record without a visit", async () => {
+test("project creator creates an equipment record", async () => {
   const { t, engineer, firmId, projectId } = await fixture();
   const created = await engineer.mutation(api.projectRegister.create, {
     firmId,
@@ -81,10 +81,8 @@ test("project creator creates an incomplete equipment record without a visit", a
     equipmentTag: "",
     discipline: "Mechanical",
     equipmentType: "CRAC unit",
-    description: "20 ton computer room air conditioner",
     room: "Data Hall 1",
     system: "Cooling",
-    location: "North wall",
   });
 
   expect(created).toMatchObject({ incomplete: false });
@@ -128,7 +126,6 @@ test("incomplete records stay visibly incomplete and blank records are rejected"
     firmId,
     projectId,
     equipmentType: "CRAC unit",
-    description: "",
     room: "Electrical room",
   });
   expect(created.incomplete).toBe(true);
@@ -143,6 +140,13 @@ test("incomplete records stay visibly incomplete and blank records are rejected"
   await expect(
     engineer.mutation(api.projectRegister.create, { firmId, projectId }),
   ).rejects.toThrow("EQUIPMENT_DETAILS_REQUIRED");
+  await expect(
+    engineer.mutation(api.projectRegister.create, {
+      firmId,
+      projectId,
+      room: "Electrical room",
+    }),
+  ).rejects.toThrow("EQUIPMENT_DETAILS_REQUIRED");
 });
 
 test("project creator can read and edit but another engineer cannot access it", async () => {
@@ -150,7 +154,7 @@ test("project creator can read and edit but another engineer cannot access it", 
   await engineer.mutation(api.projectRegister.create, {
     firmId,
     projectId,
-    description: "Pump",
+    equipmentType: "Pump",
   });
   await expect(
     peer.query(api.projectRegister.list, { firmId, projectId }),
@@ -159,7 +163,7 @@ test("project creator can read and edit but another engineer cannot access it", 
     peer.mutation(api.projectRegister.create, {
       firmId,
       projectId,
-      description: "Unauthorized pump",
+      equipmentType: "Unauthorized pump",
     }),
   ).rejects.toThrow("FORBIDDEN");
 });
@@ -187,7 +191,7 @@ test("denies signed-out and cross-firm access without exposing records", async (
   await engineer.mutation(api.projectRegister.create, {
     firmId,
     projectId,
-    description: "Synthetic pump",
+    equipmentType: "Synthetic pump",
   });
   await expect(
     t.query(api.projectRegister.list, { firmId, projectId }),
@@ -205,14 +209,14 @@ test("denies signed-out and cross-firm access without exposing records", async (
     foreign.mutation(api.projectRegister.create, {
       firmId: otherFirmId,
       projectId: otherProjectId,
-      description: "Foreign firm's equipment",
+      equipmentType: "Foreign firm's equipment",
     }),
   ).resolves.toMatchObject({ incomplete: true });
   await expect(
     engineer.mutation(api.projectRegister.create, {
       firmId,
       projectId: otherProjectId,
-      description: "Cross-linked equipment",
+      equipmentType: "Cross-linked equipment",
     }),
   ).rejects.toThrow("FORBIDDEN");
 });
@@ -223,7 +227,7 @@ test("validates field lengths", async () => {
     engineer.mutation(api.projectRegister.create, {
       firmId,
       projectId,
-      description: "x".repeat(501),
+      equipmentType: "x".repeat(121),
     }),
   ).rejects.toThrow("INVALID_EQUIPMENT_DETAILS");
 });

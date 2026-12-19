@@ -4,7 +4,6 @@ import { cn, revLabel } from "@/lib/utils";
 
 import { useMutation, useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
-import Link from "next/link";
 import { Check } from "lucide-react";
 import {
   useId,
@@ -23,9 +22,7 @@ import {
   collapseAway,
   morphHeight,
 } from "@/components/ui/motion";
-import { roleLabels } from "@/components/workspace-shell";
-import { ImpactPanel } from "./impact-panel";
-import { ProjectPage, secondaryLink } from "../project-page";
+import { ProjectPage } from "../project-page";
 import { formatDateTime } from "@/lib/format";
 
 type Scope = { firmId: Id<"firms">; projectId: Id<"projects"> };
@@ -41,11 +38,8 @@ export const REGISTER_FIELD_LABELS: Record<string, string> = {
   equipmentTag: "Equipment tag",
   discipline: "Discipline",
   equipmentType: "Equipment type",
-  description: "Description",
-  buildingArea: "Building / area",
   room: "Room",
   system: "System",
-  location: "Location notes",
 };
 
 const statusLabels: Record<Proposal["status"], string> = {
@@ -75,11 +69,9 @@ export function changeErrorMessage(cause: unknown) {
   if (value.includes("SOURCE_REQUIRED"))
     return "Cite a project source for this change.";
   if (value.includes("SOURCE_METADATA_REQUIRED"))
-    return "Approval needs a source with revision, date and page or row citation.";
+    return "Approval needs a source with its revision recorded.";
   if (value.includes("APPROVER_ROLE"))
-    return "An Engineer / Designer’s change needs approval from a Lead Engineer, Segment Lead or Enterprise reviewer.";
-  if (value.includes("SOURCE_NOT_VERIFIED"))
-    return "A reviewer must check the cited source and mark it available before approval. Open the item on the Equipment tab and record the check under Project source references.";
+    return "Only a Lead Engineer, Segment Lead or Enterprise member on the project can approve changes.";
   if (value.includes("NO_CHANGE"))
     return "That is already the current value, so there is nothing to review.";
   if (value.includes("UNIT_REQUIRED"))
@@ -214,25 +206,13 @@ function Badge({
 
 export function ChangeReview() {
   return (
-    <ProjectPage
-      actions={(scope) => (
-        <Link
-          className={secondaryLink}
-          href={`/projects/${scope.projectId}/impact`}
-        >
-          Deliverable impact
-        </Link>
-      )}
-    >
-      {(scope) => <ReviewWorkspace scope={scope} />}
-    </ProjectPage>
+    <ProjectPage>{(scope) => <ReviewWorkspace scope={scope} />}</ProjectPage>
   );
 }
 
 function ReviewWorkspace({ scope }: { scope: Scope }) {
   const queue = useQuery(api.projectChanges.queue, scope);
   const [filter, setFilter] = useState<"open" | "returned" | "decided">("open");
-  const [signalLimit, setSignalLimit] = useState(25);
   // One proposal's review form is open at a time; the rest stay compact.
   const [openId, setOpenId] = useState<string | null | undefined>(undefined);
   // A decided card stays where it was, shows its result, then folds away.
@@ -271,17 +251,6 @@ function ReviewWorkspace({ scope }: { scope: Scope }) {
   const focusId = confirming ? undefined : expandedId;
   return (
     <>
-      {queue.reviewers.length === 0 ? (
-        <p
-          className="mt-6 rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm text-amber-800 dark:text-amber-300"
-          role="status"
-        >
-          No reviewer is named for this project, so nothing can be approved yet.{" "}
-          {queue.canManageReviewers
-            ? "Name one under Project reviewers below."
-            : "Ask a firm owner or administrator to name one."}
-        </p>
-      ) : null}
       <section className="mt-6" aria-label="Proposals">
         <div className="flex flex-wrap items-center gap-2">
           {(
@@ -367,156 +336,8 @@ function ReviewWorkspace({ scope }: { scope: Scope }) {
           </ul>
         )}
       </section>
-      {queue.signals.length ? (
-        <details
-          aria-label="Source review signals"
-          className="mt-6 rounded-2xl border border-amber-500/40 bg-card p-5"
-        >
-          <summary className="cursor-pointer text-[15px] font-semibold">
-            Approved values to re-check ({queue.signals.length})
-          </summary>
-          <p className="mt-1 text-xs text-muted-foreground">
-            These values cite a source that has a newer revision in this
-            project, or that was last checked as superseded, missing or
-            inaccessible. The approved value is unchanged. Propose a change if
-            the newer source differs.
-          </p>
-          <ul className="mt-3 divide-y divide-border/70 text-sm">
-            {queue.signals.slice(0, signalLimit).map((signal) => (
-              <li
-                className="py-2.5"
-                key={`${signal.equipment?._id}:${signal.field}`}
-              >
-                <strong>{signal.equipment?.label}</strong> · {signal.field}:{" "}
-                {show(signal.value, signal.unit)}
-                <p className="text-xs text-muted-foreground">
-                  Cites {signal.source.title} · Rev{" "}
-                  {signal.source.revision || "not recorded"} (
-                  {signal.source.status})
-                  {signal.source.newerSource
-                    ? ` · Newer: ${revLabel(signal.source.newerSource.revision)}, ${signal.source.newerSource.sourceDate || "undated"}`
-                    : ""}
-                </p>
-              </li>
-            ))}
-          </ul>
-          {queue.signals.length > signalLimit ? (
-            <Button
-              className="mt-3"
-              onClick={() => setSignalLimit((limit) => limit + 25)}
-              size="sm"
-              type="button"
-              variant="outline"
-            >
-              Show more ({queue.signals.length - signalLimit} more)
-            </Button>
-          ) : null}
-        </details>
-      ) : null}
       <ProposeChange queue={queue} scope={scope} />
-      <Reviewers queue={queue} scope={scope} />
     </>
-  );
-}
-
-function Reviewers({ queue, scope }: { queue: Queue; scope: Scope }) {
-  const members = useQuery(
-    api.firms.listMembers,
-    queue.canManageReviewers ? { firmId: scope.firmId } : "skip",
-  );
-  const setReviewer = useMutation(api.projectChanges.setReviewer);
-  const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  async function update(subject: string, active: boolean) {
-    setBusy(true);
-    setError(null);
-    try {
-      await setReviewer({ ...scope, subject, active });
-    } catch (cause) {
-      setError(changeErrorMessage(cause));
-    } finally {
-      setBusy(false);
-    }
-  }
-  const named = new Set(queue.reviewers.map((r) => r.subject));
-  const candidates =
-    members?.members.filter(
-      (m) => m.status === "active" && !named.has(m.subject),
-    ) ?? [];
-  return (
-    <section
-      aria-label="Project reviewers"
-      className="mt-8 rounded-2xl border border-border bg-card p-5 shadow-[var(--shadow-1)]"
-    >
-      <h2 className="text-[15px] font-semibold">Project reviewers</h2>
-      <p className="mt-1 text-xs text-muted-foreground">
-        Only a named reviewer can approve, edit, return or reject a proposal or
-        mark a source as checked. Enterprise and the project’s Segment Lead name
-        reviewers.
-      </p>
-      {queue.reviewers.length === 0 ? (
-        <p className="mt-3 text-sm text-amber-700 dark:text-amber-400">
-          No reviewer is named for this project yet, so nothing can be approved.
-        </p>
-      ) : (
-        <ul className="mt-3 flex flex-wrap gap-2 text-sm">
-          {queue.reviewers.map((reviewer) => (
-            <li
-              className="flex items-center gap-2 rounded-md border border-border px-3 py-1"
-              key={reviewer.subject}
-            >
-              {reviewer.label}
-              {reviewer.subject === queue.viewer ? " (you)" : ""}
-              {queue.canManageReviewers ? (
-                <button
-                  aria-label={`Remove ${reviewer.label} as reviewer`}
-                  className="text-action text-xs text-muted-foreground hover:bg-secondary hover:text-foreground"
-                  disabled={busy}
-                  onClick={() => void update(reviewer.subject, false)}
-                  type="button"
-                >
-                  Remove
-                </button>
-              ) : null}
-            </li>
-          ))}
-        </ul>
-      )}
-      {queue.canManageReviewers ? (
-        <form
-          className="mt-3 flex flex-wrap items-end gap-2"
-          onSubmit={(event) => {
-            event.preventDefault();
-            const subject = String(
-              new FormData(event.currentTarget).get("subject") || "",
-            );
-            if (subject) void update(subject, true);
-          }}
-        >
-          <label className="text-sm font-medium">
-            Name a reviewer
-            <select className={inputClass} name="subject" disabled={busy}>
-              {candidates.map((member) => (
-                <option key={member._id} value={member.subject}>
-                  {member.name || member.email || member.subject}
-                  {member.subject === queue.viewer ? " (you)" : ""} ·{" "}
-                  {roleLabels[member.role as keyof typeof roleLabels] ??
-                    member.role}
-                </option>
-              ))}
-            </select>
-          </label>
-          <Button disabled={busy || !candidates.length} type="submit">
-            Add reviewer
-          </Button>
-        </form>
-      ) : null}
-      {error ? (
-        <p className="mt-2 text-sm text-destructive" role="alert">
-          {error}
-        </p>
-      ) : null}
-    </section>
   );
 }
 
@@ -592,7 +413,7 @@ function ProposeChange({ queue, scope }: { queue: Queue; scope: Scope }) {
             <select className={inputClass} name="equipmentId" required>
               {equipment.map((item) => (
                 <option key={item._id} value={item._id}>
-                  {item.equipmentTag || item.equipmentType || item.description}
+                  {item.equipmentTag || item.equipmentType}
                   {item.room ? ` · ${item.room}` : ""}
                 </option>
               ))}
@@ -937,8 +758,7 @@ export function ProposalCard({
           </h3>
         </div>
         <div className="flex flex-wrap gap-2">
-          {proposal.origin === "import" ? <Badge>From import</Badge> : null}
-          {proposal.origin === "visit" ? <Badge>From site visit</Badge> : null}
+          {proposal.importRow ? <Badge>From import</Badge> : null}
           {proposal.stale ? <Badge tone="bad">Conflict</Badge> : null}
           <Badge
             tone={
@@ -979,12 +799,6 @@ export function ProposalCard({
           <p className="mt-1 text-base font-semibold">
             {show(proposal.value, proposal.unit)}
           </p>
-          {proposal.editedFrom ? (
-            <p className="text-xs text-muted-foreground">
-              Reviewer edited from{" "}
-              {show(proposal.editedFrom.value, proposal.editedFrom.unit)}
-            </p>
-          ) : null}
         </div>
       </div>
 
@@ -1028,7 +842,7 @@ export function ProposalCard({
               <dt className="inline text-muted-foreground">Source: </dt>
               <dd className="inline">
                 {source
-                  ? `${source.title} · ${revLabel(source.revision)} · ${source.sourceDate || "date not recorded"} · ${source.citation || "citation not recorded"} · ${source.status}`
+                  ? `${source.title} · ${revLabel(source.revision)} · ${source.sourceDate || "date not recorded"} · ${source.citation || "citation not recorded"}`
                   : proposal.importRow
                     ? `${proposal.importRow.fileName}, row ${proposal.importRow.rowNumber}`
                     : "None cited"}
@@ -1089,14 +903,6 @@ export function ProposalCard({
               ))}
             </ol>
           </details>
-
-          {proposal.status === "pending" || proposal.status === "approved" ? (
-            <ImpactPanel
-              approved={proposal.status === "approved"}
-              proposalId={proposal._id}
-              scope={scope}
-            />
-          ) : null}
 
           {error ? (
             <p className="mt-3 text-sm text-destructive" role="alert">
@@ -1170,8 +976,8 @@ export function ProposalCard({
               {proposal.canApprove ? null : (
                 <p className="text-sm text-muted-foreground">
                   {proposal.mine
-                    ? "An Engineer / Designer’s change needs approval from a Lead Engineer, Segment Lead or Enterprise reviewer. You can withdraw it below."
-                    : "An Engineer / Designer’s change needs approval from a Lead Engineer, Segment Lead or Enterprise reviewer. You can return or reject it."}
+                    ? "A Lead Engineer, Segment Lead or Enterprise member on the project approves this. You can withdraw it below."
+                    : "A Lead Engineer, Segment Lead or Enterprise member on the project approves this. You can return or reject it."}
                 </p>
               )}
               {sendingBack || !proposal.canApprove ? (

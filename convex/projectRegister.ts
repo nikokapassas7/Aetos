@@ -8,11 +8,8 @@ export const MAX_LENGTHS = {
   equipmentTag: 64,
   discipline: 80,
   equipmentType: 120,
-  description: 500,
-  buildingArea: 120,
   room: 120,
   system: 120,
-  location: 160,
 } as const;
 
 const equipmentArgs = {
@@ -21,11 +18,8 @@ const equipmentArgs = {
   equipmentTag: v.optional(v.string()),
   discipline: v.optional(v.string()),
   equipmentType: v.optional(v.string()),
-  description: v.optional(v.string()),
-  buildingArea: v.optional(v.string()),
   room: v.optional(v.string()),
   system: v.optional(v.string()),
-  location: v.optional(v.string()),
 };
 
 export function normalizeEquipmentFields(
@@ -38,24 +32,20 @@ export function normalizeEquipmentFields(
       throw new Error("INVALID_EQUIPMENT_DETAILS");
     if (value) result[field] = value;
   }
-  if (!result.equipmentType && !result.description)
-    throw new Error("EQUIPMENT_DETAILS_REQUIRED");
+  if (!result.equipmentType) throw new Error("EQUIPMENT_DETAILS_REQUIRED");
   return result;
 }
 
 export function getMissingFields(record: {
   equipmentType?: string;
-  description?: string;
   discipline?: string;
   room?: string;
-  location?: string;
   system?: string;
 }) {
   const missingFields: string[] = [];
-  if (!record.equipmentType && !record.description)
-    missingFields.push("Equipment type or description");
+  if (!record.equipmentType) missingFields.push("Equipment type");
   if (!record.discipline) missingFields.push("Discipline");
-  if (!record.room && !record.location) missingFields.push("Room or location");
+  if (!record.room) missingFields.push("Room");
   if (!record.system) missingFields.push("System");
   return missingFields;
 }
@@ -121,30 +111,14 @@ export const create = mutation({
 });
 
 /**
- * An equipment item is a draft until anything about it has been approved or
- * sent for review. A draft's register details (tag, room, system...) can be
- * edited directly; after that they change only through change review.
- * Specification values always go through review, draft or not.
+ * Before the project is baselined (decision 21), anyone who can edit the
+ * project changes equipment details directly, logged with before and after.
+ * Once baselined, details change only through change review.
  */
-async function draftState(ctx: QueryCtx, equipmentId: Id<"projectEquipment">) {
-  const approval = await ctx.db
-    .query("projectSpecApprovals")
-    .withIndex("by_equipment", (q) => q.eq("equipmentId", equipmentId))
-    .first();
-  if (approval) return { editable: false, reason: "approved" as const };
-  const proposals = await ctx.db
-    .query("projectChangeProposals")
-    .withIndex("by_equipment", (q) => q.eq("equipmentId", equipmentId))
-    .take(200);
-  if (proposals.some((proposal) => proposal.status === "approved"))
-    return { editable: false, reason: "approved" as const };
-  if (
-    proposals.some(
-      (proposal) =>
-        proposal.status === "pending" || proposal.status === "returned",
-    )
-  )
-    return { editable: false, reason: "in_review" as const };
+async function draftState(ctx: QueryCtx, projectId: Id<"projects">) {
+  const project = await ctx.db.get(projectId);
+  if (project?.baselinedAt)
+    return { editable: false, reason: "baselined" as const };
   return { editable: true, reason: "draft" as const };
 }
 
@@ -169,11 +143,7 @@ export const editState = query({
   returns: v.object({
     editable: v.boolean(),
     canEdit: v.boolean(),
-    reason: v.union(
-      v.literal("draft"),
-      v.literal("approved"),
-      v.literal("in_review"),
-    ),
+    reason: v.union(v.literal("draft"), v.literal("baselined")),
   }),
   handler: async (ctx, args) => {
     await requireProjectAccess(ctx, args.firmId, args.projectId, "view");
@@ -189,7 +159,7 @@ export const editState = query({
     } catch {
       canEdit = false;
     }
-    return { ...(await draftState(ctx, args.equipmentId)), canEdit };
+    return { ...(await draftState(ctx, args.projectId)), canEdit };
   },
 });
 
@@ -208,7 +178,7 @@ export const editDraft = mutation({
       args.projectId,
       args.equipmentId,
     );
-    const state = await draftState(ctx, args.equipmentId);
+    const state = await draftState(ctx, args.projectId);
     if (!state.editable) throw new Error("REVIEW_REQUIRED");
     const fields = normalizeEquipmentFields(args);
     const changes: { field: string; before?: string; after?: string }[] = [];

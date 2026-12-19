@@ -206,7 +206,7 @@ test("Lead Engineers edit their segment, Engineers read it; neither sees others;
     }),
   ).rejects.toThrow("FORBIDDEN");
   await expect(
-    f.eng.mutation(api.preparation.createProject, {
+    f.eng.mutation(api.projects.createProject, {
       firmId: f.firmId,
       name: "New",
       siteName: "Site",
@@ -214,7 +214,7 @@ test("Lead Engineers edit their segment, Engineers read it; neither sees others;
     }),
   ).rejects.toThrow("FORBIDDEN");
   await expect(
-    f.le.mutation(api.preparation.createProject, {
+    f.le.mutation(api.projects.createProject, {
       firmId: f.firmId,
       name: "New",
       siteName: "Site",
@@ -222,28 +222,19 @@ test("Lead Engineers edit their segment, Engineers read it; neither sees others;
     }),
   ).rejects.toThrow("FORBIDDEN");
   await expect(
-    f.le.mutation(api.preparation.createProject, {
+    f.le.mutation(api.projects.createProject, {
       firmId: f.firmId,
       name: "New",
       siteName: "Site",
     }),
   ).rejects.toThrow("SEGMENT_REQUIRED");
-  const { projectId } = await f.le.mutation(api.preparation.createProject, {
+  const { projectId } = await f.le.mutation(api.projects.createProject, {
     firmId: f.firmId,
     name: "New",
     siteName: "Site",
     segmentId: f.mech,
   });
   await addEquipment(f.le, f.firmId, projectId);
-
-  // A read-only member cannot start a visit to get onto a project.
-  await expect(
-    f.eng.mutation(api.preparation.createVisit, {
-      firmId: f.firmId,
-      projectId: f.p1,
-      title: "Walkdown",
-    }),
-  ).rejects.toThrow("FORBIDDEN_READ_ONLY");
 
   const home = await f.eng.query(api.workspace.overview, {
     firmId: f.firmId,
@@ -330,30 +321,16 @@ test("Enterprise manages segments and people's roles; only the owner names Enter
   ]);
 });
 
-test("only Enterprise or the Segment Lead over a project names its reviewers", async () => {
+// Decision 21: the role decides who approves changes. No one is named.
+test("Lead Engineers and Segment Leads approve in their segment; Engineers never do", async () => {
   const f = await fixture();
-  await expect(
-    f.le.mutation(api.projectChanges.setReviewer, {
-      firmId: f.firmId,
-      projectId: f.p1,
-      subject: "le",
-      active: true,
-    }),
-  ).rejects.toThrow("FORBIDDEN");
-  await expect(
-    f.lead.mutation(api.projectChanges.setReviewer, {
-      firmId: f.firmId,
-      projectId: f.p2,
-      subject: "lead",
-      active: true,
-    }),
-  ).rejects.toThrow("FORBIDDEN");
-  await f.lead.mutation(api.projectChanges.setReviewer, {
-    firmId: f.firmId,
-    projectId: f.p1,
-    subject: "le",
-    active: true,
-  });
-  // A named reviewer is on the project, so can edit it.
-  await addEquipment(f.le, f.firmId, f.p1);
+  const canReview = (who: typeof f.le, projectId: typeof f.p1) =>
+    who
+      .query(api.projectChanges.queue, { firmId: f.firmId, projectId })
+      .then((queue) => queue.canReview);
+  expect(await canReview(f.le, f.p1)).toBe(true);
+  expect(await canReview(f.lead, f.p1)).toBe(true);
+  expect(await canReview(f.eng, f.p1)).toBe(false);
+  // Outside their segment a Lead Engineer can't see the project at all.
+  await expect(canReview(f.le, f.p2)).rejects.toThrow("FORBIDDEN");
 });

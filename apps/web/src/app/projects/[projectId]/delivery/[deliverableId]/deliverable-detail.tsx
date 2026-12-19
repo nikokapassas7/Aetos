@@ -621,8 +621,6 @@ const eventText: Record<
     e.to ? `moved it to ${e.to}` : "removed it from its stage",
   status_changed: (e) =>
     `marked it ${statusLabels[e.to as keyof typeof statusLabels]?.toLowerCase() ?? e.to}`,
-  required_changed: (e) =>
-    e.to === "true" ? "marked it required" : "marked it optional",
   submitted: (e) => `submitted ${e.to ?? "a revision"} for review`,
   accepted: (e) => `accepted ${e.to ?? "the revision"}`,
   returned: (e) => `sent ${e.to ?? "the revision"} back`,

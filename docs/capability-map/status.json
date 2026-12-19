@@ -1,5 +1,5 @@
 {
-  "updated": "2026-11-11",
+  "updated": "2026-12-18",
   "source": "Edit this file when work lands; see README.md in this folder.",
   "statuses": {
     "planned": "Planned",
@@ -16,7 +16,7 @@
       "features": [
         {
           "id": "A1",
-          "name": "Project-owned equipment register with discipline, building/area, room, system",
+          "name": "Project-owned equipment register with tag, type, discipline, room, system",
           "status": "built",
           "evidence": "INC-001 signed off 20 Oct. <code>projectEquipment</code> table, <code>projectRegister.create/list</code>, /projects/[id] screen.",
           "traces": "FR-P0-001",
@@ -24,7 +24,7 @@
         },
         {
           "id": "A2",
-          "name": "Incomplete-record indicators (missing discipline, room/location, system)",
+          "name": "Incomplete-record indicators (missing type, discipline, room, system)",
           "status": "built",
           "evidence": "<code>getMissingFields</code> in <code>convex/projectRegister.ts</code>.",
           "traces": "FR-P0-005",
@@ -40,9 +40,9 @@
         },
         {
           "id": "A4",
-          "name": "Source checks: available, unverified, missing, inaccessible, superseded, with inaccessible-source warning",
-          "status": "built",
-          "evidence": "<code>projectSourceChecks</code> + <code>checkSource</code>. INC-002 human review passed 28 Oct.",
+          "name": "Needs re-check: a value with no source, or whose source has a newer revision",
+          "status": "review",
+          "evidence": "Replaces the 5 source-check states (decision 21, 18 Dec). <code>hasNewerRevision</code> in <code>convex/projectSpecifications.ts</code>; branch clean/app-reframe.",
           "traces": "FR-P0-003",
           "inc": "INC-002"
         },
@@ -56,9 +56,9 @@
         },
         {
           "id": "A6",
-          "name": "Explicit approval, current vs superseded history, uncited values rejected",
-          "status": "built",
-          "evidence": "<code>projectSpecApprovals</code> chain via <code>previousApprovalId</code>; verified live 20 Oct. INC-002 human review passed 28 Oct.",
+          "name": "Free edits before a baseline; after it, explicit approval with current vs superseded history",
+          "status": "review",
+          "evidence": "Decision 21 (18 Dec). <code>projectDetails.setBaseline</code>, <code>projectSpecifications.setValue</code>, <code>projectRegister.editDraft</code>; branch clean/app-reframe.",
           "traces": "FR-P0-006",
           "inc": "INC-002"
         },
@@ -163,14 +163,6 @@
           "inc": "INC-003"
         },
         {
-          "id": "C2",
-          "name": "Bridge visit-owned equipment into the project record without tag-only dedupe",
-          "status": "built",
-          "evidence": "INC-003 built 28 Oct. <code>linkVisitEquipment</code> creates a separate human-chosen link; visit rows, evidence and deliverable snapshots unchanged (tested). Visit re-import can orphan a link (BUG-002). Review closed 30 Oct.",
-          "traces": "FR-P3-003",
-          "inc": "INC-003"
-        },
-        {
           "id": "C3",
           "name": "Downloadable recommended import template",
           "status": "unclear",
@@ -202,9 +194,9 @@
         },
         {
           "id": "D3",
-          "name": "Link a change to potentially affected deliverables, with human disposition",
-          "status": "review",
-          "evidence": "INC-006 built 4 Nov. <code>projectImpact.suggestImpacts</code> / <code>linkDeliverable</code> link an approved change to deliverables by shared room, system or equipment; <code>recordDisposition</code> (updated, not affected, needs clarification, waived) requires a reason and an accountable person. Labelled potential and non-exhaustive. Mac check passed (79 tests, 13 browser). Awaiting human review.",
+          "name": "Backlog: link a change to affected deliverables (removed from app 18 Dec)",
+          "status": "planned",
+          "evidence": "Parked in docs/backlog.md; code at tag pre-clean-reframe.",
           "traces": "FR-P1-003",
           "inc": "INC-006"
         },
@@ -227,36 +219,16 @@
     },
     {
       "id": "E",
-      "title": "Site visits (supporting)",
-      "note": "Evidence intake. Built first under the old visit-first plan.",
+      "title": "Site visits (parked)",
+      "note": "Removed from the app 18 Dec. Rebuild later as a photo and note on existing items.",
       "features": [
         {
-          "id": "E1",
-          "name": "Project and visit preparation, lead engineer ownership",
-          "status": "built",
-          "evidence": "Old INC-003. <code>preparation.ts</code>, /visits/[id]/prepare. Human gate (real CSV) still open.",
-          "traces": "PRD FR-1"
-        },
-        {
-          "id": "E2",
-          "name": "Visit-level CSV equipment import with mapping and validation",
-          "status": "built",
-          "evidence": "<code>previewEquipmentCsv</code>, <code>importEquipmentCsv</code>; keeps original columns.",
-          "traces": "PRD FR-2"
-        },
-        {
-          "id": "E3",
-          "name": "Web evidence upload, private preview, association history, orphan cleanup",
-          "status": "built",
-          "evidence": "Old INC-004. <code>evidence.ts</code>, daily cron. Human review open.",
-          "traces": "PRD FR-5"
-        },
-        {
-          "id": "E4",
-          "name": "Unconfirmed suggestions, engineer decisions, Not Observed vs Confirmed Missing",
-          "status": "built",
-          "evidence": "Old INC-005. <code>suggestions.ts</code>, review/suggestions screen. Only an internal function can create suggestions. <b>Hidden 11 Nov</b> until AI processing exists; code kept.",
-          "traces": "PRD FR-7"
+          "id": "E13",
+          "name": "Backlog: photo and note on an existing equipment item, sent as a proposal",
+          "status": "planned",
+          "evidence": "Product owner, 18 Dec. See docs/backlog.md.",
+          "traces": "",
+          "inc": ""
         },
         {
           "id": "E5",
@@ -264,28 +236,6 @@
           "status": "planned",
           "evidence": "No processor connected.",
           "traces": "PRD FR-6"
-        },
-        {
-          "id": "E6",
-          "name": "Schedule and report package: draft, review, approve, publish",
-          "status": "progress",
-          "evidence": "Backend only (<code>deliverables.ts</code>); no screen calls it.",
-          "traces": "PRD FR-8/9"
-        },
-        {
-          "id": "E7",
-          "name": "Export schedule CSV and editable DOCX report",
-          "status": "planned",
-          "evidence": "No export code found. Sidebar lists “Reports & exports” as Planned.",
-          "traces": "PRD FR-8/9"
-        },
-        {
-          "id": "E8",
-          "name": "Visit prepared against project equipment; reconcile findings into the record",
-          "status": "review",
-          "evidence": "INC-009 built 4 Nov. <code>siteReconciliation</code>: a visit lists project equipment to check, records observations with uploaded evidence and a project-value snapshot, and sends differences through change review as proposals (<code>origin: visit</code>). Unknown location stays unresolved; not-observed never becomes missing. Awaiting human review.",
-          "traces": "FR-P3-001..003",
-          "inc": "INC-009"
         },
         {
           "id": "E9",
@@ -307,13 +257,6 @@
           "status": "planned",
           "evidence": "PRD FR-4. Not carried into the rebaseline.",
           "traces": "PRD FR-4"
-        },
-        {
-          "id": "E12",
-          "name": "Visit status model (Draft → In progress → Processing → Ready → Published)",
-          "status": "unclear",
-          "evidence": "Schema has only <code>equipmentListState</code> on visits.",
-          "traces": "PRD FR-1"
         }
       ]
     },
@@ -322,14 +265,6 @@
       "title": "Engineering coordination",
       "note": "Stages, deliverables and reviews. Explicitly not Kanban.",
       "features": [
-        {
-          "id": "F1",
-          "name": "Configurable stage and deliverable templates",
-          "status": "review",
-          "evidence": "INC-007 built 4 Nov. Two editable starter templates plus firm templates saved as immutable versions (<code>projectDelivery.saveTemplate</code>); <code>instantiate</code> copies into a project so edits never touch other projects. Awaiting human review.",
-          "traces": "FR-P2-001",
-          "inc": "INC-007"
-        },
         {
           "id": "F2",
           "name": "Assign owner, reviewer, due date in engineering context",
@@ -353,37 +288,6 @@
           "evidence": "INC-008 built 4 Nov. <code>projectReview.submit</code> / <code>decide</code>: revision-locked submissions, assigned reviewer accepts or returns with comment, earlier accepted revisions kept as superseded. Awaiting human review.",
           "traces": "FR-P2-004",
           "inc": "INC-008"
-        },
-        {
-          "id": "F5",
-          "name": "Stage readiness, blockers and dependencies",
-          "status": "review",
-          "evidence": "INC-008 built 4 Nov. <code>projectReview.readiness</code> per stage with listed reasons (not accepted, overdue, blocker, dependency, unanswered change impact, unassigned); dependency cycles refused. Never green without accepted required work. Mac check passed (87 tests). Awaiting human review.",
-          "traces": "FR-P2-005/006",
-          "inc": "INC-008"
-        }
-      ]
-    },
-    {
-      "id": "G",
-      "title": "Issue packages & transmittals",
-      "note": "Later capability.",
-      "features": [
-        {
-          "id": "G1",
-          "name": "Assemble approved deliverables at locked revisions",
-          "status": "review",
-          "evidence": "INC-010 built 4 Nov. <code>projectTransmittals.assemble</code> snapshots exact accepted revisions; unaccepted, blocked or impact-flagged work needs an authorised override with a reason. Awaiting human review.",
-          "traces": "FR-P4-001",
-          "inc": "INC-010"
-        },
-        {
-          "id": "G2",
-          "name": "Recipient, send event, receipt and reissue log",
-          "status": "review",
-          "evidence": "INC-010 built 4 Nov. Manual transmittal log (recipient, method, time, reference), receipt as events, immutable reissue chain. Nothing is sent by the system. Mac check passed (96 tests, 17 browser). Awaiting human review.",
-          "traces": "FR-P4-002",
-          "inc": "INC-010"
         }
       ]
     },
@@ -422,9 +326,9 @@
         },
         {
           "id": "H5",
-          "name": "Signed-in workspace shell: Home (what needs me), Projects, Team; five project tabs",
-          "status": "built",
-          "evidence": "Reshaped 11 Nov: <code>workspace.overview</code> feeds Home; Equipment, Changes and Deliverables tabs merge the earlier separate pages; old routes redirect.",
+          "name": "Signed-in workspace shell: Home (what needs me), Projects, Team; three project tabs (Equipment, Changes, Deliverables)",
+          "status": "review",
+          "evidence": "Overview and Site visits tabs removed 18 Dec (decision 21); branch clean/app-reframe.",
           "traces": "none"
         },
         {
@@ -457,9 +361,9 @@
         },
         {
           "id": "H10",
-          "name": "Named project reviewer approves technical values (decided 28 Oct)",
-          "status": "built",
-          "evidence": "INC-005 30 Oct: <code>projectReviewers</code> table; owners/admins name reviewers per project on the change review page. Spec approvals, change decisions and marking a source available now require a named reviewer (owners included). Visit suggestions still use the lead engineer. Approved by product owner 30 Oct.",
+          "name": "Approval by role after the baseline: Lead Engineer, Segment Lead or Enterprise on the project",
+          "status": "review",
+          "evidence": "Named reviewer list removed (decision 21, 18 Dec). <code>canApproveChange</code> and <code>projectAccessFor</code> in <code>convex/access.ts</code>.",
           "traces": "FR-P0-006"
         }
       ]
@@ -553,6 +457,10 @@
   ],
   "history": [
     {
+      "date": "2026-12-18",
+      "text": "Clean reframe (decision 21) on branch clean/app-reframe: visit-first features, issue packages, transmittals, templates, blockers and readiness deleted; impact, milestones, site visits and the named reviewer list parked in docs/backlog.md. Baseline lock and approval by role added."
+    },
+    {
       "date": "2026-11-11",
       "text": "Niko said proceed: direct edits for draft equipment and suggested field names and values built."
     },
@@ -621,5 +529,5 @@
       "text": "INC-001 signed off; INC-002 built and awaiting human review."
     }
   ],
-  "nextHtml": "<h2>Next: one walkthrough to sign off INC-006 to INC-014</h2><p>The app was reshaped on 11 Nov around a simpler flow. All rebaseline increments plus the project home (INC-011 to INC-014) are built and wait for one signed-in walkthrough.</p><ol><li><b>Answer the 12 audit questions</b> (defaults are already built where safe).</li><li><b>Walk through the app on the Mac</b> with synthetic data and close the gates together.</li><li><b>Before any real data:</b> production identity, retention and customer-data gate (H7).</li></ol>"
+  "nextHtml": "<h2>Next: review the clean version</h2><p>On 18 Dec the app was cut down to the record, change review and deliverables (decision 21). It is on branch <code>clean/app-reframe</code>, not merged.</p><ol><li><b>Walk through the clean branch</b> on the Mac with synthetic data: baseline a project, edit before and after.</li><li><b>Merge into develop</b> once it looks right.</li><li><b>Then AI-assisted proposals</b> from schedules and submittals.</li></ol>"
 }

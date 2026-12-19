@@ -29,18 +29,12 @@ function message(error: unknown) {
   const value = error instanceof Error ? error.message : "";
   if (value.includes("CONFLICT"))
     return "The approved value changed. Review the latest value before trying again.";
-  if (value.includes("SOURCE_METADATA_REQUIRED"))
-    return "Approval requires a source revision, date, and page or row citation. Add a complete source and a new proposed value.";
-  if (value.includes("SOURCE_NOT_VERIFIED"))
-    return "A reviewer must check the cited source and mark it available before approval.";
-  if (value.includes("SOURCE_REQUIRED"))
-    return "This value needs a cited source before approval. Add a new source-linked proposal.";
+  if (value.includes("REVIEW_REQUIRED"))
+    return "The record was just baselined, so this value now goes through change review.";
   if (value.includes("FORBIDDEN"))
     return "Your account cannot perform this action for this project.";
   if (value.includes("UNIT_REQUIRED"))
     return "Enter units for the numeric value (use ‘count’ for a quantity).";
-  if (value.includes("ALREADY_REVIEWED"))
-    return "This revision has already been approved. Create a new proposal to change it.";
   if (value.includes("INVALID_SOURCE_URL"))
     return "Use a complete http or https source link without login credentials.";
   if (value.includes("RECORD_LIMIT_REACHED"))
@@ -50,9 +44,8 @@ function message(error: unknown) {
 export function EquipmentSpecifications(scope: Scope) {
   const data = useQuery(api.projectSpecifications.get, scope);
   const addSource = useMutation(api.projectSpecifications.addSource);
-  const checkSource = useMutation(api.projectSpecifications.checkSource);
   const propose = useMutation(api.projectChanges.propose);
-  const approve = useMutation(api.projectSpecifications.approve);
+  const setValue = useMutation(api.projectSpecifications.setValue);
   const changes = useQuery(api.projectChanges.queue, scope);
   const [proposalKey, setProposalKey] = useState(newKey);
   const vocabulary = useSpecVocabulary(scope);
@@ -98,7 +91,7 @@ export function EquipmentSpecifications(scope: Scope) {
             citation: field("citation"),
             url: field("url"),
           }),
-        "Source reference saved as unverified.",
+        "Source reference saved.",
       )
     )
       form.reset();
@@ -117,7 +110,23 @@ export function EquipmentSpecifications(scope: Scope) {
     setBusy(true);
     setError(null);
     setSuccess(null);
+    const sourceId = (String(values.get("sourceId") || "") || undefined) as
+      Id<"projectSources"> | undefined;
     try {
+      if (!data?.baselined) {
+        await setValue({
+          ...scope,
+          field: String(values.get("field") || ""),
+          value: parsed.value,
+          valueType: kind,
+          unit: String(values.get("unit") || "") || undefined,
+          sourceId,
+          reason: String(values.get("reason") || "") || undefined,
+        });
+        setSuccess("Value saved. The value it replaces stays in history.");
+        form.reset();
+        return;
+      }
       await propose({
         ...scope,
         kind: "specification",
@@ -125,8 +134,7 @@ export function EquipmentSpecifications(scope: Scope) {
         value: parsed.value,
         valueType: kind,
         unit: String(values.get("unit") || "") || undefined,
-        sourceId: (String(values.get("sourceId") || "") || undefined) as
-          Id<"projectSources"> | undefined,
+        sourceId,
         reason: String(values.get("reason") || ""),
         idempotencyKey: proposalKey,
       });
@@ -147,9 +155,7 @@ export function EquipmentSpecifications(scope: Scope) {
         p.kind === "specification" &&
         (p.status === "pending" || p.status === "returned"),
     ) ?? [];
-  const drafts = data.revisions.filter(
-    (item) => !item.approval && item.status !== "current",
-  );
+  const baselined = data.baselined;
   return (
     <section className="mt-5 space-y-6" aria-label="Equipment specifications">
       {error ? (
@@ -172,13 +178,15 @@ export function EquipmentSpecifications(scope: Scope) {
         <div className="flex items-baseline justify-between gap-3">
           <h3 className="text-[15px] font-semibold">Current values</h3>
           <p className="text-xs text-muted-foreground">
-            Approved by a named project reviewer
+            {baselined
+              ? "Changes need approval"
+              : "Edited directly until the record is baselined"}
           </p>
         </div>
         {data.current.length === 0 ? (
           <p className="mt-3 rounded-xl border border-dashed border-border px-4 py-5 text-sm text-muted-foreground">
-            No approved values yet. Propose the first values below, citing the
-            schedule or submittal they come from.
+            No values yet. Add the first values below, citing the schedule or
+            submittal they come from.
           </p>
         ) : (
           <ul className="mt-3 divide-y divide-border/70 overflow-hidden rounded-xl border border-border">
@@ -244,10 +252,12 @@ export function EquipmentSpecifications(scope: Scope) {
             >
               +
             </span>
-            Propose a change
+            {baselined ? "Propose a change" : "Set a value"}
           </span>
           <span className="text-xs font-normal text-muted-foreground group-open:hidden">
-            Goes to change review; the current value stays until approved
+            {baselined
+              ? "Goes to change review; the current value stays until approved"
+              : "Saved straight away; the old value stays in history"}
           </span>
         </summary>
         <form
@@ -286,23 +296,28 @@ export function EquipmentSpecifications(scope: Scope) {
           />
           <label className="text-sm font-medium">
             Cited source
-            <select name="sourceId" className={inputClass} required>
-              <option value="">Choose a project source…</option>
+            <select name="sourceId" className={inputClass} required={baselined}>
+              <option value="">
+                {baselined
+                  ? "Choose a project source…"
+                  : "No source yet (flagged for re-check)"}
+              </option>
               {data.sources.map((s) => (
                 <option key={s._id} value={s._id}>
-                  {s.title} · {s.revision || "no revision"} · {s.status}
+                  {s.title} · {s.revision || "no revision"}
+                  {s.newerRevision ? " · newer revision exists" : ""}
                 </option>
               ))}
             </select>
           </label>
           <Field
-            label="Reason for this value"
+            label={baselined ? "Reason for this value" : "Note (optional)"}
             name="reason"
-            required
+            required={baselined}
             maxLength={500}
           />
           <Button disabled={busy} type="submit">
-            Send for review
+            {baselined ? "Send for review" : "Save value"}
           </Button>
         </form>
       </details>
@@ -312,8 +327,9 @@ export function EquipmentSpecifications(scope: Scope) {
         </summary>
         <p className="mt-3 text-sm text-muted-foreground">
           A citation records where a value came from. Links open in the source
-          system, which controls its own access. Checking a source is a human
-          action; this workspace does not monitor links or infer freshness.
+          system, which controls its own access. When you add a later revision
+          of the same document, values citing the older one are flagged for a
+          re-check.
         </p>
         {data.sources.map((source) => (
           <div
@@ -341,72 +357,11 @@ export function EquipmentSpecifications(scope: Scope) {
                 Manual citation · no source link
               </p>
             )}
-            <p className="mt-2">
-              Source status: <strong>{source.status}</strong>
-            </p>
-            <p className="text-xs text-muted-foreground">
-              {source.check
-                ? `Last human check: ${formatDateTime(source.check.checkedAt)} · ${source.check.actorLabel || "Project member"} · ${source.check.reason}`
-                : "No human source check recorded."}
-            </p>
-            <form
-              className="mt-3 space-y-2"
-              onSubmit={async (event) => {
-                event.preventDefault();
-                const form = event.currentTarget;
-                const values = new FormData(form);
-                if (
-                  await run(
-                    () =>
-                      checkSource({
-                        firmId: scope.firmId,
-                        projectId: scope.projectId,
-                        sourceId: source._id,
-                        status: String(values.get("status")) as
-                          | "available"
-                          | "unverified"
-                          | "missing"
-                          | "inaccessible"
-                          | "superseded",
-                        reason: String(values.get("checkReason") || ""),
-                      }),
-                    "Source check recorded; prior checks are preserved.",
-                  )
-                )
-                  form.reset();
-              }}
-            >
-              <label className="block">
-                Source check for {source.title}
-                <select
-                  name="status"
-                  className={inputClass}
-                  defaultValue="unverified"
-                >
-                  <option value="unverified">Unverified</option>
-                  {data.canReview ? (
-                    <option value="available">
-                      I checked the source: available
-                    </option>
-                  ) : null}
-                  <option value="missing">Missing</option>
-                  <option value="inaccessible">Inaccessible</option>
-                  <option value="superseded">Superseded</option>
-                </select>
-              </label>
-              <label className="block">
-                Check reason
-                <input
-                  className={inputClass}
-                  name="checkReason"
-                  required
-                  maxLength={500}
-                />
-              </label>
-              <Button type="submit" disabled={busy}>
-                Record source check
-              </Button>
-            </form>
+            {source.newerRevision ? (
+              <p className="mt-1 text-xs text-warning">
+                A newer revision of this document exists.
+              </p>
+            ) : null}
           </div>
         ))}
         <form
@@ -433,75 +388,23 @@ export function EquipmentSpecifications(scope: Scope) {
             maxLength={2000}
           />
           <p className="text-xs text-muted-foreground">
-            Source metadata is preserved. A corrected revision needs a new
-            source reference. Approval requires revision, date, citation, and an
-            available source checked by a reviewer.
+            Source details are kept as entered. A new revision of a document is
+            a new source reference. Approved changes need a source with its
+            revision.
           </p>
           <Button disabled={busy} type="submit">
             Save source reference
           </Button>
         </form>
       </details>
-      <details
-        className="rounded-xl border border-border p-4"
-        open={drafts.length > 0 && data.canReview}
-      >
+      <details className="rounded-xl border border-border p-4">
         <summary className="cursor-pointer text-sm font-semibold">
-          {drafts.length
-            ? `History and ${drafts.length} unapproved ${drafts.length === 1 ? "draft" : "drafts"}`
-            : `History (${data.revisions.length})`}
+          History ({data.revisions.length})
         </summary>
         {data.revisions.length === 0 ? (
-          <p className="mt-2 text-sm text-muted-foreground">
-            No revisions yet.
-          </p>
+          <p className="mt-2 text-sm text-muted-foreground">No values yet.</p>
         ) : (
-          data.revisions.map((item) => (
-            <div key={item._id}>
-              <ValueCard item={item} />
-              {data.canReview && !item.approval ? (
-                <form
-                  className="mt-2 space-y-2 rounded-lg border border-border p-3"
-                  onSubmit={async (event) => {
-                    event.preventDefault();
-                    const form = event.currentTarget;
-                    const values = new FormData(form);
-                    const current = data.current.find(
-                      (r) => r.field === item.field,
-                    );
-                    await run(
-                      () =>
-                        approve({
-                          ...scope,
-                          revisionId: item._id,
-                          expectedApprovalId: current?.approval?._id,
-                          reason: String(values.get("reviewReason") || ""),
-                        }),
-                      "Value approved. Previous approved revisions remain in history.",
-                    );
-                  }}
-                >
-                  <label className="block text-sm">
-                    Review reason for {item.field}
-                    <input
-                      name="reviewReason"
-                      required
-                      maxLength={500}
-                      className={inputClass}
-                    />
-                  </label>
-                  <label className="flex gap-2 text-sm">
-                    <input type="checkbox" required />I reviewed this value, its
-                    units, source revision and citation, and any conflicting
-                    selection.
-                  </label>
-                  <Button disabled={busy} type="submit">
-                    Approve this revision
-                  </Button>
-                </form>
-              ) : null}
-            </div>
-          ))
+          data.revisions.map((item) => <ValueCard item={item} key={item._id} />)
         )}
       </details>
     </section>
@@ -566,7 +469,7 @@ function ValueRow({ item }: { item: Specification }) {
         {/* Only values that need attention get a badge; current is the norm. */}
         {item.sourceNeedsReview ? (
           <span className="hidden rounded-sm border border-warning/50 px-2 py-0.5 text-xs text-warning sm:inline">
-            Source check
+            Needs re-check
           </span>
         ) : (
           <span className="hidden sm:inline" />
@@ -588,13 +491,13 @@ function ValueCard({ item }: { item: Specification }) {
           {item.unit ? ` ${item.unit}` : ""}
         </strong>
         <span className="rounded-sm border border-border px-2 py-1 text-xs">
-          {item.status === "current" ? "Current · approved" : item.status}
+          {item.status === "current" ? "Current" : "Superseded"}
         </span>
       </div>
       <p className="mt-2">
         {item.source
           ? `${item.source.title} · Revision ${item.source.revision || "not recorded"} · ${item.source.sourceDate || "date not recorded"} · ${item.source.citation || "citation not recorded"}`
-          : "No cited source · unverified"}
+          : "No cited source"}
       </p>
       {item.source?.url ? (
         <a
@@ -606,25 +509,21 @@ function ValueCard({ item }: { item: Specification }) {
           Open cited source
         </a>
       ) : null}
-      <p className="mt-2">
-        Source: {item.source?.status || "missing"}
-        {item.sourceNeedsReview
-          ? " · needs review; availability is not verified"
-          : " · human checked; not automatically monitored"}
-      </p>
-      <p className="text-xs text-muted-foreground">
-        Last source check:{" "}
-        {item.source?.check
-          ? formatDateTime(item.source.check.checkedAt)
-          : "Never"}
-      </p>
+      {item.sourceNeedsReview ? (
+        <p className="mt-2 text-warning">
+          {item.source
+            ? "Needs a re-check: a newer revision of this document exists."
+            : "Needs a re-check: no source cited yet."}
+        </p>
+      ) : null}
       <p className="mt-2 text-xs text-muted-foreground">
-        Proposed by {item.createdByLabel || "Project member"} ·{" "}
+        Entered by {item.createdByLabel || "Project member"} ·{" "}
         {formatDateTime(item.createdAt)} · {item.reason}
       </p>
       {item.approval ? (
         <p className="mt-1 text-xs text-muted-foreground">
-          Approved by {item.approval.reviewedByLabel || "Authorized reviewer"} ·{" "}
+          {item.approval.reviewedBy === item.createdBy ? "Saved" : "Approved"}{" "}
+          by {item.approval.reviewedByLabel || "Project member"} ·{" "}
           {formatDateTime(item.approval.reviewedAt)} · {item.approval.reason}
         </p>
       ) : null}

@@ -70,7 +70,7 @@ function FrameContent({ children }: { children: ReactNode }) {
   const pathname = usePathname() ?? "";
   const workspace = useQuery(api.firms.getMyWorkspace, {});
   const projects = useQuery(
-    api.preparation.listProjects,
+    api.projects.listProjects,
     workspace ? { firmId: workspace.firmId } : "skip",
   );
   const [actionSlot, setActionSlot] = useState<HTMLElement | null>(null);
@@ -163,8 +163,6 @@ export function errorMessage(cause: unknown) {
   const value = cause instanceof Error ? cause.message : "";
   if (value.includes("OWNER_NOT_ON_PROJECT"))
     return "That person can't open this project, so they can't be named. Add them to the project first.";
-  if (value.includes("CHANGE_NOT_APPROVED"))
-    return "Impacts can be answered once the change is approved.";
   if (value.includes("INVALID_DETAILS"))
     return "Fill in the required fields (a reason is required) within the length limits.";
   if (value.includes("FORBIDDEN_READ_ONLY"))

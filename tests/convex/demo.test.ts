@@ -76,7 +76,7 @@ test("reset loads the synthetic company with demo logins, and resets edits", asy
   // A visitor adds a project; the next reset puts the demo back.
   await t
     .withIdentity({ subject: accounts.enterprise })
-    .mutation(api.preparation.createProject, {
+    .mutation(api.projects.createProject, {
       firmId: workspace!.firmId,
       name: "Visitor project",
       siteName: "Somewhere",

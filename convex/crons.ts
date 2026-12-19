@@ -3,13 +3,6 @@ import { internal } from "./_generated/api";
 
 const crons = cronJobs();
 
-crons.daily(
-  "Clean abandoned evidence uploads",
-  { hourUTC: 4, minuteUTC: 20 },
-  internal.evidence.cleanupOrphanedUploads,
-  {},
-);
-
 // Does nothing unless the deployment is the hosted demo with nightly reset on.
 crons.daily(
   "Reset hosted demo data",

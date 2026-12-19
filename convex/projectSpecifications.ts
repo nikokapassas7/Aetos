@@ -11,13 +11,6 @@ const equipmentScope = {
   ...projectScope,
   equipmentId: v.id("projectEquipment"),
 };
-const sourceStatus = v.union(
-  v.literal("available"),
-  v.literal("unverified"),
-  v.literal("missing"),
-  v.literal("inaccessible"),
-  v.literal("superseded"),
-);
 const valueType = valueTypeValidator;
 type Scope = { firmId: Id<"firms">; projectId: Id<"projects"> };
 function text(value: string | undefined, limit: number, required = false) {
@@ -58,12 +51,28 @@ async function getSource(
     source.projectId !== scope.projectId
   )
     throw new Error("FORBIDDEN");
-  const check = await ctx.db
-    .query("projectSourceChecks")
-    .withIndex("by_source", (q) => q.eq("sourceId", sourceId))
-    .order("desc")
-    .first();
-  return { ...source, status: check?.status ?? ("unverified" as const), check };
+  return source;
+}
+
+function normalTitle(title: string) {
+  return title.trim().toLowerCase().replace(/\s+/g, " ");
+}
+
+// A later revision of the same document: same title, later date (or same date
+// recorded later). Values citing the older one need a re-check; they are never
+// replaced automatically.
+export function hasNewerRevision(
+  source: Doc<"projectSources">,
+  sources: Doc<"projectSources">[],
+) {
+  return sources.some(
+    (other) =>
+      other._id !== source._id &&
+      normalTitle(other.title) === normalTitle(source.title) &&
+      ((other.sourceDate ?? "") > (source.sourceDate ?? "") ||
+        ((other.sourceDate ?? "") === (source.sourceDate ?? "") &&
+          other.createdAt > source.createdAt)),
+  );
 }
 function bounded<T>(rows: T[]) {
   if (rows.length > 200) throw new Error("RECORD_LIMIT_REACHED");
@@ -130,35 +139,13 @@ export const addSource = mutation({
     });
   },
 });
-export const checkSource = mutation({
-  args: {
-    ...projectScope,
-    sourceId: v.id("projectSources"),
-    status: sourceStatus,
-    reason: v.string(),
-  },
-  returns: v.id("projectSourceChecks"),
-  handler: async (ctx, args) => {
-    const { identity } = await requireProjectAccess(
-      ctx,
-      args.firmId,
-      args.projectId,
-      args.status === "available" ? "review" : "edit",
-    );
-    await getSource(ctx, args, args.sourceId);
-    return ctx.db.insert("projectSourceChecks", {
-      firmId: args.firmId,
-      projectId: args.projectId,
-      sourceId: args.sourceId,
-      status: args.status,
-      reason: text(args.reason, 500, true)!,
-      actor: identity.subject,
-      actorLabel: identity.name || identity.email || "Project member",
-      checkedAt: Date.now(),
-    });
-  },
-});
-export const createDraft = mutation({
+/**
+ * Sets a specification value directly, before the project is baselined
+ * (decision 21). The value becomes current at once and the one it replaces
+ * stays in history. After the baseline, values change only through change
+ * review.
+ */
+export const setValue = mutation({
   args: {
     ...equipmentScope,
     field: v.string(),
@@ -166,14 +153,15 @@ export const createDraft = mutation({
     valueType,
     unit: v.optional(v.string()),
     sourceId: v.optional(v.id("projectSources")),
-    reason: v.string(),
+    reason: v.optional(v.string()),
   },
   returns: v.id("projectSpecRevisions"),
   handler: async (ctx, args) => {
-    const { identity } = await equipmentAccess(ctx, args, "edit");
+    const { identity, project } = await equipmentAccess(ctx, args, "edit");
+    if (project.baselinedAt) throw new Error("REVIEW_REQUIRED");
     const field = text(args.field, 100, true)!.toLowerCase();
     const unit = text(args.unit, 40);
-    const reason = text(args.reason, 500, true)!;
+    const reason = text(args.reason, 500) ?? "Set before baseline.";
     if (!matchesValueType(args.valueType, args.value))
       throw new Error("INVALID_VALUE_TYPE");
     if (args.valueType === "number" && !unit) throw new Error("UNIT_REQUIRED");
@@ -181,9 +169,19 @@ export const createDraft = mutation({
     const existing = await ctx.db
       .query("projectSpecRevisions")
       .withIndex("by_equipment", (q) => q.eq("equipmentId", args.equipmentId))
-      .take(200);
+      .take(201);
     if (existing.length >= 200) throw new Error("RECORD_LIMIT_REACHED");
-    return ctx.db.insert("projectSpecRevisions", {
+    const approvals = bounded(
+      await ctx.db
+        .query("projectSpecApprovals")
+        .withIndex("by_equipment", (q) => q.eq("equipmentId", args.equipmentId))
+        .order("desc")
+        .take(201),
+    );
+    const previous = approvals.find((row) => row.field === field);
+    const label = identity.name || identity.email || "Project member";
+    const now = Date.now();
+    const revisionId = await ctx.db.insert("projectSpecRevisions", {
       firmId: args.firmId,
       projectId: args.projectId,
       equipmentId: args.equipmentId,
@@ -194,73 +192,38 @@ export const createDraft = mutation({
       sourceId: args.sourceId,
       reason,
       createdBy: identity.subject,
-      createdByLabel: identity.name || identity.email || "Project member",
-      createdAt: Date.now(),
+      createdByLabel: label,
+      createdAt: now,
     });
-  },
-});
-export const approve = mutation({
-  args: {
-    ...equipmentScope,
-    revisionId: v.id("projectSpecRevisions"),
-    expectedApprovalId: v.optional(v.id("projectSpecApprovals")),
-    reason: v.string(),
-  },
-  returns: v.id("projectSpecApprovals"),
-  handler: async (ctx, args) => {
-    const { identity } = await equipmentAccess(ctx, args, "review");
-    const revision = await ctx.db.get(args.revisionId);
-    if (
-      !revision ||
-      revision.equipmentId !== args.equipmentId ||
-      revision.projectId !== args.projectId ||
-      revision.firmId !== args.firmId
-    )
-      throw new Error("FORBIDDEN");
-    const approvals = bounded(
-      await ctx.db
-        .query("projectSpecApprovals")
-        .withIndex("by_equipment", (q) => q.eq("equipmentId", args.equipmentId))
-        .order("desc")
-        .take(201),
-    );
-    const current = approvals.find((row) => row.field === revision.field);
-    if (current?._id !== args.expectedApprovalId) throw new Error("CONFLICT");
-    if (approvals.some((row) => row.revisionId === args.revisionId))
-      throw new Error("ALREADY_REVIEWED");
-    if (!revision.sourceId) throw new Error("SOURCE_REQUIRED");
-    const source = await getSource(ctx, args, revision.sourceId);
-    if (!source.revision || !source.sourceDate || !source.citation)
-      throw new Error("SOURCE_METADATA_REQUIRED");
-    if (source.status !== "available" || !source.check)
-      throw new Error("SOURCE_NOT_VERIFIED");
-    if (approvals.length >= 200) throw new Error("RECORD_LIMIT_REACHED");
-    return ctx.db.insert("projectSpecApprovals", {
+    await ctx.db.insert("projectSpecApprovals", {
       firmId: args.firmId,
       projectId: args.projectId,
       equipmentId: args.equipmentId,
-      field: revision.field,
-      revisionId: args.revisionId,
-      previousApprovalId: current?._id,
-      sourceCheckId: source.check._id,
-      reason: text(args.reason, 500, true)!,
+      field,
+      revisionId,
+      previousApprovalId: previous?._id,
+      reason,
       reviewedBy: identity.subject,
-      reviewedByLabel: identity.name || identity.email || "Authorized reviewer",
-      reviewedAt: Date.now(),
+      reviewedByLabel: label,
+      reviewedAt: now,
     });
+    await ctx.db.insert("projectEquipmentEvents", {
+      firmId: args.firmId,
+      projectId: args.projectId,
+      equipmentId: args.equipmentId,
+      action: "value_set",
+      changes: [{ field, after: String(args.value) }],
+      actor: identity.subject,
+      occurredAt: now,
+    });
+    return revisionId;
   },
-});
-const checkResult = v.object({
-  ...schema.tables.projectSourceChecks.validator.fields,
-  _id: v.id("projectSourceChecks"),
-  _creationTime: v.number(),
 });
 const sourceResult = v.object({
   ...schema.tables.projectSources.validator.fields,
   _id: v.id("projectSources"),
   _creationTime: v.number(),
-  status: sourceStatus,
-  check: v.union(checkResult, v.null()),
+  newerRevision: v.boolean(),
 });
 const approvalResult = v.object({
   ...schema.tables.projectSpecApprovals.validator.fields,
@@ -273,12 +236,8 @@ const revisionResult = v.object({
   _creationTime: v.number(),
   approval: v.optional(approvalResult),
   source: v.optional(sourceResult),
-  status: v.union(
-    v.literal("current"),
-    v.literal("superseded"),
-    v.literal("proposed"),
-    v.literal("unverified"),
-  ),
+  status: v.union(v.literal("current"), v.literal("superseded")),
+  // The cited source has a newer revision, or no source is cited.
   sourceNeedsReview: v.boolean(),
 });
 
@@ -286,21 +245,23 @@ export const get = query({
   args: equipmentScope,
   returns: v.object({
     canReview: v.boolean(),
+    baselined: v.boolean(),
     sources: v.array(sourceResult),
     revisions: v.array(revisionResult),
     current: v.array(revisionResult),
   }),
   handler: async (ctx, args) => {
-    const { reviewer } = await equipmentAccess(ctx, args, "view");
+    const { reviewer, project } = await equipmentAccess(ctx, args, "view");
     const sources = bounded(
       await ctx.db
         .query("projectSources")
         .withIndex("by_project", (q) => q.eq("projectId", args.projectId))
         .take(201),
     );
-    const sourceDetails = await Promise.all(
-      sources.map((s) => getSource(ctx, args, s._id)),
-    );
+    const sourceDetails = sources.map((s) => ({
+      ...s,
+      newerRevision: hasNewerRevision(s, sources),
+    }));
     const bySource = new Map(sourceDetails.map((s) => [s._id, s]));
     const revisions = bounded(
       await ctx.db
@@ -321,23 +282,21 @@ export const get = query({
     const items = revisions.map((row) => {
       const approval = approvals.find((a) => a.revisionId === row._id);
       const source = row.sourceId ? bySource.get(row.sourceId) : undefined;
-      const status = approval
-        ? latest.get(row.field)?.revisionId === row._id
+      const status =
+        latest.get(row.field)?.revisionId === row._id
           ? ("current" as const)
-          : ("superseded" as const)
-        : source
-          ? ("proposed" as const)
-          : ("unverified" as const);
+          : ("superseded" as const);
       return {
         ...row,
         approval,
         source,
         status,
-        sourceNeedsReview: !source || source.status !== "available",
+        sourceNeedsReview: !source || source.newerRevision,
       };
     });
     return {
       canReview: reviewer,
+      baselined: Boolean(project.baselinedAt),
       sources: sourceDetails,
       revisions: items,
       current: items.filter((r) => r.status === "current"),

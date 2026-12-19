@@ -4,7 +4,7 @@ import { ChevronRight, MapPin } from "lucide-react";
 import Link from "next/link";
 import type { FunctionReturnType } from "convex/server";
 import { api } from "../../../../../convex/_generated/api";
-import { Pill, daysFrom, formatDay } from "@/components/ui/panel";
+import { Pill } from "@/components/ui/panel";
 
 export type ProjectSummary = FunctionReturnType<
   typeof api.workspace.overview
@@ -16,18 +16,15 @@ const statusLabels = {
   closed: "Closed",
 } as Record<string, string>;
 
-/** One project in a list: identity, next deadline and what needs attention. */
+/** One project in a list: identity, baseline state and what needs attention. */
 export function ProjectRow({
   project,
-  today,
   compact = false,
 }: {
   project: ProjectSummary;
-  today: string;
   compact?: boolean;
 }) {
-  const next = project.nextMilestone;
-  const days = next ? daysFrom(today, next.date) : undefined;
+  const baseline = project.baselineLabel;
   const attention = [
     project.pendingChanges
       ? `${project.pendingChanges} ${project.pendingChanges === 1 ? "change" : "changes"} to review`
@@ -67,20 +64,9 @@ export function ProjectRow({
         </span>
         {compact ? (
           <span className="mt-2 flex flex-wrap gap-1.5">
-            {next ? (
-              <Pill
-                tone={
-                  next.missed
-                    ? "danger"
-                    : days !== undefined && days <= 14
-                      ? "attention"
-                      : "neutral"
-                }
-              >
-                {next.missed ? "Missed: " : "Next: "}
-                {next.title} · {formatDay(next.date)}
-              </Pill>
-            ) : null}
+            <Pill tone={baseline ? "good" : "neutral"}>
+              {baseline ? `${baseline} baseline` : "Not baselined"}
+            </Pill>
             {attention.length ? (
               <Pill tone="info">{attention.join(" · ")}</Pill>
             ) : null}
@@ -90,26 +76,12 @@ export function ProjectRow({
       {!compact ? (
         <>
           <span className="hidden w-56 shrink-0 md:block">
-            {next ? (
-              <>
-                <span
-                  className={`block truncate text-[13px] font-medium ${next.missed ? "text-destructive" : ""}`}
-                >
-                  {next.missed ? "Missed: " : ""}
-                  {next.title}
-                </span>
-                <span className="readout mt-0.5 block text-xs text-muted-foreground">
-                  {formatDay(next.date, true)}
-                  {days !== undefined && !next.missed
-                    ? ` · in ${days} ${days === 1 ? "day" : "days"}`
-                    : ""}
-                </span>
-              </>
-            ) : (
-              <span className="text-[13px] text-muted-foreground">
-                No dates set
-              </span>
-            )}
+            <span className="block truncate text-[13px] font-medium">
+              {baseline ? `${baseline} baseline` : "Not baselined"}
+            </span>
+            <span className="mt-0.5 block text-xs text-muted-foreground">
+              {baseline ? "Changes go through review" : "Edits save directly"}
+            </span>
           </span>
           <span className="hidden w-24 shrink-0 text-right lg:block">
             <span className="readout block text-sm">{project.equipment}</span>

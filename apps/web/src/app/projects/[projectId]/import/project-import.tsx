@@ -36,16 +36,9 @@ const FIELDS = [
     label: "Equipment type",
     guess: /\btype\b/i,
   },
-  { field: "description", label: "Description", guess: /desc/i },
   { field: "discipline", label: "Discipline", guess: /discipline|trade/i },
-  {
-    field: "buildingArea",
-    label: "Building / area",
-    guess: /building|area|level|floor/i,
-  },
   { field: "room", label: "Room", guess: /\broom\b|\bspace\b/i },
   { field: "system", label: "System", guess: /system/i },
-  { field: "location", label: "Location notes", guess: /location/i },
   {
     field: "sourceKey",
     label: "Source ID (stable row identifier)",
@@ -86,9 +79,7 @@ function guessMapping(headers: string[]) {
 }
 
 function candidateText(candidate: Candidate) {
-  const where = [candidate.buildingArea, candidate.room, candidate.location]
-    .filter(Boolean)
-    .join(" · ");
+  const where = [candidate.room, candidate.system].filter(Boolean).join(" · ");
   return `${candidate.label}${candidate.equipmentType ? ` (${candidate.equipmentType})` : ""}${where ? ` — ${where}` : ""}`;
 }
 
@@ -100,8 +91,6 @@ function errorMessage(cause: unknown) {
     return "A chosen match is no longer valid. Refresh the preview and choose again.";
   if (value.includes("ROW_ALREADY_RESOLVED"))
     return "Someone already resolved this row.";
-  if (value.includes("VISIT_EQUIPMENT_ALREADY_LINKED"))
-    return "This visit row is already linked to a different project record.";
   if (value.includes("FORBIDDEN"))
     return "Your account cannot import into this project.";
   return "The import didn’t finish. Nothing was saved, so you can safely try again.";
@@ -174,7 +163,6 @@ function ImportContent({ scope }: { scope: Scope }) {
         selected={selectedImport}
         onSelect={setSelectedImport}
       />
-      <VisitBridge scope={scope} />
     </>
   );
 }
@@ -332,8 +320,7 @@ function ImportWizard({
             <h2 className="text-lg font-semibold">2. Map columns</h2>
             <p className="mt-1 text-sm text-muted-foreground">
               {file.name} · {(file.size / 1024).toFixed(1)} KB. Map an equipment
-              type or description at minimum. Unmapped columns are still kept
-              with each row.
+              type at minimum. Unmapped columns are still kept with each row.
             </p>
             <div className="mt-3 grid gap-3 sm:grid-cols-3">
               {FIELDS.map(({ field, label }) => (
@@ -467,11 +454,11 @@ function PreviewRowView({
       <td className="px-3 py-2">
         <div className="font-medium">{row.fields.equipmentTag || "No tag"}</div>
         <div className="text-xs text-muted-foreground">
-          {row.fields.equipmentType || row.fields.description || ""}
+          {row.fields.equipmentType || ""}
         </div>
       </td>
       <td className="px-3 py-2">
-        <div>{row.fields.room || row.fields.location || "No room"}</div>
+        <div>{row.fields.room || "No room"}</div>
         <div className="text-xs text-muted-foreground">
           {row.fields.system || ""}
         </div>
@@ -765,126 +752,5 @@ function ImportDetail({
         </table>
       </div>
     </div>
-  );
-}
-
-function VisitBridge({ scope }: { scope: Scope }) {
-  const visits = useQuery(api.projectImport.listVisitEquipment, scope);
-  const register = useQuery(api.projectRegister.list, scope);
-  const link = useMutation(api.projectImport.linkVisitEquipment);
-  const [targets, setTargets] = useState<Record<string, string>>({});
-  const [busy, setBusy] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  if (!visits || visits.every((visit) => visit.rows.length === 0)) return null;
-
-  async function linkRow(visitEquipmentId: Id<"equipment">) {
-    const equipmentId = targets[visitEquipmentId];
-    if (!equipmentId) return;
-    setBusy(visitEquipmentId);
-    setError(null);
-    try {
-      await link({
-        ...scope,
-        visitEquipmentId,
-        equipmentId: equipmentId as Id<"projectEquipment">,
-      });
-    } catch (cause) {
-      setError(errorMessage(cause));
-    } finally {
-      setBusy(null);
-    }
-  }
-
-  return (
-    <section className="mt-10">
-      <h2 className="text-[15px] font-semibold tracking-[-0.025em]">
-        Link site visit equipment
-      </h2>
-      <p className="mt-1 max-w-3xl text-sm text-muted-foreground">
-        Equipment imported into earlier site visits stays as it is. Link a visit
-        row to the project record it describes; the visit’s evidence, decisions
-        and issued reports are not changed.
-      </p>
-      {error ? (
-        <p className="mt-2 text-sm text-destructive" role="alert">
-          {error}
-        </p>
-      ) : null}
-      {visits.map((visit) =>
-        visit.rows.length ? (
-          <div className="mt-4" key={visit.visitId}>
-            <h3 className="text-sm font-semibold">{visit.title}</h3>
-            <ul className="mt-2 grid gap-2">
-              {visit.rows.map((row) => (
-                <li
-                  className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card p-3 text-sm"
-                  key={row.visitEquipmentId}
-                >
-                  <div>
-                    <span className="font-medium">
-                      {row.equipmentTag || row.description || "Untitled row"}
-                    </span>
-                    <span className="text-xs text-muted-foreground">
-                      {" "}
-                      · visit row {row.sourceRowNumber}
-                      {row.location ? ` · ${row.location}` : ""}
-                    </span>
-                  </div>
-                  {row.linked ? (
-                    <Badge>{`Linked to ${row.linked.label}`}</Badge>
-                  ) : (
-                    <div className="flex items-center gap-2">
-                      <select
-                        aria-label={`Project record for visit row ${row.sourceRowNumber}`}
-                        className="h-8 rounded-lg border border-input bg-background px-2 text-sm"
-                        onChange={(event) =>
-                          setTargets({
-                            ...targets,
-                            [row.visitEquipmentId]: event.target.value,
-                          })
-                        }
-                        value={targets[row.visitEquipmentId] ?? ""}
-                      >
-                        <option value="">Choose project record…</option>
-                        {row.candidates.length ? (
-                          <optgroup label="Same tag">
-                            {row.candidates.map((candidate) => (
-                              <option key={candidate._id} value={candidate._id}>
-                                {candidateText(candidate)}
-                              </option>
-                            ))}
-                          </optgroup>
-                        ) : null}
-                        <optgroup label="All project records">
-                          {(register ?? []).map((record) => (
-                            <option key={record._id} value={record._id}>
-                              {record.equipmentTag ||
-                                record.equipmentType ||
-                                record.description}
-                              {record.room ? ` — ${record.room}` : ""}
-                            </option>
-                          ))}
-                        </optgroup>
-                      </select>
-                      <Button
-                        disabled={
-                          !targets[row.visitEquipmentId] ||
-                          busy === row.visitEquipmentId
-                        }
-                        onClick={() => linkRow(row.visitEquipmentId)}
-                        size="sm"
-                        type="button"
-                      >
-                        Link
-                      </Button>
-                    </div>
-                  )}
-                </li>
-              ))}
-            </ul>
-          </div>
-        ) : null,
-      )}
-    </section>
   );
 }

@@ -88,7 +88,7 @@ const rowsOf = (result: { groups: { rows: unknown[] }[] }) =>
       state: string;
       value?: unknown;
       unit?: string;
-      source?: { revision?: string; status: string };
+      source?: { revision?: string; newerRevision: boolean };
       proposal?: { value: unknown; hasSource: boolean };
     }>;
   }>;
@@ -105,10 +105,10 @@ test("seed is idempotent and groups by room with unassigned last", async () => {
   expect(result.totalRecords).toBe(seeded.records);
   expect(result.totalMatches).toBe(seeded.records);
   expect(result.groups.map((group) => group.label)).toEqual([
-    "Building 1 › Data Hall A",
-    "Building 1 › Data Hall B",
-    "Building 1 › Mechanical Plant Room",
-    "Unassigned location",
+    "Data Hall A",
+    "Data Hall B",
+    "Mechanical Plant Room",
+    "Unassigned room",
   ]);
   const hallA = result.groups[0];
   expect(hallA.rows.map((row) => row.equipmentTag).slice(0, 3)).toEqual([
@@ -145,13 +145,37 @@ test("current value shows its source revision; superseded value is not current",
     state: "current",
     value: 110,
     unit: "kW",
-    source: { revision: "Rev C", status: "available" },
+    source: { revision: "Rev C", newerRevision: false },
   });
   expect(row.keyValues[0].proposal).toBeUndefined();
 });
 
 test("a proposal is shown beside the current value, never instead of it", async () => {
-  const { search } = await fixture();
+  const { t, owner, firmId, projectId, search } = await fixture();
+  const [before] = rowsOf(await search({ text: "CRAH-B-02" }));
+  const { equipmentId, sourceId } = await t.run(async (ctx) => {
+    const equipment = (await ctx.db.query("projectEquipment").collect()).find(
+      (row) => row.equipmentTag === "CRAH-B-02",
+    )!;
+    const source = (await ctx.db.query("projectSources").collect()).find(
+      (row) => row.revision === "Rev C",
+    )!;
+    return { equipmentId: equipment._id, sourceId: source._id };
+  });
+  expect(before.hasProposal).toBe(false);
+  await owner.mutation(api.projectChanges.propose, {
+    firmId,
+    projectId,
+    equipmentId,
+    kind: "specification",
+    field: "cooling capacity",
+    value: 120,
+    valueType: "number",
+    unit: "kW",
+    sourceId,
+    reason: "Uprated unit",
+    idempotencyKey: "b02",
+  });
   const [row] = rowsOf(await search({ text: "CRAH-B-02" }));
   expect(row.keyValues[0]).toMatchObject({
     state: "current",
@@ -160,38 +184,35 @@ test("a proposal is shown beside the current value, never instead of it", async 
   });
   expect(row.hasProposal).toBe(true);
   const proposed = rowsOf(await search({ state: "proposed", limit: 200 }));
-  expect(proposed.map((item) => item.equipmentTag).sort()).toEqual([
-    "CRAH-B-02",
-    "EF-3",
-  ]);
+  expect(proposed.map((item) => item.equipmentTag)).toEqual(["CRAH-B-02"]);
 });
 
-test("missing source makes approved values need a source check", async () => {
+test("a newer source revision or no source makes a value need a re-check", async () => {
   const { search } = await fixture();
   const rows = rowsOf(
     await search({ state: "needs_source_check", limit: 200 }),
   );
-  expect(rows.map((item) => item.equipmentTag)).toEqual([
+  expect(rows.map((item) => item.equipmentTag).sort()).toEqual([
     "CH-1",
     "CH-2",
     "CH-3",
+    "EF-3",
   ]);
-  expect(rows[0].keyValues[0]).toMatchObject({
+  const ch1 = rows.find((item) => item.equipmentTag === "CH-1")!;
+  expect(ch1.keyValues[0]).toMatchObject({
     state: "needs_source_check",
     value: 1200,
-    source: { status: "missing" },
+    source: { revision: "Rev 1", newerRevision: true },
   });
+  expect(ch1.needsSourceCheck).toBe(true);
+  const ef3 = rows.find((item) => item.equipmentTag === "EF-3")!;
+  const airflow = ef3.keyValues.find((item) => item.label === "Airflow")!;
+  expect(airflow.state).toBe("needs_source_check");
+  expect(airflow.source).toBeUndefined();
 });
 
-test("no value, unsourced draft and duplicate tags stay distinct", async () => {
+test("no value and duplicate tags stay distinct", async () => {
   const { search } = await fixture();
-  const [ef3] = rowsOf(await search({ text: "EF-3" }));
-  expect(ef3.keyValues[0]).toMatchObject({
-    label: "Airflow",
-    state: "proposed",
-    proposal: { value: 1.2, hasSource: false },
-  });
-  expect(ef3.keyValues[0].value).toBeUndefined();
   const [ef4] = rowsOf(await search({ text: "EF-4" }));
   expect(ef4.keyValues.every((item) => item.state === "no_value")).toBe(true);
   expect(ef4.hasGaps).toBe(true);
@@ -250,7 +271,7 @@ test("lookup is project-scoped and permission-checked", async () => {
   await expect(
     admin.query(api.projectLookup.search, { firmId, projectId }),
   ).resolves.toMatchObject({ totalMatches: expect.any(Number) });
-  // Engineers only see projects they created or lead a visit on.
+  // Engineers only see projects they created or are on.
   await expect(
     t
       .withIdentity({ subject: "engineer" })

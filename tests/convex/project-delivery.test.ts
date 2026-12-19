@@ -5,18 +5,32 @@ import { fixture, scope, type Fixture } from "./project-fixture";
 
 const TODAY = "2026-11-04";
 
-async function instantiate(f: Fixture, templateRef = "starter:mechanical") {
-  return f.engineer.mutation(api.projectDelivery.instantiate, {
-    ...scope(f),
-    templateRef,
-  });
+// Three stages with a few deliverables, as a project lead would set them up.
+async function setUp(f: Fixture) {
+  const plan: Array<[string, string[]]> = [
+    ["Concept", ["Basis of design"]],
+    ["Design development", ["Equipment schedule", "Cooling layout"]],
+    ["Construction documents", ["Mechanical drawings"]],
+  ];
+  for (const [name, titles] of plan) {
+    const stageId = await f.engineer.mutation(api.projectDelivery.addStage, {
+      ...scope(f),
+      name,
+    });
+    for (const title of titles)
+      await f.engineer.mutation(api.projectDelivery.createDeliverable, {
+        ...scope(f),
+        title,
+        stageId,
+      });
+  }
 }
 const matrix = (f: Fixture, who: "engineer" | "checker" = "engineer") =>
   f[who].query(api.projectDelivery.matrix, { ...scope(f), today: TODAY });
 
-test("a starter template becomes an editable stage and deliverable matrix", async () => {
+test("a project sets up and reshapes its own stages and deliverables", async () => {
   const f = await fixture();
-  expect(await instantiate(f)).toEqual({ stages: 3, deliverables: 7 });
+  await setUp(f);
   const data = await matrix(f);
   expect(data.stages.map((s) => s.name)).toEqual([
     "Concept",
@@ -26,7 +40,6 @@ test("a starter template becomes an editable stage and deliverable matrix", asyn
   expect(data.stages[1].deliverables.map((d) => d.title)).toContain(
     "Equipment schedule",
   );
-  // The project can reshape its own stages without a forced taxonomy.
   const added = await f.engineer.mutation(api.projectDelivery.addStage, {
     ...scope(f),
     name: "Commissioning",
@@ -45,58 +58,16 @@ test("a starter template becomes an editable stage and deliverable matrix", asyn
     f.peer.query(api.projectDelivery.matrix, { ...scope(f), today: TODAY }),
   ).rejects.toThrow("FORBIDDEN");
   await expect(
-    f.foreign.mutation(api.projectDelivery.instantiate, {
+    f.foreign.mutation(api.projectDelivery.createDeliverable, {
       ...scope(f),
-      templateRef: "starter:mechanical",
+      title: "Not my firm",
     }),
   ).rejects.toThrow("FORBIDDEN");
-});
-
-test("template versions and project copies are isolated", async () => {
-  const f = await fixture();
-  const v1 = await f.owner.mutation(api.projectDelivery.saveTemplate, {
-    firmId: f.firmId,
-    name: "Data centre",
-    stages: [{ name: "Design", deliverables: [{ title: "Cooling plan" }] }],
-  });
-  // Engineers cannot save firm templates.
-  await expect(
-    f.engineer.mutation(api.projectDelivery.saveTemplate, {
-      firmId: f.firmId,
-      name: "Mine",
-      stages: [{ name: "x", deliverables: [] }],
-    }),
-  ).rejects.toThrow("FORBIDDEN");
-  await instantiate(f, v1);
-  const second = await f.owner.mutation(api.projectDelivery.saveTemplate, {
-    firmId: f.firmId,
-    name: "data  centre",
-    stages: [
-      {
-        name: "Design",
-        deliverables: [{ title: "Cooling plan" }, { title: "Power plan" }],
-      },
-    ],
-  });
-  const listed = await f.owner.query(api.projectDelivery.templates, {
-    firmId: f.firmId,
-  });
-  const firm = listed.templates.filter((t) => t.source === "firm");
-  expect(firm).toHaveLength(1);
-  expect(firm[0]).toMatchObject({ ref: second, version: 2 });
-  // The earlier project keeps its version-1 copy.
-  const data = await matrix(f);
-  expect(data.stages[0]).toMatchObject({ templateVersion: 1 });
-  expect(data.stages[0].deliverables).toHaveLength(1);
-  // A new project from the new version does not alter the first.
-  await instantiate(f, second);
-  const both = await matrix(f);
-  expect(both.stages.map((s) => s.deliverables.length)).toEqual([1, 2]);
 });
 
 test("assignments log every change and keep completed work closed", async () => {
   const f = await fixture();
-  await instantiate(f);
+  await setUp(f);
   const first = (await matrix(f)).stages[0].deliverables[0];
   await f.engineer.mutation(api.projectDelivery.assign, {
     ...scope(f),
@@ -179,7 +150,7 @@ test("assignments log every change and keep completed work closed", async () => 
 
 test("my work groups by project and stage and drops people who lost access", async () => {
   const f = await fixture();
-  await instantiate(f);
+  await setUp(f);
   const [a, b] = (await matrix(f)).stages[1].deliverables;
   await f.engineer.mutation(api.projectDelivery.assign, {
     ...scope(f),
@@ -216,12 +187,13 @@ test("my work groups by project and stage and drops people who lost access", asy
     }),
   ).rejects.toThrow("FORBIDDEN");
 
-  // Removing the reviewer role strips their access; the PM sees who needs a
-  // new owner and the person's list is refused.
-  await f.owner.mutation(api.projectChanges.setReviewer, {
-    ...scope(f),
-    subject: "checker",
-    active: false,
+  // Taking someone off the project strips their access; the PM sees who
+  // needs a new owner and the person's list is refused.
+  await f.t.run(async (ctx) => {
+    const member = (await ctx.db.query("projectMembers").collect()).find(
+      (row) => row.subject === "checker",
+    );
+    await ctx.db.patch(member!._id, { active: false });
   });
   expect(
     await f.checker

@@ -9,8 +9,8 @@ import { internalMutation, type MutationCtx } from "./_generated/server";
  *   npx convex run lookupSeed:seedSyntheticProject
  *
  * Creates one clearly labelled synthetic project (about 40 records over three
- * rooms and four systems) with duplicate tags, a missing source, a superseded
- * value, pending proposals, an unsourced draft, and records with gaps.
+ * rooms and four systems) with duplicate tags, a superseded value, a newer
+ * source revision, an unsourced value, and records with gaps.
  */
 export const PROJECT_NAME = "DC-1 Synthetic Data Centre (lookup demo)";
 const ACTOR_LABEL = "Synthetic seed";
@@ -21,25 +21,20 @@ type Item = {
   tag?: string;
   type: string;
   discipline?: string;
-  buildingArea?: string;
   room?: string;
   system?: string;
-  location?: string;
-  description?: string;
   specs?: Spec[];
 };
 
 const HALL_A = "Data Hall A";
 const HALL_B = "Data Hall B";
 const PLANT = "Mechanical Plant Room";
-const AREA = "Building 1";
 
 function crah(room: string, tag: string, capacity = 110): Item {
   return {
     tag,
     type: "CRAH",
     discipline: "Mechanical",
-    buildingArea: AREA,
     room,
     system: "CRAH cooling",
     specs: [
@@ -58,13 +53,12 @@ function items(): Item[] {
   for (let i = 1; i <= 7; i += 1)
     list.push(crah(HALL_B, `CRAH-B-0${i}`, i === 2 ? 110 : 105));
   // Duplicate tag: two schedule rows both say CRAH-B-04.
-  list.push({ ...crah(HALL_B, "CRAH-B-04", 105), location: "Row 4, west end" });
+  list.push(crah(HALL_B, "CRAH-B-04", 105));
   for (let i = 1; i <= 3; i += 1)
     list.push({
       tag: `CH-${i}`,
       type: "Chiller",
       discipline: "Mechanical",
-      buildingArea: AREA,
       room: PLANT,
       system: "Chilled water",
       specs: [
@@ -80,7 +74,6 @@ function items(): Item[] {
       tag: `CHWP-${i}`,
       type: "Pump",
       discipline: "Mechanical",
-      buildingArea: AREA,
       room: PLANT,
       system: "Chilled water",
       specs: [
@@ -96,7 +89,6 @@ function items(): Item[] {
       tag: `CWP-${i}`,
       type: "Pump",
       discipline: "Mechanical",
-      buildingArea: AREA,
       room: PLANT,
       system: "Condenser water",
       specs: [
@@ -112,10 +104,8 @@ function items(): Item[] {
       tag: `CT-${i}`,
       type: "Cooling tower",
       discipline: "Mechanical",
-      buildingArea: AREA,
       room: PLANT,
       system: "Condenser water",
-      location: "Roof, served from plant room",
       specs: [
         ["model", "SynthTower XT-3"],
         ["heat rejection", 1500, "kW"],
@@ -127,7 +117,6 @@ function items(): Item[] {
       tag: "AHU-1",
       type: "AHU",
       discipline: "Mechanical",
-      buildingArea: AREA,
       room: PLANT,
       system: "Ventilation",
       specs: [
@@ -142,7 +131,6 @@ function items(): Item[] {
       tag: "AHU-2",
       type: "AHU",
       // Discipline missing on purpose (gap).
-      buildingArea: AREA,
       room: PLANT,
       system: "Ventilation",
       specs: [
@@ -157,7 +145,6 @@ function items(): Item[] {
       tag: `EF-${i}`,
       type: "Exhaust fan",
       discipline: "Mechanical",
-      buildingArea: AREA,
       room: i <= 2 ? HALL_A : HALL_B,
       system: "Ventilation",
       specs:
@@ -173,8 +160,7 @@ function items(): Item[] {
     });
   // No room and no system yet: must appear under "Unassigned".
   list.push({
-    type: "Pump",
-    description: "Spare condensate pump, location to be confirmed",
+    type: "Condensate pump (spare)",
     discipline: "Mechanical",
   });
   return list;
@@ -192,10 +178,6 @@ async function insertSource(
     revision: string;
     sourceDate: string;
     citation: string;
-    checks: {
-      status: "available" | "missing" | "superseded";
-      reason: string;
-    }[];
   },
 ) {
   const now = Date.now();
@@ -209,21 +191,8 @@ async function insertSource(
     createdBy: scope.actor,
     createdAt: now,
   });
-  const checkIds: Id<"projectSourceChecks">[] = [];
-  for (const check of source.checks)
-    checkIds.push(
-      await ctx.db.insert("projectSourceChecks", {
-        firmId: scope.firmId,
-        projectId: scope.projectId,
-        sourceId,
-        status: check.status,
-        reason: check.reason,
-        actor: scope.actor,
-        actorLabel: ACTOR_LABEL,
-        checkedAt: now,
-      }),
-    );
-  return { sourceId, firstCheckId: checkIds[0] };
+
+  return { sourceId };
 }
 
 export const seedSyntheticProject = internalMutation({
@@ -271,72 +240,30 @@ export const seedSyntheticProject = internalMutation({
     });
     const scope = { firmId: firm._id, projectId, actor };
 
-    // Synthetic deadlines around today so the project timeline has content.
-    const inDays = (days: number) =>
-      new Date(now + days * 86_400_000).toISOString().slice(0, 10);
-    for (const [kind, title, days, done] of [
-      ["client_review", "Concept review with client", -30, true],
-      ["permit", "Building permit submission", 21, false],
-      ["tender", "Tender issue", 60, false],
-      ["ifc", "Issue for construction", 100, false],
-    ] as const)
-      await ctx.db.insert("projectMilestones", {
-        firmId: firm._id,
-        projectId,
-        kind,
-        title,
-        date: inDays(days),
-        status: done ? "done" : "planned",
-        doneDate: done ? inDays(days) : undefined,
-        createdBy: actor,
-        createdAt: now,
-        updatedAt: now,
-      });
-
     const scheduleB = await insertSource(ctx, scope, {
       title: "M-601 Mechanical equipment schedule",
       revision: "Rev B",
       sourceDate: "2026-08-14",
       citation: "Sheet M-601, CRAH table",
-      checks: [
-        {
-          status: "available",
-          reason: "Checked on the synthetic drawing register.",
-        },
-        { status: "superseded", reason: "Replaced by Rev C." },
-      ],
     });
     const scheduleC = await insertSource(ctx, scope, {
       title: "M-601 Mechanical equipment schedule",
       revision: "Rev C",
       sourceDate: "2026-10-02",
       citation: "Sheet M-601, all tables",
-      checks: [
-        {
-          status: "available",
-          reason: "Checked on the synthetic drawing register.",
-        },
-      ],
     });
     const chillerSubmittal = await insertSource(ctx, scope, {
       title: "Chiller submittal SUB-CH-01",
       revision: "Rev 1",
       sourceDate: "2026-09-20",
       citation: "Pages 4-6, performance data",
-      checks: [
-        {
-          status: "available",
-          reason: "Opened in the synthetic submittal log.",
-        },
-        { status: "missing", reason: "File no longer in the submittal log." },
-      ],
     });
-    const scheduleD = await insertSource(ctx, scope, {
-      title: "M-601 Mechanical equipment schedule",
-      revision: "Rev D (draft)",
-      sourceDate: "2026-10-21",
-      citation: "Sheet M-601, CRAH table",
-      checks: [],
+    // A later chiller submittal: chiller values citing Rev 1 need a re-check.
+    await insertSource(ctx, scope, {
+      title: "Chiller submittal SUB-CH-01",
+      revision: "Rev 2",
+      sourceDate: "2026-11-05",
+      citation: "Pages 4-6, performance data",
     });
 
     let stamp = 0;
@@ -344,7 +271,6 @@ export const seedSyntheticProject = internalMutation({
       equipmentId: Id<"projectEquipment">,
       [field, value, unit]: Spec,
       sourceId: Id<"projectSources"> | undefined,
-      approveWith?: Id<"projectSourceChecks">,
       reason = "Synthetic schedule value.",
     ) => {
       stamp += 1;
@@ -367,7 +293,6 @@ export const seedSyntheticProject = internalMutation({
         createdByLabel: ACTOR_LABEL,
         createdAt: now + stamp,
       });
-      if (!approveWith) return;
       const previous = (
         await ctx.db
           .query("projectSpecApprovals")
@@ -382,7 +307,6 @@ export const seedSyntheticProject = internalMutation({
         field,
         revisionId,
         previousApprovalId: previous?._id,
-        sourceCheckId: approveWith,
         reason: "Synthetic approval for the lookup demo.",
         reviewedBy: actor,
         reviewedByLabel: ACTOR_LABEL,
@@ -398,11 +322,8 @@ export const seedSyntheticProject = internalMutation({
         equipmentTag: item.tag,
         discipline: item.discipline,
         equipmentType: item.type,
-        description: item.description,
-        buildingArea: item.buildingArea,
         room: item.room,
         system: item.system,
-        location: item.location,
         createdBy: actor,
         createdAt: now,
         updatedAt: now,
@@ -424,32 +345,21 @@ export const seedSyntheticProject = internalMutation({
           equipmentId,
           ["cooling capacity", 100, "kW"],
           scheduleB.sourceId,
-          scheduleB.firstCheckId,
           "Rev B schedule value.",
         );
       for (const spec of item.specs ?? []) {
-        // EF-3 airflow is an unsourced draft only.
+        // EF-3 airflow has no document yet, so it needs a re-check.
         if (item.tag === "EF-3" && spec[0] === "airflow") {
           await revise(
             equipmentId,
             spec,
             undefined,
-            undefined,
             "Verbal note from site, no document yet.",
           );
           continue;
         }
-        await revise(equipmentId, spec, source.sourceId, source.firstCheckId);
+        await revise(equipmentId, spec, source.sourceId);
       }
-      // Pending proposal beside the current value.
-      if (item.tag === "CRAH-B-02")
-        await revise(
-          equipmentId,
-          ["cooling capacity", 120, "kW"],
-          scheduleD.sourceId,
-          undefined,
-          "Rev D draft increases capacity; awaiting review.",
-        );
     }
     return { projectId, created: true, records: list.length };
   },

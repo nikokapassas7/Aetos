@@ -1,10 +1,10 @@
 # Aetos Flow — current product direction
 
-**Status:** Current source of truth as of 2026-10-23. Read this before any other product document.
+**Status:** Current source of truth as of 2026-10-23, reframed 2026-12-18 (decision 21). Read this before any other product document.
 
 ## Value proposition
 
-Aetos Flow gives each MEP project a live, source-linked equipment and specification record, organised by room and system. An engineer can see the current approved selection, its key values, and the document and revision each value came from. Changes to that record are reviewed by a person and linked to the deliverables they may affect. Site visits feed observed conditions and evidence into the same record. Coordination is organised by design stage and deliverable, not by a Kanban board.
+Aetos Flow gives each MEP project a live, source-linked equipment and specification record, organised by room and system. An engineer can see the current approved selection, its key values, and the document and revision each value came from. Before the record is baselined (for example at IFC) the team edits it freely; after the baseline every change is reviewed by a lead. Site visits will feed photos and notes on existing items into the same record (parked, see [backlog](backlog.md)). Coordination is organised by design stage and deliverable, not by a Kanban board.
 
 ## Where the detail lives
 
@@ -22,11 +22,10 @@ Aetos Flow gives each MEP project a live, source-linked equipment and specificat
 | ---- | ------------------------------------------------- | ---------- |
 | A    | Live equipment and specification record           | P0         |
 | B    | Find and use the record (room/system lookup)      | P0         |
-| C    | Bring data in (schedule import, visit bridge)     | P0         |
-| D    | Changes and deliverable impact                    | P1         |
+| C    | Bring data in (schedule import)                   | P0         |
+| D    | Changes after the baseline                        | P1         |
 | F    | Engineering coordination by stage and deliverable | P2         |
-| E    | Site visits as supporting evidence intake         | P3         |
-| G    | Issue packages and transmittals                   | P4         |
+| E    | Site visits as photo and note (parked)            | P3         |
 | H    | Firm workspace, access and trust                  | Foundation |
 
 ## Archived documents
@@ -65,6 +64,15 @@ Three requirement ID schemes exist. Use the rebaseline IDs (`FR-P0-001` style) f
 
 19. **Design-principles fixes (2026-12-16, asked for by the product owner).** From the second UI review (Claude Doc "Aetos Flow UI review: design principles"): a decided change confirms in its own card, holds, then folds out of the list, replacing the banner above the list from decision 18. The review form shows one Approve button, an "Edit value first" link and a "Send back…" choice that opens the comment with Return and Reject. The "I reviewed the value…" checkbox is removed; the note under Approve says approving confirms the value, units, cited source and replaced value were checked. Equipment search keeps the last results on screen, dimmed, while new ones load. Deliverable comments show at once while sending. The header photo is full strength on Home only.
 20. **Expandable sidebar and one button language (2026-12-17, asked for by the product owner).** The sidebar Projects item has a chevron that shows the five most recent projects: the ones this person opened last on this device, topped up with the newest. Open or closed is remembered per device and starts open. Text actions never underline on hover; they get a soft tinted pill (`text-action` on its own line, `text-inline` inside a sentence). Links that act as buttons use the shared button styles (`buttonVariants`, sizes `md` h-9 for toolbar actions and `lg` h-10 for primary actions). Opening after a click wipes the list in with the existing 180ms reveal; the chevron flips without spinning and closing is instant (product owner chose this Dec 17). No pill shapes: badges, tags and filter chips are rounded rectangles (rounded-sm for small badges, rounded-md for chips); only dots, avatars and thin progress bars stay fully round (Dec 17).
+
+21. **Clean reframe: baseline lock and approval by role (2026-12-18, product owner).** From the business logic map, everything marked fluff is deleted and everything questionable is parked in [backlog.md](backlog.md) (restore tag `pre-clean-reframe`). The product owner's answers: the daily user is an MEP engineer checking specs; pilots use their own document control, so issue packages and transmittals are deleted; segments stay. Rules now:
+    - **Baseline.** A project is either not baselined or baselined (with a label such as "IFC", who and when). A Lead Engineer, Segment Lead or Enterprise member who can edit the project sets or lifts it from the project header.
+    - **Before the baseline** anyone who can edit the project changes equipment details and sets specification values directly, with or without a source. Each edit is logged (`draft_edited`, `value_set`) and old values stay in history.
+    - **After the baseline** every change is a proposal on the Changes tab. Approval needs a cited source with its revision. This replaces decision 13's draft rule.
+    - **Who approves.** The role decides; there is no named reviewer list. Any Lead Engineer, Segment Lead or Enterprise member who can edit the project approves, returns or rejects, their own changes included. An Engineer / Designer proposes but does not decide. This replaces decisions 2 and 17.
+    - **Needs re-check.** A current value needs a re-check when it has no source, or its source has a newer revision (same title, later date). This replaces the five source-check states.
+    - **Screens.** A project has three tabs: Equipment, Changes, Deliverables. The Overview, Site visits, Issued packages and Deliverable impact screens and their addresses are gone; the project address opens Equipment. Decisions 5, 7, 8 and the visit parts of 9 and 10 no longer apply.
+    - Equipment items keep tag, type (required), discipline, room and system.
 
 ## Open decisions
 

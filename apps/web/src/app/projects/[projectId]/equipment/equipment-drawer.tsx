@@ -55,12 +55,8 @@ export function EquipmentDrawer({
   const finishClose = () => {
     window.setTimeout(onClose, DRAWER_EXIT_MS);
   };
-  const title = row
-    ? row.equipmentTag || row.equipmentType || row.description
-    : "Equipment";
-  const place = row
-    ? [row.buildingArea, row.room, row.system].filter(Boolean).join(" · ")
-    : "";
+  const title = row ? row.equipmentTag || row.equipmentType : "Equipment";
+  const place = row ? [row.room, row.system].filter(Boolean).join(" · ") : "";
   return (
     <dialog
       aria-label={`${title} details`}
@@ -85,7 +81,6 @@ export function EquipmentDrawer({
               <p className="mt-1 flex items-center gap-1.5 text-[13px] text-muted-foreground">
                 <MapPin aria-hidden="true" className="size-3.5" />
                 {place}
-                {row?.location ? ` · ${row.location}` : ""}
               </p>
             ) : null}
             {row?.missingFields.length ? (
@@ -141,33 +136,13 @@ const fields = [
     placeholder: "Mechanical",
     max: 80,
   },
-  {
-    name: "buildingArea",
-    label: "Building / area",
-    placeholder: "Building 1",
-    max: 120,
-  },
   { name: "room", label: "Room", placeholder: "Data Hall A", max: 120 },
   { name: "system", label: "System", placeholder: "CRAH cooling", max: 120 },
-  {
-    name: "description",
-    label: "Description",
-    placeholder: "Short description",
-    max: 200,
-    wide: true,
-  },
-  {
-    name: "location",
-    label: "Location notes",
-    placeholder: "Row 3, north wall",
-    max: 160,
-    wide: true,
-  },
 ] as const;
 
 /**
- * Direct edits for an item nobody has approved or sent for review yet. After
- * that, the item's details change only through change review.
+ * Direct edits before the project is baselined (decision 21). After the
+ * baseline, the item's details change only through change review.
  */
 function DraftDetails({
   firmId,
@@ -217,9 +192,8 @@ function DraftDetails({
   if (!state.editable)
     return (
       <p className="mt-4 rounded-lg bg-secondary/60 px-3 py-2 text-[13px] text-muted-foreground">
-        {state.reason === "in_review"
-          ? "A change to this item is in review, so its details change through the Changes tab."
-          : "This item has approved values, so its details change through a proposal on the Changes tab."}
+        The record is baselined, so changes to this item go through a proposal
+        on the Changes tab.
       </p>
     );
   if (!state.canEdit) return null;
@@ -239,20 +213,17 @@ function DraftDetails({
         equipmentTag: value("equipmentTag"),
         discipline: value("discipline"),
         equipmentType: value("equipmentType"),
-        description: value("description"),
-        buildingArea: value("buildingArea"),
         room: value("room"),
         system: value("system"),
-        location: value("location"),
       });
       setSaved("saved");
     } catch (cause) {
       const reason = cause instanceof Error ? cause.message : "";
       setError(
         reason.includes("REVIEW_REQUIRED")
-          ? "Someone started a review on this item, so its details now change through the Changes tab."
+          ? "The record was just baselined, so its details now change through the Changes tab."
           : reason.includes("EQUIPMENT_DETAILS_REQUIRED")
-            ? "Keep a type or description."
+            ? "Keep an equipment type."
             : "We couldn’t save these details. Check them and try again.",
       );
     } finally {
@@ -271,8 +242,8 @@ function DraftDetails({
           role={saved === "done" ? "status" : undefined}
         >
           {saved === "done"
-            ? "Details saved. Nothing is approved yet, so you can still edit them directly."
-            : "Draft item: nothing approved yet, so you can edit its details directly."}
+            ? "Details saved. The record is not baselined yet, so you can keep editing directly."
+            : "Not baselined yet, so you can edit these details directly."}
         </p>
         <Button
           className="h-9 px-3"
@@ -380,11 +351,8 @@ export function AddEquipmentDialog({
         equipmentTag: value("equipmentTag"),
         discipline: value("discipline"),
         equipmentType: value("equipmentType"),
-        description: value("description"),
-        buildingArea: value("buildingArea"),
         room: value("room"),
         system: value("system"),
-        location: value("location"),
       });
       setSaved(value("equipmentTag") || value("equipmentType") || "Item");
       form.reset();
@@ -393,7 +361,7 @@ export function AddEquipmentDialog({
       const reason = cause instanceof Error ? cause.message : "";
       setError(
         reason.includes("EQUIPMENT_DETAILS_REQUIRED")
-          ? "Add a type or description before saving."
+          ? "Add an equipment type before saving."
           : reason.includes("LIMIT")
             ? "This project has reached its equipment limit."
             : "We couldn’t save this item. Check the details and try again.",

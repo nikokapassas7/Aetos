@@ -1,5 +1,11 @@
-import { ProjectHome } from "./project-home";
+import { redirect } from "next/navigation";
 
-export default function ProjectPage() {
-  return <ProjectHome />;
+// A project opens on its equipment record.
+export default async function ProjectPage({
+  params,
+}: {
+  params: Promise<{ projectId: string }>;
+}) {
+  const { projectId } = await params;
+  redirect(`/projects/${projectId}/equipment`);
 }

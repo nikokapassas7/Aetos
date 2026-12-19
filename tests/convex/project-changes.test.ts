@@ -1,121 +1,12 @@
 /// <reference types="vite/client" />
-import { convexTest } from "convex-test";
 import { expect, test } from "vitest";
 import { api } from "../../convex/_generated/api";
-import schema from "../../convex/schema";
-const modules = import.meta.glob("../../convex/**/*.{ts,js}");
-
-// Synthetic firm: an owner, an admin, two engineers and a named reviewer who
-// is a Lead Engineer with no other tie to the project.
-async function fixture() {
-  const t = convexTest(schema, modules);
-  const ids = await t.run(async (ctx) => {
-    const firmId = await ctx.db.insert("firms", {
-      name: "Synthetic",
-      ownerSubject: "owner",
-      createdAt: 1,
-    });
-    const foreignFirm = await ctx.db.insert("firms", {
-      name: "Foreign",
-      ownerSubject: "foreign",
-      createdAt: 1,
-    });
-    for (const [subject, role] of [
-      ["owner", "owner"],
-      ["admin", "admin"],
-      ["engineer", "engineer"],
-      ["peer", "engineer"],
-      ["checker", "lead_engineer"],
-    ] as const)
-      await ctx.db.insert("memberships", {
-        firmId,
-        subject,
-        email: `${subject}@example.test`,
-        role,
-        status: "active",
-        createdAt: 1,
-      });
-    await ctx.db.insert("memberships", {
-      firmId: foreignFirm,
-      subject: "foreign",
-      role: "owner",
-      status: "active",
-      createdAt: 1,
-    });
-    const projectId = await ctx.db.insert("projects", {
-      firmId,
-      name: "Synthetic DC",
-      siteName: "Synthetic",
-      createdBy: "engineer",
-      createdAt: 1,
-    });
-    const equipmentId = await ctx.db.insert("projectEquipment", {
-      firmId,
-      projectId,
-      equipmentTag: "CRAC-1",
-      equipmentType: "CRAC",
-      room: "Data Hall 1",
-      createdBy: "engineer",
-      createdAt: 1,
-      updatedAt: 1,
-    });
-    // Enterprise members edit only projects they are on (2026-11-11).
-    for (const project of await ctx.db.query("projects").collect())
-      for (const subject of ["owner", "admin"])
-        await ctx.db.insert("projectMembers", {
-          firmId: project.firmId,
-          projectId: project._id,
-          subject,
-          active: true,
-          addedBy: "owner",
-          addedAt: 1,
-        });
-    return { firmId, projectId, equipmentId };
-  });
-  const f = {
-    t,
-    ...ids,
-    owner: t.withIdentity({ subject: "owner", name: "Synthetic Owner" }),
-    admin: t.withIdentity({ subject: "admin" }),
-    engineer: t.withIdentity({ subject: "engineer", name: "Synthetic Eng" }),
-    peer: t.withIdentity({ subject: "peer" }),
-    checker: t.withIdentity({ subject: "checker", name: "Synthetic Checker" }),
-    foreign: t.withIdentity({ subject: "foreign" }),
-  };
-  await f.owner.mutation(api.projectChanges.setReviewer, {
-    firmId: f.firmId,
-    projectId: f.projectId,
-    subject: "checker",
-    active: true,
-  });
-  return f;
-}
-type Fixture = Awaited<ReturnType<typeof fixture>>;
-const scope = (f: Fixture) => ({ firmId: f.firmId, projectId: f.projectId });
-
-async function verifiedSource(
-  f: Fixture,
-  revision = "B",
-  sourceDate = "2026-10-20",
-) {
-  const sourceId = await f.engineer.mutation(
-    api.projectSpecifications.addSource,
-    {
-      ...scope(f),
-      title: "Synthetic CRAC selection",
-      revision,
-      sourceDate,
-      citation: "Page 2, row CRAC-1",
-    },
-  );
-  await f.checker.mutation(api.projectSpecifications.checkSource, {
-    ...scope(f),
-    sourceId,
-    status: "available",
-    reason: "Opened and read the selection",
-  });
-  return sourceId;
-}
+import {
+  fixture,
+  scope,
+  verifiedSource,
+  type Fixture,
+} from "./project-fixture";
 
 async function proposeCapacity(
   f: Fixture,
@@ -208,17 +99,16 @@ test("a pending proposal leaves the approved value until a reviewer approves", a
   expect(history.revisions[0].createdBy).toBe("engineer");
 });
 
-test("only a named project reviewer can decide", async () => {
+test("only a Lead Engineer, Segment Lead or Enterprise member on the project decides", async () => {
   const f = await fixture();
   const sourceId = await verifiedSource(f);
   const proposalId = await proposeCapacity(f, 20, sourceId, "p1");
-  // The proposer, an un-named owner and another firm are all refused.
-  await expect(
-    decide(f, proposalId, "approve", {}, "engineer"),
-  ).rejects.toThrow("FORBIDDEN");
-  await expect(decide(f, proposalId, "approve", {}, "owner")).rejects.toThrow(
-    "FORBIDDEN",
-  );
+  // An Engineer / Designer on the project, and another firm, are refused.
+  for (const who of ["engineer"] as const)
+    for (const action of ["approve", "return", "reject"] as const)
+      await expect(decide(f, proposalId, action, {}, who)).rejects.toThrow(
+        "FORBIDDEN",
+      );
   await expect(
     f.foreign.mutation(api.projectChanges.decide, {
       ...scope(f),
@@ -227,44 +117,20 @@ test("only a named project reviewer can decide", async () => {
       reason: "x",
     }),
   ).rejects.toThrow("FORBIDDEN");
-  // Engineers cannot name reviewers; the named reviewer can see the project.
-  await expect(
-    f.engineer.mutation(api.projectChanges.setReviewer, {
-      ...scope(f),
-      subject: "engineer",
-      active: true,
-    }),
-  ).rejects.toThrow("FORBIDDEN");
+  // Someone with no access to the project can't see the queue.
   await expect(
     f.peer.query(api.projectChanges.queue, scope(f)),
   ).rejects.toThrow("FORBIDDEN");
+  expect(
+    (await f.engineer.query(api.projectChanges.queue, scope(f))).canReview,
+  ).toBe(false);
   const queue = await f.checker.query(api.projectChanges.queue, scope(f));
   expect(queue.canReview).toBe(true);
-  expect(queue.reviewers).toEqual([
-    { subject: "checker", label: "checker@example.test" },
-  ]);
+  expect(queue.proposals[0].canApprove).toBe(true);
 
-  // Removing the reviewer removes the authority; the owner can name themself.
-  await f.owner.mutation(api.projectChanges.setReviewer, {
-    ...scope(f),
-    subject: "checker",
-    active: false,
-  });
-  await expect(decide(f, proposalId, "approve")).rejects.toThrow("FORBIDDEN");
-  await f.owner.mutation(api.projectChanges.setReviewer, {
-    ...scope(f),
-    subject: "owner",
-    active: true,
-  });
+  // An Enterprise member on the project approves without being named.
   await decide(f, proposalId, "approve", {}, "owner");
   expect(await current(f)).toEqual(["cooling capacity=20 ton"]);
-  const removed = await f.t.run((ctx) =>
-    ctx.db.query("projectReviewers").collect(),
-  );
-  expect(removed.find((row) => row.subject === "checker")).toMatchObject({
-    active: false,
-    removedBy: "owner",
-  });
 });
 
 test("concurrent proposals: the second one surfaces a conflict until rebased", async () => {
@@ -343,7 +209,6 @@ test("reject, return, resubmit, withdraw and edit are recorded", async () => {
   expect(edited).toMatchObject({
     status: "approved",
     value: 21.5,
-    editedFrom: { value: 21, unit: "ton" },
     decidedBy: "checker",
   });
   expect(edited.events.map((e) => e.action)).toEqual([
@@ -354,7 +219,7 @@ test("reject, return, resubmit, withdraw and edit are recorded", async () => {
   ]);
 });
 
-test("proposals need a cited source and approval needs a checked one", async () => {
+test("proposals need a cited source and approval needs its revision", async () => {
   const f = await fixture();
   await expect(
     f.engineer.mutation(api.projectChanges.propose, {
@@ -369,29 +234,34 @@ test("proposals need a cited source and approval needs a checked one", async () 
       idempotencyKey: "nosource",
     }),
   ).rejects.toThrow("SOURCE_REQUIRED");
-  const unchecked = await f.engineer.mutation(
+  const noRevision = await f.engineer.mutation(
     api.projectSpecifications.addSource,
-    {
-      ...scope(f),
-      title: "Unchecked",
-      revision: "A",
-      sourceDate: "2026-10-01",
-      citation: "p1",
-    },
+    { ...scope(f), title: "Email from vendor", citation: "p1" },
   );
-  const proposalId = await proposeCapacity(f, 20, unchecked, "p");
+  const proposalId = await proposeCapacity(f, 20, noRevision, "p");
   // Same key replays the same proposal rather than duplicating it.
-  expect(await proposeCapacity(f, 20, unchecked, "p")).toBe(proposalId);
+  expect(await proposeCapacity(f, 20, noRevision, "p")).toBe(proposalId);
   await expect(decide(f, proposalId, "approve")).rejects.toThrow(
-    "SOURCE_NOT_VERIFIED",
+    "SOURCE_METADATA_REQUIRED",
   );
   expect(await current(f)).toEqual([]);
+  const withRevision = await verifiedSource(f);
+  await decide(f, await proposeCapacity(f, 20, withRevision, "q"), "approve");
+  expect(await current(f)).toEqual(["cooling capacity=20 ton"]);
 });
 
-test("a newer source revision is a review signal, not a replacement", async () => {
+test("a newer source revision marks the value for re-check, not a replacement", async () => {
   const f = await fixture();
   const revB = await verifiedSource(f, "B", "2026-10-20");
   await decide(f, await proposeCapacity(f, 20, revB, "p"), "approve");
+  const lookupState = async () =>
+    (
+      await f.checker.query(api.projectLookup.search, {
+        ...scope(f),
+        text: "CRAC-1",
+      })
+    ).groups[0].rows[0].keyValues[0];
+  expect(await lookupState()).toMatchObject({ state: "current", value: 20 });
   await f.engineer.mutation(api.projectSpecifications.addSource, {
     ...scope(f),
     title: "synthetic  CRAC selection",
@@ -399,12 +269,9 @@ test("a newer source revision is a review signal, not a replacement", async () =
     sourceDate: "2026-10-27",
     citation: "Page 2, row CRAC-1",
   });
-  const queue = await f.checker.query(api.projectChanges.queue, scope(f));
-  expect(queue.signals).toHaveLength(1);
-  expect(queue.signals[0]).toMatchObject({
-    field: "cooling capacity",
+  expect(await lookupState()).toMatchObject({
+    state: "needs_source_check",
     value: 20,
-    source: { revision: "B", newerSource: { revision: "C" } },
   });
   expect(await current(f)).toEqual(["cooling capacity=20 ton"]);
 });
@@ -469,7 +336,6 @@ test("matched import rows become register proposals, applied only on approval", 
     kind: "register",
     field: "room",
     value: "Data Hall 2",
-    origin: "import",
     current: { value: "Data Hall 1" },
     importRow: { fileName: "schedule-r2.csv", rowNumber: 2 },
   });
@@ -486,8 +352,8 @@ test("matched import rows become register proposals, applied only on approval", 
   });
 });
 
-test("a never-approved item's details are edited directly until review starts", async () => {
-  const f = await fixture();
+test("details are edited directly until the record is baselined", async () => {
+  const f = await fixture({ baselined: false });
   const where = { ...scope(f), equipmentId: f.equipmentId };
   expect(
     await f.engineer.query(api.projectRegister.editState, where),
@@ -516,7 +382,7 @@ test("a never-approved item's details are edited directly until review starts", 
     ],
   });
 
-  // Another firm cannot edit or read it.
+  // Another firm cannot edit it.
   await expect(
     f.foreign.mutation(api.projectRegister.editDraft, {
       ...where,
@@ -524,25 +390,28 @@ test("a never-approved item's details are edited directly until review starts", 
     }),
   ).rejects.toThrow();
 
-  // Once a proposal is waiting, the details change only through review.
-  const sourceId = await verifiedSource(f);
-  const proposalId = await proposeCapacity(f, 20, sourceId, "draft-lock");
+  // Once baselined, details change only through review.
+  await f.checker.mutation(api.projectDetails.setBaseline, {
+    ...scope(f),
+    locked: true,
+    label: "IFC",
+  });
   expect(
     await f.engineer.query(api.projectRegister.editState, where),
-  ).toMatchObject({ editable: false, reason: "in_review" });
+  ).toMatchObject({ editable: false, reason: "baselined" });
   await expect(edit("Data Hall 3")).rejects.toThrow("REVIEW_REQUIRED");
 
-  // And after approval it stays locked.
-  await decide(f, proposalId, "approve");
-  expect(
-    await f.engineer.query(api.projectRegister.editState, where),
-  ).toMatchObject({ editable: false, reason: "approved" });
-  await expect(edit("Data Hall 3")).rejects.toThrow("REVIEW_REQUIRED");
+  // Lifting the baseline allows direct edits again.
+  await f.checker.mutation(api.projectDetails.setBaseline, {
+    ...scope(f),
+    locked: false,
+  });
+  expect(await edit("Data Hall 3")).toEqual({ changed: 1 });
 });
 
 test("vocabulary suggests field names and text values used in the project", async () => {
-  const f = await fixture();
-  await f.engineer.mutation(api.projectSpecifications.createDraft, {
+  const f = await fixture({ baselined: false });
+  await f.engineer.mutation(api.projectSpecifications.setValue, {
     ...scope(f),
     equipmentId: f.equipmentId,
     field: "Redundancy",
@@ -564,40 +433,20 @@ test("vocabulary suggests field names and text values used in the project", asyn
   ).rejects.toThrow();
 });
 
-// Product owner, 2026-11-13: a Lead Engineer may approve their own change; an
-// Engineer / Designer's change needs a Lead Engineer, Segment Lead or
-// Enterprise reviewer.
-test("an Engineer / Designer's change needs a more senior reviewer", async () => {
+// Decision 21 (2026-12-18): the role decides. A Lead Engineer, Segment Lead or
+// Enterprise member who can edit the project approves, including their own
+// change. An Engineer / Designer proposes but never decides.
+test("leads approve their own and others' changes; engineers only propose", async () => {
   const f = await fixture();
   const sourceId = await verifiedSource(f);
-  for (const subject of ["peer", "engineer"])
-    await f.owner.mutation(api.projectChanges.setReviewer, {
-      ...scope(f),
-      subject,
-      active: true,
-    });
 
-  // An engineer reviewer cannot approve their own or another engineer's change.
   const own = await proposeCapacity(f, 31, sourceId, "own");
   await expect(decide(f, own, "approve", {}, "engineer")).rejects.toThrow(
-    "APPROVER_ROLE",
+    "FORBIDDEN",
   );
-  await expect(
-    decide(f, own, "edit", { value: 32, unit: "ton" }, "peer"),
-  ).rejects.toThrow("APPROVER_ROLE");
-  const queue = await f.peer.query(api.projectChanges.queue, scope(f));
+  const queue = await f.engineer.query(api.projectChanges.queue, scope(f));
   expect(queue.proposals.find((p) => p._id === own)?.canApprove).toBe(false);
-  // They can still send it back.
-  await decide(f, own, "return", {}, "peer");
-
-  // A Lead Engineer reviewer approves an engineer's change.
-  const second = await proposeCapacity(f, 33, sourceId, "second");
-  expect(
-    (await f.checker.query(api.projectChanges.queue, scope(f))).proposals.find(
-      (p) => p._id === second,
-    )?.canApprove,
-  ).toBe(true);
-  await decide(f, second, "approve");
+  await decide(f, own, "approve");
 
   // A Lead Engineer may approve their own change.
   const lead = await f.checker.mutation(api.projectChanges.propose, {
@@ -614,7 +463,8 @@ test("an Engineer / Designer's change needs a more senior reviewer", async () =>
   });
   await decide(f, lead, "approve");
 
-  // An engineer reviewer may approve an Enterprise member's change.
+  // A Lead Engineer approves an Enterprise member's change.
   const admin = await proposeCapacity(f, 35, sourceId, "admin", "admin");
-  await decide(f, admin, "approve", {}, "peer");
+  await decide(f, admin, "approve");
+  expect(await current(f)).toEqual(["cooling capacity=35 ton"]);
 });
