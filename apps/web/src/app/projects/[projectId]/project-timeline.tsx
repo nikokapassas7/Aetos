@@ -268,153 +268,163 @@ function TimelineRail({
   const todayPos = pos(todayTime);
 
   return (
-    <div className="mt-4 overflow-x-auto pb-1">
-      <ol
-        aria-label="Milestones in date order"
-        className="relative min-w-[680px]"
-        ref={railRef}
-        style={{ height }}
-      >
-        {/* month grid, labels along the bottom */}
-        {months.map((month) => (
-          <li
-            aria-hidden="true"
-            className="absolute top-0 bottom-0"
-            key={month.time}
-            style={{ left: `${pos(month.time)}%` }}
-          >
-            <span
-              className="absolute top-0 w-px bg-border/40"
-              style={{ height: monthsTop - 4 }}
-            />
-            <span
-              className={cn(
-                "readout absolute -translate-x-1/2 text-xs whitespace-nowrap text-muted-foreground",
-                // The Today flag covers a month label right next to it.
-                Math.abs(pos(month.time) - todayPos) < 4 && "invisible",
-              )}
-              style={{ top: monthsTop }}
-            >
-              {month.label}
-            </span>
-          </li>
-        ))}
-        {/* axis with elapsed time filled */}
-        <li
-          aria-hidden="true"
-          className="absolute inset-x-0 h-1.5 -translate-y-1/2 rounded-full bg-secondary"
-          style={{ top: axis }}
+    <div className="relative mt-4">
+      {/* Phones: the rail is wider than the card, so say it scrolls. */}
+      <p className="mb-2 text-xs text-muted-foreground sm:hidden">
+        Swipe sideways for more dates.
+      </p>
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute top-6 right-0 bottom-0 z-20 w-8 bg-gradient-to-l from-card to-transparent sm:hidden"
+      />
+      <div className="overflow-x-auto pb-1">
+        <ol
+          aria-label="Milestones in date order"
+          className="relative min-w-[680px]"
+          ref={railRef}
+          style={{ height }}
         >
-          <span
-            className="absolute inset-y-0 left-0 rounded-full bg-primary/25"
-            style={{ width: `${Math.min(100, Math.max(0, todayPos))}%` }}
-          />
-        </li>
-        {/* today: a line through the card, the flag sits with the months */}
-        <li
-          aria-label={`Today, ${longDay(today)}`}
-          className="absolute top-0 bottom-0"
-          style={{ left: `${todayPos}%` }}
-        >
-          <span
-            aria-hidden="true"
-            className="absolute top-0 w-px border-l border-dashed border-primary/40"
-            style={{ height: monthsTop - 2 }}
-          />
-          <span
-            aria-hidden="true"
-            className="absolute block size-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-card bg-primary shadow-sm"
-            style={{ top: axis }}
-          />
-          <span
-            className="absolute -translate-x-1/2 rounded-sm bg-primary px-2 py-0.5 text-xs font-semibold whitespace-nowrap text-primary-foreground"
-            style={{ top: monthsTop - 2 }}
-          >
-            Today
-          </span>
-        </li>
-
-        {placed.map((marker) => {
-          const lane = laneOf.get(marker.key) ?? 0;
-          const isAbove = marker.side === "above";
-          // Label box top edge, measured from the top of the rail.
-          const labelTop = isAbove
-            ? axis - GAP - (lane + 1) * LANE + 4
-            : axis + GAP + lane * LANE;
-          const stemTop = isAbove ? labelTop + 38 : axis;
-          const stemBottom = isAbove ? axis : labelTop;
-          const flip = marker.pos > 82;
-          const active = marker.milestone?._id === selected;
-          const dot =
-            marker.state === "done"
-              ? "bg-emerald-600 border-emerald-600 text-white"
-              : marker.state === "missed"
-                ? "bg-card border-destructive"
-                : "bg-card border-primary";
-          return (
+          {/* month grid, labels along the bottom */}
+          {months.map((month) => (
             <li
-              className="absolute top-0"
-              key={marker.key}
-              style={{ left: `${marker.pos}%` }}
+              aria-hidden="true"
+              className="absolute top-0 bottom-0"
+              key={month.time}
+              style={{ left: `${pos(month.time)}%` }}
             >
               <span
-                aria-hidden="true"
-                className="absolute left-0 w-px bg-border"
-                style={{ top: stemTop, height: stemBottom - stemTop }}
+                className="absolute top-0 w-px bg-border/40"
+                style={{ height: monthsTop - 4 }}
               />
-              <button
-                aria-label={`${marker.label}, ${longDay(marker.date)}, ${marker.state === "missed" ? "date passed, not done" : marker.state}`}
-                aria-pressed={active}
-                className={cn(
-                  // Above every stem, so a line from a farther label never crosses text.
-                  "group absolute z-10 flex w-max max-w-56 flex-col rounded-lg bg-card px-2 py-1 text-left transition-colors hover:bg-secondary",
-                  flip ? "right-0 items-end text-right" : "left-0",
-                  active && "bg-secondary",
-                )}
-                onClick={() => onSelect(marker.milestone!._id)}
-                title={marker.label}
-                style={{
-                  top: labelTop,
-                  marginLeft: flip ? 0 : -8,
-                  marginRight: flip ? -8 : 0,
-                }}
-                type="button"
-              >
-                <span
-                  className={cn(
-                    "block max-w-full truncate text-[13px] font-medium",
-                    marker.state === "missed" && "text-destructive",
-                    marker.state === "done" && "text-muted-foreground",
-                  )}
-                >
-                  {marker.label}
-                </span>
-                <span className="readout block text-xs text-muted-foreground">
-                  {short(marker.date)}
-                  {marker.state === "missed"
-                    ? " · overdue"
-                    : marker.state === "done"
-                      ? " · done"
-                      : ""}
-                </span>
-              </button>
               <span
-                aria-hidden="true"
                 className={cn(
-                  "absolute grid size-3.5 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border-2",
-                  dot,
-                  active && "ring-4 ring-primary/20",
+                  "readout absolute -translate-x-1/2 text-xs whitespace-nowrap text-muted-foreground",
+                  // The Today flag covers a month label right next to it.
+                  Math.abs(pos(month.time) - todayPos) < 4 && "invisible",
                 )}
-                style={{ top: axis }}
+                style={{ top: monthsTop }}
               >
-                {marker.state === "done" ? (
-                  <Check aria-hidden="true" className="size-2.5" />
-                ) : null}
+                {month.label}
               </span>
             </li>
-          );
-        })}
-      </ol>
+          ))}
+          {/* axis with elapsed time filled */}
+          <li
+            aria-hidden="true"
+            className="absolute inset-x-0 h-1.5 -translate-y-1/2 rounded-full bg-secondary"
+            style={{ top: axis }}
+          >
+            <span
+              className="absolute inset-y-0 left-0 rounded-full bg-primary/25"
+              style={{ width: `${Math.min(100, Math.max(0, todayPos))}%` }}
+            />
+          </li>
+          {/* today: a line through the card, the flag sits with the months */}
+          <li
+            aria-label={`Today, ${longDay(today)}`}
+            className="absolute top-0 bottom-0"
+            style={{ left: `${todayPos}%` }}
+          >
+            <span
+              aria-hidden="true"
+              className="absolute top-0 w-px border-l border-dashed border-primary/40"
+              style={{ height: monthsTop - 2 }}
+            />
+            <span
+              aria-hidden="true"
+              className="absolute block size-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-card bg-primary shadow-sm"
+              style={{ top: axis }}
+            />
+            <span
+              className="absolute -translate-x-1/2 rounded-sm bg-primary px-2 py-0.5 text-xs font-semibold whitespace-nowrap text-primary-foreground"
+              style={{ top: monthsTop - 2 }}
+            >
+              Today
+            </span>
+          </li>
+
+          {placed.map((marker) => {
+            const lane = laneOf.get(marker.key) ?? 0;
+            const isAbove = marker.side === "above";
+            // Label box top edge, measured from the top of the rail.
+            const labelTop = isAbove
+              ? axis - GAP - (lane + 1) * LANE + 4
+              : axis + GAP + lane * LANE;
+            const stemTop = isAbove ? labelTop + 38 : axis;
+            const stemBottom = isAbove ? axis : labelTop;
+            const flip = marker.pos > 82;
+            const active = marker.milestone?._id === selected;
+            const dot =
+              marker.state === "done"
+                ? "bg-emerald-600 border-emerald-600 text-white"
+                : marker.state === "missed"
+                  ? "bg-card border-destructive"
+                  : "bg-card border-primary";
+            return (
+              <li
+                className="absolute top-0"
+                key={marker.key}
+                style={{ left: `${marker.pos}%` }}
+              >
+                <span
+                  aria-hidden="true"
+                  className="absolute left-0 w-px bg-border"
+                  style={{ top: stemTop, height: stemBottom - stemTop }}
+                />
+                <button
+                  aria-label={`${marker.label}, ${longDay(marker.date)}, ${marker.state === "missed" ? "date passed, not done" : marker.state}`}
+                  aria-pressed={active}
+                  className={cn(
+                    // Above every stem, so a line from a farther label never crosses text.
+                    "group absolute z-10 flex w-max max-w-56 flex-col rounded-lg bg-card px-2 py-1 text-left transition-colors hover:bg-secondary",
+                    flip ? "right-0 items-end text-right" : "left-0",
+                    active && "bg-secondary",
+                  )}
+                  onClick={() => onSelect(marker.milestone!._id)}
+                  title={marker.label}
+                  style={{
+                    top: labelTop,
+                    marginLeft: flip ? 0 : -8,
+                    marginRight: flip ? -8 : 0,
+                  }}
+                  type="button"
+                >
+                  <span
+                    className={cn(
+                      "block max-w-full truncate text-[13px] font-medium",
+                      marker.state === "missed" && "text-destructive",
+                      marker.state === "done" && "text-muted-foreground",
+                    )}
+                  >
+                    {marker.label}
+                  </span>
+                  <span className="readout block text-xs text-muted-foreground">
+                    {short(marker.date)}
+                    {marker.state === "missed"
+                      ? " · overdue"
+                      : marker.state === "done"
+                        ? " · done"
+                        : ""}
+                  </span>
+                </button>
+                <span
+                  aria-hidden="true"
+                  className={cn(
+                    "absolute grid size-3.5 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border-2",
+                    dot,
+                    active && "ring-4 ring-primary/20",
+                  )}
+                  style={{ top: axis }}
+                >
+                  {marker.state === "done" ? (
+                    <Check aria-hidden="true" className="size-2.5" />
+                  ) : null}
+                </span>
+              </li>
+            );
+          })}
+        </ol>
+      </div>
       <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
         <span className="inline-flex items-center gap-1.5">
           <span className="size-2.5 rounded-full border-2 border-primary bg-card" />
