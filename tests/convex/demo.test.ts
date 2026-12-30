@@ -133,3 +133,19 @@ test("demo sign-in people match the seeded synthetic team", async () => {
     expect(seeded?.name).toBe(profile.name);
   }
 });
+
+test("only the demo sign-in signs tokens, since every deployment trusts them", async () => {
+  // auth.config.ts trusts tokens this deployment signs with
+  // ctx.auth.signJwt. demoAuth.signIn refuses unless AETOS_DEMO=1, so no
+  // other function may call signJwt without revisiting auth.config.ts.
+  const sources = import.meta.glob("../../convex/**/*.ts", {
+    query: "?raw",
+    import: "default",
+    eager: true,
+  }) as Record<string, string>;
+  const signers = Object.entries(sources)
+    .filter(([path]) => !path.includes("/_generated/"))
+    .filter(([, source]) => source.includes(".signJwt("))
+    .map(([path]) => path);
+  expect(signers).toEqual(["../../convex/demoAuth.ts"]);
+});
