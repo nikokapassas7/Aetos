@@ -274,7 +274,7 @@ export function SignIn(props: Record<string, unknown>) {
       ) : null}
       <p className="mt-6 text-xs leading-5 text-muted-foreground">
         No account needed. Changes you make are visible to other demo visitors
-        and are reset every night.
+        and are reset every night. Aetos Flow is made by Aetos Labs.
       </p>
     </section>
   );

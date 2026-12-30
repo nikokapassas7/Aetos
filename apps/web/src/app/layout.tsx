@@ -6,7 +6,7 @@ import { Providers } from "./providers";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Aetos Flow | Aetos Engineering Solutions",
+  title: "Aetos Flow | Aetos Labs",
   description:
     "The live equipment and specification record for MEP projects: the current answer, with its source.",
   icons: { icon: "/icon.svg" },

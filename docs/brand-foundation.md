@@ -4,11 +4,11 @@ _Working draft for product and interface design._
 
 ## Brand structure
 
-- **Company:** Aetos Engineering Solutions
+- **Company:** Aetos Labs
 - **Platform:** Aetos Flow
 - **Product descriptor:** MEP project record
 
-Use **Aetos Flow** in the product interface and product references. Use **Aetos Engineering Solutions** for the company identity, such as company pages, legal copy, and a restrained product byline. Customer firms and their workspaces keep their own names.
+Use **Aetos Flow** in the product interface and product references. Use **Aetos Labs** for the company identity, such as company pages, legal copy, and a restrained product byline. Customer firms and their workspaces keep their own names.
 
 ## Direction
 
