@@ -82,15 +82,7 @@ export function WorkspaceHome({
 
   return (
     <WorkspaceShell active="home" crumbs={[{ label: "Home" }]}>
-      <PageHeading
-        description={
-          [...todos.values()].some((list) => list.length)
-            ? "Your company at a glance. Blue bubbles are waiting on you."
-            : "Your company at a glance. Nothing is waiting on you."
-        }
-        eyebrow={firmName}
-        title={firstName ? `${greeting()}, ${firstName}` : "Home"}
-      />
+      <PageHeading title={firstName ? `${greeting()}, ${firstName}` : "Home"} />
       {loading ? (
         <p className="mt-8 text-sm text-muted-foreground" role="status">
           Loading your work…

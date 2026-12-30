@@ -223,10 +223,6 @@ export function OrgChart({
           </div>
         </>
       ) : null}
-      <p className="mt-6 text-xs text-muted-foreground">
-        Click the company, a segment or a project to open or close it. Blue
-        bubbles count items waiting on you.
-      </p>
     </section>
   );
 }
