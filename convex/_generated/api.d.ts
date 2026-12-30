@@ -21,6 +21,7 @@ import type * as lookupSeed from "../lookupSeed.js";
 import type * as projectChanges from "../projectChanges.js";
 import type * as projectDelivery from "../projectDelivery.js";
 import type * as projectDetails from "../projectDetails.js";
+import type * as projectMilestones from "../projectMilestones.js";
 import type * as projectShared from "../projectShared.js";
 import type * as projectImport from "../projectImport.js";
 import type * as projectLookup from "../projectLookup.js";
@@ -52,6 +53,7 @@ declare const fullApi: ApiFromModules<{
   projectChanges: typeof projectChanges;
   projectDelivery: typeof projectDelivery;
   projectDetails: typeof projectDetails;
+  projectMilestones: typeof projectMilestones;
   projectImport: typeof projectImport;
   projectShared: typeof projectShared;
   projectLookup: typeof projectLookup;

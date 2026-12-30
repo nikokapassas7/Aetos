@@ -71,8 +71,10 @@ Three requirement ID schemes exist. Use the rebaseline IDs (`FR-P0-001` style) f
     - **After the baseline** every change is a proposal on the Changes tab. Approval needs a cited source with its revision. This replaces decision 13's draft rule.
     - **Who approves.** The role decides; there is no named reviewer list. Any Lead Engineer, Segment Lead or Enterprise member who can edit the project approves, returns or rejects, their own changes included. An Engineer / Designer proposes but does not decide. This replaces decisions 2 and 17.
     - **Needs re-check.** A current value needs a re-check when it has no source, or its source has a newer revision (same title, later date). This replaces the five source-check states.
-    - **Screens.** A project has three tabs: Equipment, Changes, Deliverables. The Overview, Site visits, Issued packages and Deliverable impact screens and their addresses are gone; the project address opens Equipment. Decisions 5, 7, 8 and the visit parts of 9 and 10 no longer apply.
+    - **Screens.** A project has three tabs: Equipment, Changes, Deliverables (an Overview tab with the timeline came back in decision 22). The Overview, Site visits, Issued packages and Deliverable impact screens and their addresses are gone; the project address opens Equipment. Decisions 5, 7, 8 and the visit parts of 9 and 10 no longer apply.
     - Equipment items keep tag, type (required), discipline, room and system.
+
+22. **Project timeline is back (2026-12-30, product owner: "that's a selling point").** Projects open on an Overview tab again: the milestone timeline (permit, tender, IFC and other key dates, with planned, done and overdue states, a date-move history that needs a reason, and project-specific milestone types), "Needs attention" (pending changes, overdue, returned and due-soon deliverables), "Coming up" (milestones and deliverable due dates in the next 30 days) and an equipment summary. Lead Engineers, Segment Leads and Enterprise members who can edit the project set milestones; Engineers / Designers view them. Site-visit dates and issue-package links from the November version are not restored. Built on the hosted demo branch `demo/hosted` first.
 
 ## Open decisions
 

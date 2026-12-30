@@ -1,11 +1,7 @@
-import { redirect } from "next/navigation";
+import { ProjectHome } from "./project-home";
 
-// A project opens on its equipment record.
-export default async function ProjectPage({
-  params,
-}: {
-  params: Promise<{ projectId: string }>;
-}) {
-  const { projectId } = await params;
-  redirect(`/projects/${projectId}/equipment`);
+// A project opens on its Overview: the milestone timeline and what needs
+// attention (timeline restored 2026-12-30, decision 22).
+export default function ProjectPage() {
+  return <ProjectHome />;
 }

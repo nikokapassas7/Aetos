@@ -77,11 +77,64 @@ export default defineSchema({
     // A project belongs to at most one segment. Unset on projects made before
     // segments existed: Enterprise, Segment Leads and people on it see those.
     segmentId: v.optional(v.id("segments")),
+    // Project-specific milestone type names, remembered for the timeline.
+    customMilestoneTypes: v.optional(v.array(v.string())),
     createdBy: v.string(),
     createdAt: v.number(),
   })
     .index("by_firm", ["firmId"])
     .index("by_segment", ["segmentId"]),
+  // INC-012: simple project deadlines (permit, tender, IFC and similar). A
+  // manual list, not a schedule: no dependencies and no automatic date moves.
+  // "Missed" is worked out on screen and never stored.
+  projectMilestones: defineTable({
+    firmId: v.id("firms"),
+    projectId: v.id("projects"),
+    kind: v.union(
+      v.literal("permit"),
+      v.literal("tender"),
+      v.literal("ifc"),
+      v.literal("client_review"),
+      v.literal("stage_end"),
+      v.literal("coordination_meeting"),
+      v.literal("substantial_completion"),
+      v.literal("other"),
+      v.literal("custom"),
+    ),
+    // Name of a project-specific type when kind is "custom".
+    customLabel: v.optional(v.string()),
+    title: v.string(),
+    date: v.string(),
+    stageId: v.optional(v.id("projectStages")),
+    status: v.union(
+      v.literal("planned"),
+      v.literal("done"),
+      v.literal("cancelled"),
+    ),
+    doneDate: v.optional(v.string()),
+    createdBy: v.string(),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+  }).index("by_project", ["projectId"]),
+  projectMilestoneEvents: defineTable({
+    firmId: v.id("firms"),
+    projectId: v.id("projects"),
+    milestoneId: v.id("projectMilestones"),
+    action: v.union(
+      v.literal("created"),
+      v.literal("date_changed"),
+      v.literal("details_changed"),
+      v.literal("done"),
+      v.literal("reopened"),
+      v.literal("cancelled"),
+    ),
+    from: v.optional(v.string()),
+    to: v.optional(v.string()),
+    reason: v.optional(v.string()),
+    actor: v.string(),
+    actorLabel: v.string(),
+    occurredAt: v.number(),
+  }).index("by_milestone", ["milestoneId"]),
   // Company > segments > projects (decision 2026-11-11). Enterprise members
   // create and rename segments. Archived segments keep their projects.
   segments: defineTable({

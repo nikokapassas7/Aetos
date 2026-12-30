@@ -7,7 +7,7 @@
  * calls the public function's handler with that person's identity.
  */
 import type { UserIdentity } from "convex/server";
-import type { Id } from "./_generated/dataModel";
+import type { Doc, Id } from "./_generated/dataModel";
 import type { MutationCtx } from "./_generated/server";
 import { seedSyntheticProject } from "./lookupSeed";
 import * as projectChanges from "./projectChanges";
@@ -98,6 +98,37 @@ function warn(step: string, error: unknown) {
  * Create the synthetic company, team, projects, deliverables, change
  * proposals. Expects an empty database.
  */
+type MilestoneSeed = [
+  Doc<"projectMilestones">["kind"],
+  string,
+  number,
+  boolean,
+];
+
+/** Synthetic deadlines around today so the project timeline has content. */
+async function seedMilestones(
+  ctx: MutationCtx,
+  scope: { firmId: Id<"firms">; projectId: Id<"projects"> },
+  createdBy: string,
+  rows: MilestoneSeed[],
+) {
+  const now = Date.now();
+  const inDays = (days: number) =>
+    new Date(now + days * 86_400_000).toISOString().slice(0, 10);
+  for (const [kind, title, days, done] of rows)
+    await ctx.db.insert("projectMilestones", {
+      ...scope,
+      kind,
+      title,
+      date: inDays(days),
+      status: done ? "done" : "planned",
+      doneDate: done ? inDays(days) : undefined,
+      createdBy,
+      createdAt: now,
+      updatedAt: now,
+    });
+}
+
 export async function seedDemo(
   ctx: MutationCtx,
   people: readonly DemoPerson[] = DEMO_PEOPLE,
@@ -223,11 +254,22 @@ export async function seedDemo(
 
   // The record is baselined at IFC, so changes now go through review.
   await ctx.db.patch(projectId, {
-    baselinedAt: now,
+    // Matches the "IFC issue (baseline)" milestone below.
+    baselinedAt: now - 8 * 86_400_000,
     baselinedBy: leadP.subject,
     baselinedByLabel: leadP.name,
     baselineLabel: "IFC",
   });
+  await seedMilestones(ctx, scope, leadP.subject, [
+    ["client_review", "Concept design review", -85, true],
+    ["stage_end", "Design development complete", -48, true],
+    ["other", "Utility load letter", -20, false],
+    ["ifc", "IFC issue (baseline)", -8, true],
+    ["permit", "Building permit submission", 24, false],
+    ["tender", "Mechanical tender issue", 58, false],
+    ["client_review", "Client walkthrough", 100, false],
+    ["substantial_completion", "Substantial completion", 165, false],
+  ]);
 
   // A few change proposals so review queues have content.
   const equipment = await ctx.db
@@ -273,6 +315,11 @@ export async function seedDemo(
       segmentId: electrical,
     },
   );
+  await seedMilestones(ctx, { firmId, projectId: clinic }, ownerP.subject, [
+    ["client_review", "Survey findings review", -12, true],
+    ["permit", "Electrical permit submission", 28, false],
+    ["tender", "Tender issue", 55, false],
+  ]);
   await owner(segments.setProjectMember, {
     firmId,
     projectId: clinic,

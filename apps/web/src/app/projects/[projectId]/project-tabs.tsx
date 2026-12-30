@@ -13,6 +13,7 @@ type Tab = {
 };
 
 const tabs: Tab[] = [
+  { key: "overview", label: "Overview", path: "" },
   {
     key: "equipment",
     label: "Equipment",
@@ -33,7 +34,11 @@ export function currentTab(projectId: string, pathname: string): Tab {
   const rest = pathname.startsWith(base) ? pathname.slice(base.length) : "";
   return (
     tabs.find((tab) =>
-      [tab.path, ...(tab.includes ?? [])].some((path) => matches(rest, path)),
+      tab.path === ""
+        ? rest === "" || rest === "/"
+        : [tab.path, ...(tab.includes ?? [])].some((path) =>
+            matches(rest, path),
+          ),
     ) ?? tabs[0]
   );
 }
