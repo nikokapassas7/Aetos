@@ -15,6 +15,12 @@ const ROLES = ["admin", "segment_lead", "lead_engineer", "engineer"] as const;
 type InviteRole = (typeof ROLES)[number];
 
 export async function POST(request: Request) {
+  // The hosted demo never sends email or creates accounts.
+  if (process.env.NEXT_PUBLIC_AETOS_DEMO_SITE === "1")
+    return Response.json(
+      { error: "Inviting people is turned off in this demo." },
+      { status: 403 },
+    );
   const { userId, getToken } = await auth();
   if (!userId)
     return Response.json(

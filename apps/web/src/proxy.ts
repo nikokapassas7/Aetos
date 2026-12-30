@@ -17,6 +17,10 @@ const protectWithClerk = clerkMiddleware(async (auth, request) => {
 });
 
 export default function proxy(request: NextRequest, event: NextFetchEvent) {
+  // Hosted demo: no sign-in keys; the stubbed middleware only sends visitors
+  // who have not picked a demo person to the picker.
+  if (process.env.NEXT_PUBLIC_AETOS_DEMO_SITE === "1")
+    return protectWithClerk(request, event);
   if (
     !process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY ||
     !process.env.CLERK_SECRET_KEY

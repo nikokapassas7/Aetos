@@ -105,3 +105,31 @@ test("the demo deployment does not let visitors create new firms", async () => {
       .mutation(api.firms.createWorkspace, { name: "Stranger Firm" }),
   ).rejects.toThrow(/DEMO_NO_NEW_FIRMS/);
 });
+
+test("password-free demo sign-in is refused outside the demo deployment", async () => {
+  const t = convexTest(schema, modules);
+  await expect(
+    t.mutation(api.demoAuth.signIn, { profile: "enterprise" }),
+  ).rejects.toThrow(/DEMO_SIGN_IN_DISABLED/);
+});
+
+test("demo sign-in only offers the four synthetic people", async () => {
+  const t = convexTest(schema, modules);
+  process.env.AETOS_DEMO = "1";
+  await expect(
+    t.mutation(api.demoAuth.signIn, {
+      profile: "electrical" as "enterprise",
+    }),
+  ).rejects.toThrow();
+});
+
+test("demo sign-in people match the seeded synthetic team", async () => {
+  const { DEMO_PEOPLE } = await import("../../convex/demoSeed");
+  const { DEMO_PROFILES } =
+    await import("../../apps/web/src/demo/demo-session");
+  for (const profile of DEMO_PROFILES) {
+    const seeded = DEMO_PEOPLE.find((person) => person.key === profile.key);
+    expect(seeded?.subject).toBe(profile.subject);
+    expect(seeded?.name).toBe(profile.name);
+  }
+});

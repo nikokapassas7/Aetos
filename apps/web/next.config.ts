@@ -5,12 +5,22 @@ import type { NextConfig } from "next";
 const preview =
   process.env.AETOS_PREVIEW === "1" && process.env.NODE_ENV !== "production";
 
-const previewAliases = preview
+// Hosted sales demo (production build): visitors pick a synthetic person
+// instead of signing in. Clerk is replaced and never loaded; the demo backend
+// signs the tokens (convex/demoAuth.ts).
+const demoSite = process.env.AETOS_DEMO_SITE === "1";
+
+const previewAliases = demoSite
   ? {
-      "@clerk/nextjs/server": "./src/preview/clerk-server-stub.ts",
-      "@clerk/nextjs": "./src/preview/clerk-stub.tsx",
+      "@clerk/nextjs/server": "./src/demo/clerk-demo-server.ts",
+      "@clerk/nextjs": "./src/demo/clerk-demo.tsx",
     }
-  : undefined;
+  : preview
+    ? {
+        "@clerk/nextjs/server": "./src/preview/clerk-server-stub.ts",
+        "@clerk/nextjs": "./src/preview/clerk-stub.tsx",
+      }
+    : undefined;
 
 // Conservative headers that do not restrict Clerk or Convex script and
 // connection sources. Framing, sniffing and referrer leaks are blocked.
@@ -38,6 +48,15 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  ...(demoSite
+    ? {
+        env: {
+          NEXT_PUBLIC_AETOS_DEMO_SITE: "1",
+          // Marks sign-in as available to the pages that check for Clerk.
+          NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: "pk_demo_site",
+        },
+      }
+    : {}),
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },
