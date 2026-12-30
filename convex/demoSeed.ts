@@ -15,6 +15,7 @@ import * as projectDelivery from "./projectDelivery";
 import * as projectDetails from "./projectDetails";
 import * as projects from "./projects";
 import * as segments from "./segments";
+import { weekStart } from "./capacity";
 
 export type DemoRoleKey =
   "enterprise" | "segmentLead" | "leadEngineer" | "engineer";
@@ -433,5 +434,99 @@ export async function seedDemo(
     }
   }
 
+  await seedAllocations(ctx, firmId, ownerP.subject, people, {
+    mechanical,
+    electrical,
+    plumbing,
+  });
+
   return { firmId, projectId };
+}
+
+/**
+ * Synthetic capacity bookings for the Capacity view: a few extra team
+ * members without demo logins, one person overbooked in each of Mechanical
+ * and Electrical, and spare room in Plumbing & Fire Protection.
+ */
+async function seedAllocations(
+  ctx: MutationCtx,
+  firmId: Id<"firms">,
+  createdBy: string,
+  people: readonly DemoPerson[],
+  seg: Record<"mechanical" | "electrical" | "plumbing", Id<"segments">>,
+) {
+  const now = Date.now();
+  const team: [string, string, DemoPerson["role"], Id<"segments">][] = [
+    ["demo-aaron", "Aaron Brooks", "engineer", seg.mechanical],
+    ["demo-mei", "Mei Chen", "engineer", seg.mechanical],
+    ["demo-tom", "Tom Reyes", "engineer", seg.mechanical],
+    ["demo-ravi", "Ravi Patel", "engineer", seg.electrical],
+    ["demo-lina", "Lina Park", "lead_engineer", seg.plumbing],
+    ["demo-omar", "Omar Haddad", "engineer", seg.plumbing],
+  ];
+  for (const [subject, name, role, segmentId] of team)
+    await ctx.db.insert("memberships", {
+      firmId,
+      subject,
+      email: `${subject}@example.test`,
+      name,
+      role,
+      segmentIds: [segmentId],
+      status: "active",
+      createdAt: now,
+    });
+
+  const byName = new Map<string, Id<"projects">>();
+  for (const project of await ctx.db
+    .query("projects")
+    .withIndex("by_firm", (q) => q.eq("firmId", firmId))
+    .take(50))
+    byName.set(project.name.split(" ")[0], project._id);
+  const subjectOf = (key: string) =>
+    people.find((p) => p.key === key)?.subject ?? key;
+
+  const monday = weekStart(isoDay(0));
+  const day = (week: number, end = false) => {
+    const d = new Date(`${monday}T00:00:00Z`);
+    d.setUTCDate(d.getUTCDate() + week * 7 + (end ? 4 : 0));
+    return d.toISOString().slice(0, 10);
+  };
+  // [person, project (first word of its name), percent, first week, last week]
+  const rows: [string, string, number, number, number][] = [
+    ["leadEngineer", "DC-1", 60, 0, 9],
+    ["leadEngineer", "Riverside", 40, 0, 4],
+    ["engineer", "DC-1", 50, 0, 9],
+    ["engineer", "Riverside", 40, 0, 9],
+    ["engineer", "Harbour", 30, 2, 4],
+    ["segmentLead", "DC-1", 20, 0, 9],
+    ["segmentLead", "Kestrel", 20, 1, 9],
+    ["demo-aaron", "DC-1", 80, 0, 9],
+    ["demo-mei", "DC-1", 40, 0, 3],
+    ["demo-mei", "Riverside", 30, 0, 9],
+    ["demo-tom", "DC-1", 50, 0, 5],
+    ["demo-tom", "Kestrel", 20, 2, 9],
+    ["electrical", "Harbour", 60, 0, 9],
+    ["electrical", "Northgate", 50, 0, 6],
+    ["demo-ravi", "Northgate", 40, 0, 9],
+    ["demo-ravi", "Harbour", 20, 3, 9],
+    ["demo-lina", "Maple", 50, 0, 9],
+    ["demo-omar", "Maple", 40, 0, 5],
+  ];
+  for (const [who, project, percent, from, to] of rows) {
+    const projectId = byName.get(project);
+    if (!projectId) {
+      warn("allocation", `no project ${project}`);
+      continue;
+    }
+    await ctx.db.insert("projectAllocations", {
+      firmId,
+      projectId,
+      subject: subjectOf(who),
+      percent,
+      startDate: day(from),
+      endDate: day(to, true),
+      createdBy,
+      createdAt: now,
+    });
+  }
 }

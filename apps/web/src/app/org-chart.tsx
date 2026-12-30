@@ -105,7 +105,7 @@ export function OrgChart({
   const cols = Math.min(groups.length, 3);
 
   return (
-    <section aria-label="Organisation chart" className="mt-8 flex flex-col">
+    <section aria-label="Organisation chart" className="mt-6 flex flex-col">
       <button
         aria-expanded={orgOpen}
         className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-card px-4 py-3.5 text-left shadow-[var(--shadow-1)] transition-colors hover:bg-secondary/60 sm:px-5"

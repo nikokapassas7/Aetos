@@ -84,6 +84,20 @@ export default defineSchema({
   })
     .index("by_firm", ["firmId"])
     .index("by_segment", ["segmentId"]),
+  // Capacity planning (decision 23): a share of each person's working time
+  // booked on a project for a date range. Percent, not hours; no timesheets.
+  projectAllocations: defineTable({
+    firmId: v.id("firms"),
+    projectId: v.id("projects"),
+    subject: v.string(),
+    percent: v.number(),
+    startDate: v.string(),
+    endDate: v.string(),
+    createdBy: v.string(),
+    createdAt: v.number(),
+  })
+    .index("by_firm", ["firmId"])
+    .index("by_project", ["projectId"]),
   // INC-012: simple project deadlines (permit, tender, IFC and similar). A
   // manual list, not a schedule: no dependencies and no automatic date moves.
   // "Missed" is worked out on screen and never stored.

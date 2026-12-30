@@ -3,11 +3,14 @@
 import { useQuery } from "convex/react";
 import { ArrowRight, FileUp, FolderPlus, UserCheck } from "lucide-react";
 import Link from "next/link";
+import { useState } from "react";
 import { api } from "../../../../convex/_generated/api";
 import type { Id } from "../../../../convex/_generated/dataModel";
 import { PageHeading, WorkspaceShell } from "@/components/workspace-shell";
 import { daysFrom, formatDay, localToday } from "@/components/ui/panel";
+import { CapacityView } from "./capacity-view";
 import { OrgChart, type Todo } from "./org-chart";
+import { cn } from "@/lib/utils";
 import { buttonVariants } from "@/components/ui/button-variants";
 
 function greeting() {
@@ -37,6 +40,7 @@ export function WorkspaceHome({
   firstName?: string;
 }) {
   const today = localToday();
+  const [view, setView] = useState<"org" | "capacity">("org");
   const overview = useQuery(api.workspace.overview, { firmId, today });
   const myWork = useQuery(api.projectDelivery.myWork, { firmId, today });
 
@@ -90,14 +94,61 @@ export function WorkspaceHome({
       ) : projects.length === 0 ? (
         <FirstProject />
       ) : (
-        <OrgChart
-          firmName={firmName}
-          overview={overview!}
-          today={today}
-          todos={todos}
-        />
+        <>
+          <ViewSwitch onChange={setView} value={view} />
+          {view === "org" ? (
+            <OrgChart
+              firmName={firmName}
+              overview={overview!}
+              today={today}
+              todos={todos}
+            />
+          ) : (
+            <CapacityView firmId={firmId} today={today} />
+          )}
+        </>
       )}
     </WorkspaceShell>
+  );
+}
+
+const VIEWS = [
+  { key: "org", label: "Org chart" },
+  { key: "capacity", label: "Capacity" },
+] as const;
+
+/** Switch between the org chart and capacity planning on Home. */
+function ViewSwitch({
+  value,
+  onChange,
+}: {
+  value: "org" | "capacity";
+  onChange: (value: "org" | "capacity") => void;
+}) {
+  return (
+    <div
+      aria-label="Home view"
+      className="mt-6 inline-flex self-start rounded-xl border border-border bg-card p-1 shadow-[var(--shadow-1)]"
+      role="tablist"
+    >
+      {VIEWS.map((v) => (
+        <button
+          aria-selected={value === v.key}
+          className={cn(
+            "min-h-9 rounded-lg px-4 text-sm font-medium transition-colors duration-150",
+            value === v.key
+              ? "bg-primary text-primary-foreground"
+              : "text-muted-foreground hover:bg-secondary/60 hover:text-foreground",
+          )}
+          key={v.key}
+          onClick={() => onChange(v.key)}
+          role="tab"
+          type="button"
+        >
+          {v.label}
+        </button>
+      ))}
+    </div>
   );
 }
 
