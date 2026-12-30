@@ -221,7 +221,11 @@ function MembersContent() {
 
       <Panel
         className="mt-8"
-        description="They get an email with a link to join this workspace."
+        description={
+          process.env.NEXT_PUBLIC_AETOS_DEMO_SITE === "1"
+            ? "In the real product they get an email with a link to join. Sending is turned off in this demo."
+            : "They get an email with a link to join this workspace."
+        }
         title="Invite someone"
       >
         <form

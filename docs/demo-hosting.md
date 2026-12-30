@@ -28,7 +28,8 @@ On the **demo Convex deployment** (Settings, Environment Variables):
 
 - `AETOS_DEMO` = `1`
 - `AETOS_DEMO_NIGHTLY_RESET` = `1` (resets the demo every night at 06:00 UTC)
-- `AETOS_DEMO_ACCOUNTS` and `CLERK_FRONTEND_API_URL`: remove them (only the old Clerk-based demo used them).
+- `CLERK_FRONTEND_API_URL`: keep it set (any value). Convex refuses to deploy when a variable read by `auth.config.ts` is missing; the demo never uses it.
+- `AETOS_DEMO_ACCOUNTS`: can be removed (only the old Clerk-based demo used it).
 
 On **Vercel** (Project Settings, Environment Variables, Production):
 

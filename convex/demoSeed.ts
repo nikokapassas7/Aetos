@@ -155,16 +155,19 @@ export async function seedDemo(
   const projectId = seeded.projectId;
   const scope = { firmId, projectId };
 
-  // The project sits in Mechanical; the Enterprise user is on it.
+  // The project sits in Mechanical; the Enterprise user and the Engineer /
+  // Designer are on it (the engineer reviews deliverables and proposes
+  // changes that need a lead's approval).
   await ctx.db.patch(projectId, { segmentId: mechanical });
-  await ctx.db.insert("projectMembers", {
-    firmId,
-    projectId,
-    subject: ownerP.subject,
-    active: true,
-    addedBy: ownerP.subject,
-    addedAt: now,
-  });
+  for (const member of [ownerP, reviewerP])
+    await ctx.db.insert("projectMembers", {
+      firmId,
+      projectId,
+      subject: member.subject,
+      active: true,
+      addedBy: ownerP.subject,
+      addedAt: now,
+    });
   await owner(projectDetails.update, {
     ...scope,
     name: "DC-1 Data Centre Fit-out",
