@@ -69,7 +69,7 @@ test("reset loads the synthetic company with demo logins, and resets edits", asy
         .length,
     }));
   const first = await countAll();
-  expect(first.projects).toBe(2);
+  expect(first.projects).toBe(7);
   expect(first.changes).toBeGreaterThanOrEqual(3);
   expect(first.deliverables).toBeGreaterThan(0);
 
@@ -81,7 +81,7 @@ test("reset loads the synthetic company with demo logins, and resets edits", asy
       name: "Visitor project",
       siteName: "Somewhere",
     });
-  expect((await countAll()).projects).toBe(3);
+  expect((await countAll()).projects).toBe(first.projects + 1);
   await t.action(internal.demo.reset, {});
   expect(await countAll()).toEqual(first);
 });

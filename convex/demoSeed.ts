@@ -327,5 +327,111 @@ export async function seedDemo(
     active: true,
   });
 
+  // More synthetic projects so the Home org chart shows a believable firm:
+  // three segments, a mix of on-track, at-risk and planning projects.
+  const plumbing = await ctx.db.insert("segments", {
+    firmId,
+    name: "Plumbing & Fire Protection",
+    createdBy: ownerP.subject,
+    createdAt: now,
+  });
+  const extra: {
+    name: string;
+    site: string;
+    number: string;
+    segmentId: Id<"segments">;
+    lead?: DemoPerson;
+    milestones: MilestoneSeed[];
+    work?: { title: string; owner: DemoPerson; due: number }[];
+  }[] = [
+    {
+      name: "Riverside Lab HVAC Retrofit",
+      site: "300 Riverside Drive",
+      number: "NL-2063",
+      segmentId: mechanical,
+      lead: leadP,
+      milestones: [
+        ["stage_end", "Concept design complete", -30, true],
+        ["client_review", "Client design review", 41, false],
+        ["tender", "Mechanical tender issue", 90, false],
+      ],
+      work: [{ title: "Damper schedule update", owner: leadP, due: 3 }],
+    },
+    {
+      name: "Kestrel Tower Chiller Replacement",
+      site: "88 Kestrel Avenue",
+      number: "NL-2071",
+      segmentId: mechanical,
+      milestones: [
+        ["coordination_meeting", "Kickoff meeting", 13, false],
+        ["stage_end", "Concept design complete", 70, false],
+      ],
+    },
+    {
+      name: "Northgate Depot EV Charging",
+      site: "5 Northgate Industrial Park",
+      number: "NL-2066",
+      segmentId: electrical,
+      milestones: [
+        ["permit", "Utility service approval", -2, false],
+        ["tender", "Electrical tender issue", 45, false],
+      ],
+      work: [{ title: "Revised load calculation", owner: ownerP, due: -1 }],
+    },
+    {
+      name: "Maple Court Sprinkler Upgrade",
+      site: "41 Maple Court",
+      number: "NL-2059",
+      segmentId: plumbing,
+      milestones: [
+        ["client_review", "Sprinkler layout review", -25, true],
+        ["permit", "Fire marshal review", 17, false],
+      ],
+    },
+    {
+      name: "Union Station Washroom Renewal",
+      site: "1 Union Square",
+      number: "NL-2068",
+      segmentId: plumbing,
+      milestones: [
+        ["stage_end", "Design development complete", -10, true],
+        ["tender", "Tender issue", 55, false],
+      ],
+    },
+  ];
+  for (const row of extra) {
+    const { projectId: id } = await owner<{ projectId: Id<"projects"> }>(
+      projects.createProject,
+      {
+        firmId,
+        name: row.name,
+        siteName: row.site,
+        number: row.number,
+        segmentId: row.segmentId,
+      },
+    );
+    const where = { firmId, projectId: id };
+    await seedMilestones(ctx, where, ownerP.subject, row.milestones);
+    if (row.lead)
+      await owner(segments.setProjectMember, {
+        ...where,
+        subject: row.lead.subject,
+        active: true,
+      }).catch((error: unknown) => warn("member", error));
+    for (const item of row.work ?? []) {
+      const deliverableId = await owner<Id<"projectDeliverables">>(
+        projectDelivery.createDeliverable,
+        { ...where, title: item.title },
+      );
+      await owner(projectDelivery.assign, {
+        ...where,
+        deliverableId,
+        ownerSubject: item.owner.subject,
+        dueDate: isoDay(item.due),
+        reason: "Demo seed",
+      }).catch((error: unknown) => warn("assign", error));
+    }
+  }
+
   return { firmId, projectId };
 }

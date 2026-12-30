@@ -55,45 +55,70 @@ export const overview = query({
       args.firmId,
       membership,
     );
+    const firmSegments = (
+      await ctx.db
+        .query("segments")
+        .withIndex("by_firm", (q) => q.eq("firmId", args.firmId))
+        .take(100)
+    ).filter((segment) => !segment.archived);
     const segmentNames = new Map(
-      (
-        await ctx.db
-          .query("segments")
-          .withIndex("by_firm", (q) => q.eq("firmId", args.firmId))
-          .take(100)
-      ).map((segment) => [segment._id, segment.name]),
+      firmSegments.map((segment) => [segment._id, segment.name]),
     );
 
     const rows = [];
     const reviews = [];
     const returned = [];
     for (const project of projects) {
-      const [equipment, pending, deliverables, myReturned] = await Promise.all([
-        ctx.db
-          .query("projectEquipment")
-          .withIndex("by_project", (q) => q.eq("projectId", project._id))
-          .take(MAX_PER_PROJECT * 4),
-        ctx.db
-          .query("projectChangeProposals")
-          .withIndex("by_project_and_status", (q) =>
-            q.eq("projectId", project._id).eq("status", "pending"),
-          )
-          .take(MAX_PER_PROJECT),
-        ctx.db
-          .query("projectDeliverables")
-          .withIndex("by_project", (q) => q.eq("projectId", project._id))
-          .take(MAX_PER_PROJECT),
-        ctx.db
-          .query("projectChangeProposals")
-          .withIndex("by_project_and_status", (q) =>
-            q.eq("projectId", project._id).eq("status", "returned"),
-          )
-          .take(MAX_PER_PROJECT),
-      ]);
+      const [equipment, pending, deliverables, myReturned, milestones] =
+        await Promise.all([
+          ctx.db
+            .query("projectEquipment")
+            .withIndex("by_project", (q) => q.eq("projectId", project._id))
+            .take(MAX_PER_PROJECT * 4),
+          ctx.db
+            .query("projectChangeProposals")
+            .withIndex("by_project_and_status", (q) =>
+              q.eq("projectId", project._id).eq("status", "pending"),
+            )
+            .take(MAX_PER_PROJECT),
+          ctx.db
+            .query("projectDeliverables")
+            .withIndex("by_project", (q) => q.eq("projectId", project._id))
+            .take(MAX_PER_PROJECT),
+          ctx.db
+            .query("projectChangeProposals")
+            .withIndex("by_project_and_status", (q) =>
+              q.eq("projectId", project._id).eq("status", "returned"),
+            )
+            .take(MAX_PER_PROJECT),
+          ctx.db
+            .query("projectMilestones")
+            .withIndex("by_project", (q) => q.eq("projectId", project._id))
+            .take(MAX_PER_PROJECT),
+        ]);
       const open = deliverables.filter(
         (d) => d.active && d.workStatus !== "accepted",
       );
       const overdue = open.filter((d) => d.dueDate && d.dueDate < args.today);
+      const planned = milestones
+        .filter((m) => m.status === "planned")
+        .sort((a, b) => a.date.localeCompare(b.date));
+      const missed = planned.filter((m) => m.date < args.today);
+      const next = missed[0] ?? planned[0] ?? null;
+      const started =
+        Boolean(project.baselinedAt) ||
+        equipment.length > 0 ||
+        milestones.some((m) => m.status === "done");
+      // Worked out from the record, never stored: a missed milestone or an
+      // overdue deliverable puts a project at risk.
+      const health =
+        (project.status ?? "active") !== "active"
+          ? ("paused" as const)
+          : missed.length || overdue.length
+            ? ("at_risk" as const)
+            : started
+              ? ("on_track" as const)
+              : ("planning" as const);
       rows.push({
         _id: project._id,
         name: project.name,
@@ -114,6 +139,9 @@ export const overview = query({
           ? (project.baselineLabel ?? "Baseline")
           : null,
         createdAt: project.createdAt,
+        health,
+        missedMilestones: missed.length,
+        nextMilestone: next ? { title: next.title, date: next.date } : null,
       });
       if (reviewerOf.has(project._id))
         for (const proposal of pending) {
@@ -149,6 +177,10 @@ export const overview = query({
     reviews.sort((a, b) => a.proposedAt - b.proposedAt);
     return {
       role: membership.role,
+      mySegmentIds: membership.segmentIds ?? [],
+      segments: firmSegments
+        .map((segment) => ({ _id: segment._id, name: segment.name }))
+        .sort((a, b) => a.name.localeCompare(b.name)),
       projects: rows,
       reviews,
       returned,

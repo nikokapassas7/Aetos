@@ -68,3 +68,47 @@ test("syncProfile shows colleagues a name instead of an email address", async ()
     "Synthetic Checker",
   );
 });
+
+test("Home works out project health from milestones and deliverables", async () => {
+  const f = await fixture();
+  const { t, firmId, projectId } = f;
+  const health = async () =>
+    (await f.checker.query(api.workspace.overview, { firmId, today }))
+      .projects[0];
+
+  // The fixture project has equipment, so it has started.
+  expect((await health()).health).toBe("on_track");
+
+  const add = (date: string, status: "planned" | "done") =>
+    t.run((ctx) =>
+      ctx.db.insert("projectMilestones", {
+        firmId,
+        projectId,
+        kind: "permit",
+        title: `Permit ${date}`,
+        date,
+        status,
+        createdBy: "seed",
+        createdAt: 0,
+        updatedAt: 0,
+      }),
+    );
+  await add("2026-12-01", "planned");
+  let row = await health();
+  expect(row.health).toBe("on_track");
+  expect(row.nextMilestone).toEqual({
+    title: "Permit 2026-12-01",
+    date: "2026-12-01",
+  });
+
+  // A planned milestone whose date has passed puts the project at risk and
+  // shows first as the next thing to do.
+  await add("2026-11-01", "planned");
+  row = await health();
+  expect(row.health).toBe("at_risk");
+  expect(row.missedMilestones).toBe(1);
+  expect(row.nextMilestone?.date).toBe("2026-11-01");
+
+  await t.run((ctx) => ctx.db.patch(projectId, { status: "on_hold" }));
+  expect((await health()).health).toBe("paused");
+});

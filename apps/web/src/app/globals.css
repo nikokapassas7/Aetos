@@ -426,3 +426,10 @@ details[open] > .reveal-wipe-panel {
     @apply font-sans;
   }
 }
+
+@keyframes org-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}

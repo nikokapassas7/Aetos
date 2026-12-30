@@ -1,28 +1,13 @@
 "use client";
 
 import { useQuery } from "convex/react";
-import {
-  ArrowRight,
-  CalendarClock,
-  ClipboardCheck,
-  FileUp,
-  FolderPlus,
-  Undo2,
-  UserCheck,
-} from "lucide-react";
+import { ArrowRight, FileUp, FolderPlus, UserCheck } from "lucide-react";
 import Link from "next/link";
 import { api } from "../../../../convex/_generated/api";
 import type { Id } from "../../../../convex/_generated/dataModel";
 import { PageHeading, WorkspaceShell } from "@/components/workspace-shell";
-import {
-  Panel,
-  PanelLink,
-  Pill,
-  daysFrom,
-  formatDay,
-  localToday,
-} from "@/components/ui/panel";
-import { ProjectRow } from "./projects/project-row";
+import { daysFrom, formatDay, localToday } from "@/components/ui/panel";
+import { OrgChart, type Todo } from "./org-chart";
 import { buttonVariants } from "@/components/ui/button-variants";
 
 function greeting() {
@@ -57,22 +42,52 @@ export function WorkspaceHome({
 
   const loading = overview === undefined || myWork === undefined;
   const projects = overview?.projects ?? [];
-  const active = projects.filter((project) => project.status === "active");
   const reviews = (overview?.reviews ?? []).filter((review) => !review.own);
-  const ownReviews = (overview?.reviews ?? []).filter((review) => review.own);
   const returned = overview?.returned ?? [];
   const deliverables = [...(myWork ?? [])].sort(
     (a, b) =>
       Number(b.overdue) - Number(a.overdue) ||
       (a.dueDate ?? "9999").localeCompare(b.dueDate ?? "9999"),
   );
-  const overdue = deliverables.filter((item) => item.overdue).length;
-  const waiting = reviews.length + ownReviews.length + returned.length;
+
+  // What waits on this person, by project, for the org chart's bubbles.
+  const todos = new Map<string, Todo[]>();
+  const add = (projectId: string, todo: Todo) =>
+    todos.set(projectId, [...(todos.get(projectId) ?? []), todo]);
+  for (const item of returned)
+    add(item.projectId, {
+      key: item.proposalId,
+      text: `Fix returned change on ${item.equipment} · ${item.field}`,
+      href: `/projects/${item.projectId}/changes`,
+    });
+  for (const item of reviews)
+    add(item.projectId, {
+      key: item.proposalId,
+      text: `Review ${item.field.toLowerCase()} change on ${item.equipment} → ${formatValue(item.value, item.unit)}`,
+      href: `/projects/${item.projectId}/changes`,
+    });
+  for (const item of deliverables) {
+    const reviewing =
+      item.roles.includes("reviewer") && item.workStatus === "submitted";
+    const days = item.dueDate ? daysFrom(today, item.dueDate) : undefined;
+    if (!reviewing && (days === undefined || days > 14)) continue;
+    add(item.projectId, {
+      key: item.deliverableId,
+      text: reviewing
+        ? `Review submitted deliverable: ${item.title}`
+        : `${item.title} ${item.overdue ? `overdue since ${formatDay(item.dueDate)}` : `due ${formatDay(item.dueDate)}`}`,
+      href: `/projects/${item.projectId}/delivery/${item.deliverableId}`,
+    });
+  }
 
   return (
     <WorkspaceShell active="home" crumbs={[{ label: "Home" }]}>
       <PageHeading
-        description="What needs you across your projects today."
+        description={
+          [...todos.values()].some((list) => list.length)
+            ? "Your company at a glance. Blue bubbles are waiting on you."
+            : "Your company at a glance. Nothing is waiting on you."
+        }
         eyebrow={firmName}
         title={firstName ? `${greeting()}, ${firstName}` : "Home"}
       />
@@ -83,214 +98,14 @@ export function WorkspaceHome({
       ) : projects.length === 0 ? (
         <FirstProject />
       ) : (
-        <>
-          <div className="mt-8 grid grid-cols-1 gap-5 lg:grid-cols-2">
-            <Panel
-              description="Changes to approve, edit or return."
-              className="h-full"
-              title={waiting ? `Waiting on you (${waiting})` : "Waiting on you"}
-              bodyClassName="p-0 sm:p-0"
-            >
-              {waiting === 0 ? (
-                <div className="px-5 py-6 sm:px-6">
-                  <p className="text-sm text-muted-foreground">
-                    You’re all caught up. New change proposals for projects you
-                    review will appear here.
-                  </p>
-                </div>
-              ) : (
-                <ul className="divide-y divide-border/70">
-                  {[
-                    ...returned.map((item) => (
-                      <WorkItem
-                        href={`/projects/${item.projectId}/changes`}
-                        icon={Undo2}
-                        key={item.proposalId}
-                        meta={item.projectName}
-                        tag={<Pill tone="attention">Returned to you</Pill>}
-                        title={`${item.equipment} · ${item.field}`}
-                        detail={
-                          item.reason
-                            ? `${item.decidedBy ?? "Reviewer"}: ${item.reason}`
-                            : undefined
-                        }
-                      />
-                    )),
-                    ...[...reviews, ...ownReviews].map((item) => (
-                      <WorkItem
-                        href={`/projects/${item.projectId}/changes`}
-                        icon={UserCheck}
-                        key={item.proposalId}
-                        meta={`${item.projectName} · proposed by ${item.proposedBy}`}
-                        tag={
-                          item.own ? (
-                            <Pill>Your own proposal</Pill>
-                          ) : (
-                            <Pill tone="info">Review</Pill>
-                          )
-                        }
-                        title={`${item.equipment} · ${item.field} → ${formatValue(item.value, item.unit)}`}
-                      />
-                    )),
-                  ].slice(0, 6)}
-                  {waiting > 6 ? (
-                    <MoreRow
-                      text={`And ${waiting - 6} more on each project’s Changes tab`}
-                    />
-                  ) : null}
-                </ul>
-              )}
-            </Panel>
-
-            <Panel
-              description={
-                overdue
-                  ? `${overdue} overdue, shown first.`
-                  : "Ones you own or review."
-              }
-              className="h-full"
-              title={
-                deliverables.length
-                  ? `Your deliverables (${deliverables.length})`
-                  : "Your deliverables"
-              }
-              bodyClassName="p-0 sm:p-0"
-            >
-              {deliverables.length === 0 ? (
-                <div className="px-5 py-6 sm:px-6">
-                  <p className="text-sm text-muted-foreground">
-                    Nothing is assigned to you. Owners and reviewers are set on
-                    each project’s Deliverables tab.
-                  </p>
-                </div>
-              ) : (
-                <ul className="divide-y divide-border/70">
-                  {deliverables.slice(0, 6).map((item) => {
-                    const days = item.dueDate
-                      ? daysFrom(today, item.dueDate)
-                      : undefined;
-                    return (
-                      <WorkItem
-                        href={`/projects/${item.projectId}/delivery/${item.deliverableId}`}
-                        icon={
-                          item.roles.includes("reviewer") &&
-                          item.workStatus === "submitted"
-                            ? ClipboardCheck
-                            : CalendarClock
-                        }
-                        key={item.deliverableId}
-                        meta={`${item.projectName}${item.stageName ? ` · ${item.stageName}` : ""} · ${item.roles
-                          .map((role) =>
-                            role === "owner" ? "Owner" : "Reviewer",
-                          )
-                          .join(" and ")}`}
-                        tag={
-                          item.dueDate ? (
-                            <Pill
-                              tone={
-                                item.overdue
-                                  ? "danger"
-                                  : days !== undefined && days <= 7
-                                    ? "attention"
-                                    : "neutral"
-                              }
-                            >
-                              {item.overdue
-                                ? `Overdue · ${formatDay(item.dueDate)}`
-                                : `Due ${formatDay(item.dueDate)}`}
-                            </Pill>
-                          ) : (
-                            <Pill>No due date</Pill>
-                          )
-                        }
-                        title={item.title}
-                      />
-                    );
-                  })}
-                  {deliverables.length > 6 ? (
-                    <MoreRow
-                      text={`And ${deliverables.length - 6} more on each project’s Deliverables tab`}
-                    />
-                  ) : null}
-                </ul>
-              )}
-            </Panel>
-          </div>
-
-          <Panel
-            action={
-              <PanelLink href="/projects">
-                {projects.length > 6
-                  ? `All ${projects.length} projects`
-                  : "All projects"}
-              </PanelLink>
-            }
-            bodyClassName="p-0 sm:p-0"
-            className="mt-5"
-            title={`Projects (${active.length} active)`}
-          >
-            <ul className="divide-y divide-border/70">
-              {projects.slice(0, 6).map((project) => (
-                <li key={project._id}>
-                  <ProjectRow project={project} />
-                </li>
-              ))}
-            </ul>
-          </Panel>
-        </>
+        <OrgChart
+          firmName={firmName}
+          overview={overview!}
+          today={today}
+          todos={todos}
+        />
       )}
     </WorkspaceShell>
-  );
-}
-
-function MoreRow({ text }: { text: string }) {
-  return (
-    <li className="px-5 py-3 text-[13px] text-muted-foreground sm:px-6">
-      {text}
-    </li>
-  );
-}
-
-function WorkItem({
-  href,
-  icon: Icon,
-  title,
-  meta,
-  detail,
-  tag,
-}: {
-  href: string;
-  icon: typeof ArrowRight;
-  title: string;
-  meta: string;
-  detail?: string;
-  tag?: React.ReactNode;
-}) {
-  return (
-    <li>
-      <Link
-        className="group flex items-start gap-3 px-5 py-3.5 transition-colors hover:bg-secondary/60 sm:px-6"
-        href={href}
-      >
-        <span className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary">
-          <Icon aria-hidden="true" className="size-4" />
-        </span>
-        <span className="min-w-0 flex-1">
-          <span className="line-clamp-2 block text-sm font-medium break-words group-hover:text-primary">
-            {title}
-          </span>
-          <span className="mt-0.5 line-clamp-2 block text-[13px] text-muted-foreground">
-            {meta}
-          </span>
-          {detail ? (
-            <span className="mt-1 block text-[13px] text-foreground/80">
-              {detail}
-            </span>
-          ) : null}
-        </span>
-        {tag ? <span className="shrink-0">{tag}</span> : null}
-      </Link>
-    </li>
   );
 }
 
